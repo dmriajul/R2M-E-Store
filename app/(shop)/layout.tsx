@@ -26,14 +26,28 @@ export default function ShopGroupLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <ThemeStyles>
-      <Navbar />
-      <main id="main-content" className="relative z-10 flex-1">
-        <PageTransition>{children}</PageTransition>
-      </main>
-      {/* The storefront's single newsletter capture — once, above the footer. */}
-      <NewsletterSection />
-      <Footer />
-      <BackToTop />
+      {/*
+        The storefront canvas itself must be painted with the active theme's
+        `--background`, not the `:root` default. `ThemeStyles` only injects the
+        preset's CSS variables onto a `display:contents` wrapper *inside* <body>,
+        so <body>'s own `bg-background` keeps resolving to the static `:root`
+        value and the page canvas never changed when an admin switched presets
+        (THM-001). Wrapping the chrome in a themed, full-bleed `bg-background`
+        box — the same pattern the (auth) layout already uses — makes the active
+        background apply to the complete storefront for every preset, with no
+        flash (the variables are server-rendered inline) and no admin impact
+        (admin lives outside this group and uses its own fixed chrome).
+      */}
+      <div className="flex min-h-dvh flex-col bg-background">
+        <Navbar />
+        <main id="main-content" className="relative z-10 flex-1">
+          <PageTransition>{children}</PageTransition>
+        </main>
+        {/* The storefront's single newsletter capture — once, above the footer. */}
+        <NewsletterSection />
+        <Footer />
+        <BackToTop />
+      </div>
     </ThemeStyles>
   );
 }
