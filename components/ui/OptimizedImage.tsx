@@ -144,7 +144,12 @@ export function OptimizedImage({
         loader={delivery.loader}
         unoptimized={delivery.unoptimized}
         className={cn(
-          !fill && "h-full w-full",
+          // `fill` images are already absolutely positioned (and come after the
+          // placeholder in DOM order, so they paint above it). Non-`fill` images
+          // are in-flow, and CSS paints positioned elements *above* in-flow
+          // content — without `relative` the placeholder would cover the photo
+          // with its 80% dark layer and mute every detail-page image.
+          !fill && "relative h-full w-full",
           objectFit === "contain" ? "object-contain" : "object-cover",
           imageClassName,
         )}

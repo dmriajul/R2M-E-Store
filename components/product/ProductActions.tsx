@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { COLOR_HEX, DEFAULT_SWATCH, SIZE_CHART } from "@/lib/site";
 import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
+import { useProductSelection } from "@/components/product/ProductSelectionContext";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -38,7 +39,9 @@ export function ProductActions({ product }: ProductActionsProps) {
   const isWishlisted = useWishlistStore((state) => state.ids.includes(product.id));
   const toggleWishlist = useWishlistStore((state) => state.toggle);
 
-  const [color, setColor] = useState(product.colors[0] ?? "");
+  // The selected colour is shared with the gallery through the page-level
+  // provider, so clicking a swatch updates the media column too.
+  const { color, setColor } = useProductSelection();
   const [size, setSize] = useState(product.sizes[0] ?? "");
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
