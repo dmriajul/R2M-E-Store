@@ -287,6 +287,51 @@ export function firstRenderableImage(images: readonly string[] | undefined): str
   return images?.find((entry) => isRenderableImage(entry));
 }
 
+/**
+ * The gallery entries that belong to `color`, derived **read-only** from the
+ * URLs themselves: uploads keep the file name the operator saved them under
+ * (`…/blue-hoodie-front-a1b2c3.jpg`), so an image whose path names the colour
+ * is that colour's photo.
+ *
+ * Matching is case-insensitive and token-based — every word of the colour
+ * must appear as a whole token in the URL path (`"Navy Blue"` matches
+ * `navy-blue-hoodie.jpg`, `"Red"` does not match `thread-kit.jpg`).
+ *
+ * Safe fallback: when the product has a single colour, nothing is filtered,
+ * and when no entry names the colour the **full gallery** is returned.
+ * Images are never invented or reassigned — this only reads what is there.
+ */
+export function imagesForColor(
+  images: readonly string[],
+  color: string,
+  colors: readonly string[],
+): string[] {
+  const gallery = [...images];
+  if (gallery.length === 0 || colors.length <= 1) return gallery;
+
+  const tokens = color
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (tokens.length === 0) return gallery;
+
+  const matches = gallery.filter((url) => {
+    const withoutQuery = url.split(/[?#]/)[0] ?? url;
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(withoutQuery);
+    } catch {
+      decoded = withoutQuery;
+    }
+    const pathTokens = new Set(
+      decoded.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean),
+    );
+    return tokens.every((token) => pathTokens.has(token));
+  });
+
+  return matches.length > 0 ? matches : gallery;
+}
+
 const VIDEO_EXTENSION = /\.(?:mp4|webm|mov|m4v|ogv)$/i;
 const IMAGE_EXTENSION = /\.(?:jpe?g|png|webp|avif|gif|svg)$/i;
 

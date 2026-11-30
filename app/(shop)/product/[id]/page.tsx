@@ -15,6 +15,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbSchema } from "@/lib/seo";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductActions } from "@/components/product/ProductActions";
+import { ProductSelectionProvider } from "@/components/product/ProductSelectionContext";
 import { ProductAccordion } from "@/components/product/ProductAccordion";
 import { ProductDescription } from "@/components/product/ProductDescription";
 import { ProductCard } from "@/components/product/ProductCard";
@@ -183,120 +184,126 @@ export default async function ProductPage({ params }: ProductPageProps) {
           </ol>
         </nav>
 
-        <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
-          {/* ---------- LEFT: media (sticky on desktop) ---------- */}
-          <div className="lg:sticky lg:top-28 lg:self-start">
-            <ProductGallery product={product} />
-          </div>
-
-          {/* ---------- RIGHT: details ---------- */}
-          <div className="flex flex-col gap-6">
-            <div>
-              <p className="text-xs font-semibold tracking-[0.28em] text-lavender uppercase">
-                <span aria-hidden className="mr-2">
-                  {meta.emoji}
-                </span>
-                {product.category}
-              </p>
-              <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-                {product.name}
-              </h1>
+        {/* Shared colour selection: the swatch (right column) and the gallery
+            (left column) read the same state, so the photo follows the chosen
+            colour. Keyed by product so a previous product's selection can't
+            leak into this one. */}
+        <ProductSelectionProvider key={product.id} colors={product.colors}>
+          <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
+            {/* ---------- LEFT: media (sticky on desktop) ---------- */}
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <ProductGallery product={product} />
             </div>
 
-            {/* Badges + rating */}
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-full border border-glass-border bg-glass px-3 py-1.5 text-xs font-medium">
-                Ages {product.ageRange.replace("Y", "")}
-              </span>
-              <span className="rounded-full border border-glass-border bg-glass px-3 py-1.5 text-xs font-medium">
-                <span aria-hidden className="mr-1.5">
-                  {GENDER_EMOJI[product.gender]}
+            {/* ---------- RIGHT: details ---------- */}
+            <div className="flex flex-col gap-6">
+              <div>
+                <p className="text-xs font-semibold tracking-[0.28em] text-lavender uppercase">
+                  <span aria-hidden className="mr-2">
+                    {meta.emoji}
+                  </span>
+                  {product.category}
+                </p>
+                <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+                  {product.name}
+                </h1>
+              </div>
+
+              {/* Badges + rating */}
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="rounded-full border border-glass-border bg-glass px-3 py-1.5 text-xs font-medium">
+                  Ages {product.ageRange.replace("Y", "")}
                 </span>
-                {product.gender}
-              </span>
+                <span className="rounded-full border border-glass-border bg-glass px-3 py-1.5 text-xs font-medium">
+                  <span aria-hidden className="mr-1.5">
+                    {GENDER_EMOJI[product.gender]}
+                  </span>
+                  {product.gender}
+                </span>
+                {isOrganic && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-3 py-1.5 text-xs font-medium text-emerald-400">
+                    <Leaf className="size-3.5" />
+                    Organic
+                  </span>
+                )}
+                <span className="flex items-center gap-2">
+                  <StarRating rating={product.rating} size="sm" reviewCount={product.reviewCount} />
+                  <a
+                    href="#reviews"
+                    className="text-xs text-muted-foreground underline-offset-4 transition-colors duration-300 hover:text-primary hover:underline"
+                  >
+                    {product.reviewCount} reviews
+                  </a>
+                </span>
+              </div>
+
+              {/* Price */}
+              <div className="flex flex-wrap items-baseline gap-3">
+                <span className="text-4xl font-bold text-primary">
+                  {formatPrice(product.price, product.currency)}
+                </span>
+                {product.originalPrice && (
+                  <>
+                    <span className="text-lg text-muted-foreground line-through">
+                      {formatPrice(product.originalPrice, product.currency)}
+                    </span>
+                    {discount !== null && (
+                      <Badge className="rounded-full border-rose/45 bg-rose/20 px-2.5 py-1 text-xs font-bold text-rose">
+                        Save {discount}%
+                      </Badge>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Description */}
+              <ProductDescription
+                className="max-w-xl text-base text-muted-foreground"
+              >
+                {product.description}
+              </ProductDescription>
+
               {isOrganic && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-3 py-1.5 text-xs font-medium text-emerald-400">
+                <p className="inline-flex w-fit items-center gap-2 rounded-full border border-glass-border bg-emerald-500/10 px-4 py-2 text-xs font-medium text-emerald-400">
                   <Leaf className="size-3.5" />
-                  Organic
+                  {product.material}
+                </p>
+              )}
+
+              <Separator className="bg-glass-border" />
+
+              {/* Colour / size / quantity / CTA */}
+              <ProductActions product={product} />
+
+              {/* Age recommendation */}
+              <p className="rounded-2xl border border-glass-border bg-lavender-soft px-4 py-3 text-sm">
+                ✨ Perfect for ages{" "}
+                <span className="font-semibold text-lavender">
+                  {product.ageRange.replace("Y", " years")}
                 </span>
-              )}
-              <span className="flex items-center gap-2">
-                <StarRating rating={product.rating} size="sm" reviewCount={product.reviewCount} />
-                <a
-                  href="#reviews"
-                  className="text-xs text-muted-foreground underline-offset-4 transition-colors duration-300 hover:text-primary hover:underline"
-                >
-                  {product.reviewCount} reviews
-                </a>
-              </span>
-            </div>
-
-            {/* Price */}
-            <div className="flex flex-wrap items-baseline gap-3">
-              <span className="text-4xl font-bold text-primary">
-                {formatPrice(product.price, product.currency)}
-              </span>
-              {product.originalPrice && (
-                <>
-                  <span className="text-lg text-muted-foreground line-through">
-                    {formatPrice(product.originalPrice, product.currency)}
-                  </span>
-                  {discount !== null && (
-                    <Badge className="rounded-full border-rose/45 bg-rose/20 px-2.5 py-1 text-xs font-bold text-rose">
-                      Save {discount}%
-                    </Badge>
-                  )}
-                </>
-              )}
-            </div>
-
-            {/* Description */}
-            <ProductDescription
-              className="max-w-xl text-base text-muted-foreground"
-            >
-              {product.description}
-            </ProductDescription>
-
-            {isOrganic && (
-              <p className="inline-flex w-fit items-center gap-2 rounded-full border border-glass-border bg-emerald-500/10 px-4 py-2 text-xs font-medium text-emerald-400">
-                <Leaf className="size-3.5" />
-                {product.material}
+                {product.gender !== "Unisex" && ` · Designed for ${product.gender.toLowerCase()}`}
               </p>
-            )}
 
-            <Separator className="bg-glass-border" />
+              {/* Trust badges */}
+              <ul className="grid grid-cols-2 gap-3">
+                {TRUST_BADGES.map((badge) => (
+                  <li
+                    key={badge.label}
+                    className="flex items-center gap-2.5 rounded-2xl border border-glass-border bg-glass px-3.5 py-3 text-xs text-muted-foreground transition-colors duration-400 hover:border-rose/30 hover:text-foreground"
+                  >
+                    <span aria-hidden className="text-base">
+                      {badge.emoji}
+                    </span>
+                    {badge.label}
+                  </li>
+                ))}
+              </ul>
 
-            {/* Colour / size / quantity / CTA */}
-            <ProductActions product={product} />
-
-            {/* Age recommendation */}
-            <p className="rounded-2xl border border-glass-border bg-lavender-soft px-4 py-3 text-sm">
-              ✨ Perfect for ages{" "}
-              <span className="font-semibold text-lavender">
-                {product.ageRange.replace("Y", " years")}
-              </span>
-              {product.gender !== "Unisex" && ` · Designed for ${product.gender.toLowerCase()}`}
-            </p>
-
-            {/* Trust badges */}
-            <ul className="grid grid-cols-2 gap-3">
-              {TRUST_BADGES.map((badge) => (
-                <li
-                  key={badge.label}
-                  className="flex items-center gap-2.5 rounded-2xl border border-glass-border bg-glass px-3.5 py-3 text-xs text-muted-foreground transition-colors duration-400 hover:border-rose/30 hover:text-foreground"
-                >
-                  <span aria-hidden className="text-base">
-                    {badge.emoji}
-                  </span>
-                  {badge.label}
-                </li>
-              ))}
-            </ul>
-
-            {/* Accordions */}
-            <ProductAccordion product={product} />
+              {/* Accordions */}
+              <ProductAccordion product={product} />
+            </div>
           </div>
-        </div>
+        </ProductSelectionProvider>
 
         <Separator className="my-16 bg-glass-border" />
 

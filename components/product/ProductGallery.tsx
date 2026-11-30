@@ -4,7 +4,9 @@ import { useRef, useState, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BADGE_STYLES } from "@/lib/site";
+import { imagesForColor } from "@/lib/images";
 import { ProductArtwork } from "@/components/product/ProductArtwork";
+import { useProductSelection } from "@/components/product/ProductSelectionContext";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import {
   Dialog,
@@ -24,7 +26,7 @@ const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 
 export function ProductGallery({ product }: ProductGalleryProps) {
-  const images = product.images.length > 0 ? product.images : [""];
+  const { color } = useProductSelection();
   const [activeImage, setActiveImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoom, setZoom] = useState(MIN_ZOOM);
@@ -32,6 +34,23 @@ export function ProductGallery({ product }: ProductGalleryProps) {
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchStart = useRef({ distance: 0, zoom: MIN_ZOOM });
   const panStart = useRef({ x: 0, y: 0, originX: 0, originY: 0 });
+
+  // The gallery follows the selected colour: photos whose URL names the colour
+  // are that colour's set; when none do, the full gallery is the safe fallback.
+  const colorImages = imagesForColor(product.images, color, product.colors);
+  const images = colorImages.length > 0 ? colorImages : [""];
+
+  // Switching colour restarts the gallery on that colour's first image (and
+  // clears zoom/pan) during render — before paint — so the swatch and the
+  // displayed photo can never drift apart or flash the previous colour's image.
+  const [lastColor, setLastColor] = useState(color);
+  if (lastColor !== color) {
+    setLastColor(color);
+    setActiveImage(0);
+    setZoom(MIN_ZOOM);
+    setPan({ x: 0, y: 0 });
+  }
+
   const activeSrc = images[activeImage] ?? images[0];
 
   const changeImage = (index: number) => {
