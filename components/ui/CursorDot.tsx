@@ -66,6 +66,15 @@ export function CursorDot() {
     const node = dotRef.current;
     if (!enabled || !node) return;
 
+    // Fresh pointer session: capability flips (device/viewport switches,
+    // touch-laptop docking, reduced-motion toggles) re-run this effect and
+    // remount the dot. Without resetting, the refs would leak the previous
+    // session's state into the new one — the dot could re-appear at the old
+    // hover scale or, with a stale `visible` flag, never re-appear at all.
+    visible.current = false;
+    current.current = { x: 0, y: 0, scale: 1 };
+    target.current = { x: 0, y: 0, scale: 1 };
+
     node.style.opacity = "0";
 
     const draw = () => {
