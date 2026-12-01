@@ -8,9 +8,15 @@ export function queueVerificationEmail(recipient: VerificationRecipient): void {
     after(async () => {
       try {
         await sendVerificationEmail(recipient);
-      } catch {
+      } catch (error) {
         // Never log the recipient, bearer URL, Mailjet response, or credentials.
-        console.error("[verification] Email delivery failed; the customer can request a new link.");
+        // `error.message` is a safe, non-sensitive operational label (for example
+        // "Verification email origin is not configured" or "Mailjet rejected the
+        // email.") — never the token, the address, or the API response body.
+        const reason = error instanceof Error ? error.message : "unknown error";
+        console.error(
+          `[verification] Email delivery failed (${reason}); the customer can request a new link.`,
+        );
       }
     });
   } catch {

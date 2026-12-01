@@ -15,6 +15,7 @@ import {
   sendVerificationEmail,
   verificationEmailLink,
 } from "../lib/emails/send-verification-email";
+import { sendMailjetEmail } from "../lib/mailjet";
 import { authConfig } from "../lib/auth.config";
 import type { PrismaDelegate, PrismaLikeClient } from "../lib/prisma";
 
@@ -395,6 +396,70 @@ test("verification URLs reject credentials, non-HTTP origins and insecure produc
   assert.throws(() => verificationEmailLink(token));
 });
 
+test("verification link uses VERCEL_URL in production when NEXTAUTH_URL/AUTH_URL are absent", () => {
+  Object.assign(process.env, { NODE_ENV: "production", ALLOW_DEMO_MODE: "false" });
+  delete process.env.NEXTAUTH_URL;
+  delete process.env.AUTH_URL;
+  delete process.env.NEXT_PUBLIC_SITE_URL;
+  process.env.VERCEL_URL = "mukra-preview.vercel.app";
+  const link = verificationEmailLink(newVerificationToken("v@example.com").token);
+  assert.ok(
+    link.startsWith("https://mukra-preview.vercel.app/api/auth/verify-email?token="),
+    `expected VERCEL_URL origin, got ${link}`,
+  );
+});
+
+test("verification link uses NEXT_PUBLIC_SITE_URL ahead of the Vercel fallback", () => {
+  Object.assign(process.env, { NODE_ENV: "production", ALLOW_DEMO_MODE: "false" });
+  delete process.env.NEXTAUTH_URL;
+  delete process.env.AUTH_URL;
+  process.env.NEXT_PUBLIC_SITE_URL = "https://shop.mukra.com";
+  delete process.env.VERCEL_URL;
+  const link = verificationEmailLink(newVerificationToken("v2@example.com").token);
+  assert.ok(link.startsWith("https://shop.mukra.com/api/auth/verify-email?token="));
+});
+
+test("production verification link falls back to the canonical site URL when no origin env is set", () => {
+  Object.assign(process.env, { NODE_ENV: "production", ALLOW_DEMO_MODE: "false" });
+  delete process.env.NEXTAUTH_URL;
+  delete process.env.AUTH_URL;
+  delete process.env.NEXT_PUBLIC_SITE_URL;
+  delete process.env.VERCEL_URL;
+  const link = verificationEmailLink(newVerificationToken("v3@example.com").token);
+  // SITE.url defaults to https://mukra.com when NEXT_PUBLIC_SITE_URL is unset.
+  assert.ok(link.startsWith("https://mukra.com/api/auth/verify-email?token="));
+});
+
+test("verification email is delivered via Mailjet when the origin resolves through VERCEL_URL", async () => {
+  Object.assign(process.env, {
+    NODE_ENV: "production",
+    ALLOW_DEMO_MODE: "false",
+    MAILJET_API_KEY: "fixture",
+    MAILJET_SECRET_KEY: "fixture",
+    MAILJET_SENDER_EMAIL: "fixture@mukra.example",
+  });
+  delete process.env.NEXTAUTH_URL;
+  delete process.env.AUTH_URL;
+  delete process.env.NEXT_PUBLIC_SITE_URL;
+  process.env.VERCEL_URL = "mukra.vercel.app";
+  let calls = 0;
+  let body: { Messages?: Array<{ HTMLPart?: string; Subject?: string }> } | undefined;
+  globalThis.fetch = async (_input, options) => {
+    calls += 1;
+    body = JSON.parse(String(options?.body)) as typeof body;
+    return Response.json({ Messages: [{ Status: "success" }] });
+  };
+  await sendVerificationEmail({
+    email: "v4@example.com",
+    name: "Vera",
+    token: newVerificationToken("v4@example.com").token,
+  });
+  assert.equal(calls, 1, "Mailjet must be called once the origin resolves");
+  assert.ok(body?.Messages?.[0]?.HTMLPart?.includes("Verify My Email"));
+  assert.equal(body?.Messages?.[0]?.Subject, "Verify your email — MUKRA");
+});
+
+
 test("Mailjet failures reject delivery but leave the new user/token intact", async () => {
   const customer = await fixtureCustomer();
   Object.assign(process.env, {
@@ -409,6 +474,25 @@ test("Mailjet failures reject delivery but leave the new user/token intact", asy
   );
   assert.ok(await findUserByEmail(customer.email));
   assert.equal(await verifyEmailToken(customer.token), true);
+});
+
+test("Mailjet send requires API key, secret and sender; absence is a safe 503", async () => {
+  delete process.env.MAILJET_API_KEY;
+  delete process.env.MAILJET_SECRET_KEY;
+  delete process.env.MAILJET_SENDER_EMAIL;
+  await assert.rejects(
+    () => sendMailjetEmail({ to: "x@example.com", subject: "s", html: "<p>h</p>", text: "h" }),
+    /not configured/i,
+  );
+  Object.assign(process.env, {
+    MAILJET_API_KEY: "fixture",
+    MAILJET_SECRET_KEY: "fixture",
+    MAILJET_SENDER_EMAIL: "",
+  });
+  await assert.rejects(
+    () => sendMailjetEmail({ to: "x@example.com", subject: "s", html: "<p>h</p>", text: "h" }),
+    /not configured/i,
+  );
 });
 
 test("production never prints bearer links even if local-debug flag is accidentally enabled", async () => {
