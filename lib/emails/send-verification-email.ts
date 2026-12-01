@@ -1,5 +1,6 @@
 import { sendMailjetEmail, type MailjetEmail } from "@/lib/mailjet";
 import type { VerificationRecipient } from "@/lib/email-verification";
+import { SITE } from "@/lib/site";
 
 function escapeHtml(value: string): string {
   return value.replace(
@@ -15,14 +16,41 @@ function escapeHtml(value: string): string {
   );
 }
 
+/**
+ * Resolves the public origin embedded in verification email links.
+ *
+ * This is intentionally consistent with the rest of the app (see `lib/site.ts`
+ * and the Turnstile hostname configuration): we prefer an explicit Auth.js /
+ * NextAuth origin, then the canonical site URL, then the Vercel-injected
+ * deployment URL (present in both production and preview without any manual
+ * configuration). Outside production we fall back to localhost so local
+ * development works without env setup.
+ *
+ * Auth.js runs with `trustHost: true`, so the rest of the app (login, sessions,
+ * Google OAuth) keeps working even when `NEXTAUTH_URL` / `AUTH_URL` are unset.
+ * A verification link, however, must contain a real origin — so instead of
+ * hard-failing when those two specific variables are absent, we mirror the
+ * app's canonical origin resolution. Previously the link builder threw
+ * "Verification email origin is not configured" in production whenever
+ * `NEXTAUTH_URL`/`AUTH_URL` were missing, which was silently swallowed by the
+ * `after()` wrapper and meant the verification email was never sent (Mailjet was
+ * never even called) while registration still returned success.
+ */
+function resolveVerificationOrigin(): string {
+  const explicit =
+    process.env.NEXTAUTH_URL ||
+    process.env.AUTH_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
+  if (explicit) return explicit;
+  if (process.env.NODE_ENV !== "production") return "http://localhost:3000";
+  return SITE.url;
+}
+
 /** Use trusted configuration, never a request Host header or a supplied return URL. */
 export function verificationEmailLink(token: string): string {
   if (!/^[a-f0-9]{64}$/.test(token)) throw new Error("Invalid verification token format");
-  const configured = process.env.NEXTAUTH_URL || process.env.AUTH_URL;
-  if (!configured && process.env.NODE_ENV === "production") {
-    throw new Error("Verification email origin is not configured");
-  }
-  const origin = new URL(configured || "http://localhost:3000");
+  const origin = new URL(resolveVerificationOrigin());
   if (
     !["http:", "https:"].includes(origin.protocol) ||
     origin.username ||
