@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { signIn, type SignInResponse } from "next-auth/react";
+import { getProviders, signIn, type SignInResponse } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { clearIdentityCaches } from "@/lib/session-cache";
 import { queueAuthSuccess } from "@/lib/auth-flash";
 import { safeCallbackPath } from "@/lib/auth-redirect";
-import { loginErrorCode } from "@/lib/auth-messages";
+import { loginErrorCode, loginErrorMessage } from "@/lib/auth-messages";
 
 /**
  * Brand marks as inline SVG (lucide-react v1 dropped brand icons).
@@ -75,15 +75,33 @@ export function SocialButtons() {
     if (googlePending) return;
     setGooglePending(true);
     try {
+      /* Is the provider registered on THIS deployment? `signIn()` navigates
+         away to Auth.js's built-in page when it is not — check first so a
+         server without Google configured shows one clear message instead. */
+      const providers = await getProviders();
+      if (!providers?.google) {
+        toast.warning(loginErrorMessage("GOOGLE_UNAVAILABLE"));
+        return;
+      }
+
       const result: SignInResponse = await signIn("google", {
         redirect: false,
         callbackUrl: currentCallbackUrl(),
       });
 
       if (!result || result.error || !result.ok) {
-        toast.warning(loginErrorCode(result?.code), {
-          description: "Google sign-in did not complete. Please try again, or sign in with your email and password.",
-        });
+        // `code` carries Credentials/our rejection categories; OAuth failures
+        // arrive as the `error` type (e.g. Configuration) — map either through
+        // the fixed table so each safe category gets its own understandable,
+        // non-sensitive message. Unknown categories keep the generic fallback.
+        const code = loginErrorCode(result?.code ?? result?.error);
+        if (code === "SERVER_ERROR") {
+          toast.warning(loginErrorMessage(code), {
+            description: "Google sign-in did not complete. Please try again, or sign in with your email and password.",
+          });
+        } else {
+          toast.warning(loginErrorMessage(code));
+        }
         return;
       }
 
@@ -96,7 +114,7 @@ export function SocialButtons() {
 
       window.location.assign(result.url || "/");
     } catch {
-      toast.warning("SERVER_ERROR", {
+      toast.warning(loginErrorMessage("SERVER_ERROR"), {
         description: "Google sign-in did not complete. Please try again, or sign in with your email and password.",
       });
     } finally {

@@ -8,9 +8,10 @@ import { installTestDatabase } from "./support/test-database";
 
 const valid = { fullName: "Professional Shopper", email: "shopper@example.com", phone: "", password: "ChosenStrong123!", confirmPassword: "ChosenStrong123!", acceptedTerms: true };
 for (const [label, values, message, field] of [
-  ["empty email", { email: "" }, AUTH_MESSAGES.EMAIL_REQUIRED, "email"],
-  ["whitespace email", { email: "   " }, AUTH_MESSAGES.EMAIL_REQUIRED, "email"],
-  ["invalid email", { email: "invalid" }, AUTH_MESSAGES.INVALID_EMAIL, "email"],
+  ["empty identifier", { email: "" }, AUTH_MESSAGES.IDENTIFIER_REQUIRED, "email"],
+  ["whitespace identifier", { email: "   " }, AUTH_MESSAGES.IDENTIFIER_REQUIRED, "email"],
+  ["invalid email", { email: "invalid@" }, AUTH_MESSAGES.INVALID_EMAIL, "email"],
+  ["invalid phone", { email: "12" }, AUTH_MESSAGES.INVALID_PHONE, "email"],
   ["empty password", { password: "" }, AUTH_MESSAGES.PASSWORD_REQUIRED, "password"],
 ] as const) {
   test(`login validation: ${label}`, () => {
@@ -88,8 +89,38 @@ test("empty registration emits required codes, not Zod data or supplied values",
   const result = registerApiSchema.safeParse({});
   assert.equal(result.success, false);
   if (!result.success) {
-    assert.deepEqual(authValidationErrors(result.error), { code: "REQUIRED_FIELDS", fieldErrors: { name: "REQUIRED_FIELDS", email: "EMAIL_REQUIRED", password: "PASSWORD_REQUIRED" } });
+    // No identifiers means the email key is absent from form errors too —
+    // the identifier requirement surfaces only once name+password are valid.
+    assert.deepEqual(authValidationErrors(result.error), { code: "REQUIRED_FIELDS", fieldErrors: { name: "REQUIRED_FIELDS", password: "PASSWORD_REQUIRED" } });
   }
+});
+test("registration requires at least one identifier once name and password are valid", () => {
+  const result = registerApiSchema.safeParse({ name: "ABC", password: "SecretPass123!", confirmPassword: "SecretPass123!", acceptedTerms: true });
+  assert.equal(result.success, false);
+  if (!result.success) {
+    assert.deepEqual(authValidationErrors(result.error), { code: "IDENTIFIER_REQUIRED", fieldErrors: { email: "IDENTIFIER_REQUIRED" } });
+  }
+});
+test("registration accepts a phone-only account and normalizes the number", () => {
+  const result = registerApiSchema.safeParse({ name: "ABC", password: "SecretPass123!", confirmPassword: "SecretPass123!", acceptedTerms: true, phone: " +880 1712-345678 " });
+  assert.equal(result.success, true);
+  if (result.success) {
+    assert.equal(result.data.email, undefined, "phone mode must not send an empty email");
+    assert.equal(result.data.phone, "+8801712345678");
+  }
+});
+test("registration rejects malformed phone identifiers with INVALID_PHONE", () => {
+  const result = registerApiSchema.safeParse({ name: "ABC", password: "SecretPass123!", confirmPassword: "SecretPass123!", acceptedTerms: true, phone: "<phone>" });
+  assert.equal(result.success, false);
+  if (!result.success) {
+    assert.equal(result.error.issues[0]?.path[0], "phone");
+    assert.equal(result.error.issues[0]?.message, AUTH_MESSAGES.INVALID_PHONE);
+  }
+});
+test("login accepts a phone identifier and normalizes it", () => {
+  const result = loginSchema.safeParse({ email: " 01712-345678 ", password: "password123", remember: true });
+  assert.equal(result.success, true);
+  if (result.success) assert.equal(result.data.email, "+8801712345678");
 });
 
 const env = { ...process.env };
@@ -128,8 +159,11 @@ test("registration API duplicates normalize case; failed security does not discl
   const fixture = setup();
   assert.equal((await POST(request({}))).status, 201);
   const duplicate = await POST(request({ email: "  SHOPPER@EXAMPLE.COM " }));
-  assert.equal(duplicate.status, 409);
-  assert.deepEqual(await duplicate.json(), { data: null, success: false, error: "EMAIL_ALREADY_EXISTS", code: "EMAIL_ALREADY_EXISTS", fieldErrors: { email: "EMAIL_ALREADY_EXISTS" } });
+  assert.equal(duplicate.status, 201, "duplicate answers exactly like success");
+  const duplicateBody = await duplicate.json() as { success: boolean; error: null; data: Record<string, unknown> };
+  assert.equal(duplicateBody.success, true);
+  assert.equal(duplicateBody.error, null);
+  assert.equal(duplicateBody.data.email, null, "generic response echoes no identifier");
   assert.equal(fixture.rows("user").length, 1);
   globalThis.fetch = async () => Response.json({ success: false });
   const denied = await POST(request({}));

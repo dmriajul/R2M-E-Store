@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AUTH_MESSAGES, LOGIN_CODES, authErrorMessage, isAuthErrorCode, isAuthWarning, type AuthErrorCode, type AuthField } from "@/lib/auth-messages";
+import { normalizePhone } from "@/lib/phone";
 
 export const AUTH_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const authEmailSchema = z.string({ required_error: AUTH_MESSAGES.EMAIL_REQUIRED, invalid_type_error: AUTH_MESSAGES.INVALID_EMAIL })
@@ -20,8 +21,41 @@ const requiredPassword = z.string({ required_error: AUTH_MESSAGES.PASSWORD_REQUI
 export const registrationPasswordSchema = requiredPassword
   .refine((value) => !value || PASSWORD_RULES.every((rule) => rule.test(value)), AUTH_MESSAGES.WEAK_PASSWORD)
   .refine((value) => new TextEncoder().encode(value).length <= 72, AUTH_MESSAGES.PASSWORD_TOO_LONG);
+/**
+ * Login identifier — ONE field accepts an email address **or** a phone number.
+ *
+ * The value is classified by shape (`@` → email rules, otherwise phone
+ * normalisation) and normalised to lowercase-email or canonical `+digits`
+ * before any lookup. The key stays `email` so existing API clients, tests and
+ * session plumbing keep working unchanged.
+ */
+const loginIdentifierSchema = z
+  .string({
+    required_error: AUTH_MESSAGES.IDENTIFIER_REQUIRED,
+    invalid_type_error: AUTH_MESSAGES.IDENTIFIER_REQUIRED,
+  })
+  .trim()
+  .min(1, AUTH_MESSAGES.IDENTIFIER_REQUIRED)
+  .max(254, AUTH_MESSAGES.INVALID_REQUEST)
+  .transform((value, ctx): string => {
+    if (value.includes("@")) {
+      const parsed = authEmailSchema.safeParse(value);
+      if (!parsed.success) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: AUTH_MESSAGES.INVALID_EMAIL });
+        return z.NEVER;
+      }
+      return parsed.data;
+    }
+    const phone = normalizePhone(value);
+    if (!phone) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: AUTH_MESSAGES.INVALID_PHONE });
+      return z.NEVER;
+    }
+    return phone;
+  });
+
 export const loginSchema = z.object({
-  email: authEmailSchema,
+  email: loginIdentifierSchema,
   password: requiredPassword, // Existing credentials must not inherit new-registration strength rules.
   remember: z.boolean(),
 });
@@ -29,21 +63,59 @@ export type LoginValues = z.infer<typeof loginSchema>;
 const nameSchema = z.string({ required_error: AUTH_MESSAGES.REQUIRED_FIELDS }).trim()
   .min(1, AUTH_MESSAGES.REQUIRED_FIELDS).min(3, AUTH_MESSAGES.INVALID_NAME).max(80, AUTH_MESSAGES.INVALID_NAME)
   .refine((value) => !/[\u0000-\u001f\u007f<>]/.test(value), AUTH_MESSAGES.INVALID_NAME);
-const phoneSchema = z.string().trim().regex(/^[+()\-\s0-9]{7,20}$/, AUTH_MESSAGES.INVALID_PHONE).optional().or(z.literal(""));
+/**
+ * Registration email — optional now (a customer may register with a phone
+ * number only). Empty string and undefined both mean "absent"; a *present*
+ * value must still be a valid, normalised email.
+ */
+const registerEmailSchema = z
+  .string({ invalid_type_error: AUTH_MESSAGES.INVALID_EMAIL })
+  .trim()
+  .optional()
+  .or(z.literal(""))
+  .transform((value) => (value === "" || value === undefined ? undefined : value))
+  .refine(
+    (value) => value === undefined || authEmailSchema.safeParse(value).success,
+    AUTH_MESSAGES.INVALID_EMAIL,
+  )
+  .transform((value) => (value === undefined ? undefined : value.toLowerCase()));
+/**
+ * Registration phone — optional, normalised to canonical `+digits` on the way
+ * through; anything that cannot normalise is rejected as INVALID_PHONE.
+ */
+const phoneSchema = z
+  .string({ invalid_type_error: AUTH_MESSAGES.INVALID_PHONE })
+  .trim()
+  .optional()
+  .or(z.literal(""))
+  .transform((value) => (value === "" || value === undefined ? undefined : value))
+  .refine(
+    (value) => value === undefined || normalizePhone(value) !== null,
+    AUTH_MESSAGES.INVALID_PHONE,
+  )
+  .transform((value) => (value === undefined ? undefined : normalizePhone(value)!));
+/** At least one identifier — never force a customer to supply both. */
+const requiresIdentifier = (values: { email?: string; phone?: string }, ctx: z.RefinementCtx): void => {
+  if (!values.email && !values.phone) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["email"], message: AUTH_MESSAGES.IDENTIFIER_REQUIRED });
+  }
+};
 const confirmation = z.string({ required_error: AUTH_MESSAGES.CONFIRM_PASSWORD_REQUIRED }).min(1, AUTH_MESSAGES.CONFIRM_PASSWORD_REQUIRED);
 export const registerSchema = z.object({
-  fullName: nameSchema, email: authEmailSchema, phone: phoneSchema,
+  fullName: nameSchema, email: registerEmailSchema, phone: phoneSchema,
   password: registrationPasswordSchema, confirmPassword: confirmation,
   acceptedTerms: z.boolean().refine(Boolean, AUTH_MESSAGES.TERMS_REQUIRED),
-}).refine((values) => values.password === values.confirmPassword, { path: ["confirmPassword"], message: AUTH_MESSAGES.PASSWORD_MISMATCH });
+}).refine((values) => values.password === values.confirmPassword, { path: ["confirmPassword"], message: AUTH_MESSAGES.PASSWORD_MISMATCH })
+  .superRefine(requiresIdentifier);
 export type RegisterValues = z.infer<typeof registerSchema>;
 // Keep existing API consumers compatible; the new UI always sends confirmation.
 export const registerApiSchema = z.object({
-  name: nameSchema, email: authEmailSchema, phone: phoneSchema, password: registrationPasswordSchema,
+  name: nameSchema, email: registerEmailSchema, phone: phoneSchema, password: registrationPasswordSchema,
   confirmPassword: confirmation.optional(),
   acceptedTerms: z.boolean().refine(Boolean, AUTH_MESSAGES.TERMS_REQUIRED).optional(),
 }).refine((values) => values.confirmPassword === undefined || values.password === values.confirmPassword,
-  { path: ["confirmPassword"], message: AUTH_MESSAGES.PASSWORD_MISMATCH });
+  { path: ["confirmPassword"], message: AUTH_MESSAGES.PASSWORD_MISMATCH })
+  .superRefine(requiresIdentifier);
 export type RegisterApiValues = z.infer<typeof registerApiSchema>;
 
 /** Only whitelisted field names/codes leave the API; no input values or raw Zod/provider data. */
@@ -151,10 +223,12 @@ export function validateLoginServerInput(raw: unknown): ServerLoginValidationRes
   const candidate = { email: record.email, password: record.password, remember: typeof record.remember === "boolean" ? record.remember : true };
   const parsed = loginSchema.safeParse(candidate);
   if (parsed.success) return { ok: true, data: parsed.data };
-  if (!sanitizeEmail(record.email) || typeof record.password !== "string" || !record.password) {
-    return { ok: false, code: "MISSING_FIELDS", field: !sanitizeEmail(record.email) ? "email" : "password" };
+  const identifier = typeof record.email === "string" ? record.email : "";
+  if (!identifier.trim() || typeof record.password !== "string" || !record.password) {
+    return { ok: false, code: "MISSING_FIELDS", field: !identifier.trim() ? "email" : "password" };
   }
-  return { ok: false, code: "INVALID_EMAIL", field: "email" };
+  // One identifier field: `@` means email rules applied, otherwise phone rules.
+  return { ok: false, code: identifier.includes("@") ? "INVALID_EMAIL" : "INVALID_PHONE", field: "email" };
 }
 export type ServerRegisterValidationResult = { ok: true; data: RegisterApiValues } | {
   ok: false; code: AuthErrorCode; field?: "fullName" | "email" | "phone" | "password" | "confirmPassword";

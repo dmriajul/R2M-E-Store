@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { verifyCredentialsDetailed } from "@/lib/data/users";
+import { verifyCredentialsDetailed, isCustomerVerified } from "@/lib/data/users";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import {
   extractTurnstileToken,
@@ -39,7 +39,15 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }
-  const parsed = loginSchema.safeParse({ email: record.email, password: record.password, remember: true });
+  // One identifier field: email address or phone number (legacy clients keep
+  // sending `email`; `identifier` is accepted too). `loginSchema` classifies
+  // and normalises before lookup — existence is only ever revealed after a
+  // successful password check.
+  const parsed = loginSchema.safeParse({
+    email: record.identifier ?? record.email,
+    password: record.password,
+    remember: true,
+  });
   // Match Credentials: malformed/missing/wrong credentials all use generic copy.
   if (!parsed.success) return failure("INVALID_CREDENTIALS", 401);
   try {
@@ -48,7 +56,9 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
       const code = reason ? LOGIN_CODES[reason] : "INVALID_CREDENTIALS";
       return failure(code, code === "ACCOUNT_LOCKED" ? 429 : 401);
     }
-    if (normalizeRole(user.role) === "CUSTOMER" && !user.emailVerified) return failure("EMAIL_NOT_VERIFIED", 403);
+    if (normalizeRole(user.role) === "CUSTOMER" && !isCustomerVerified(user)) {
+      return failure(user.email ? "EMAIL_NOT_VERIFIED" : "PHONE_NOT_VERIFIED", 403);
+    }
     return NextResponse.json({ data: user, error: null, code: null, success: true }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     console.error("[auth:security] Credential storage unavailable");

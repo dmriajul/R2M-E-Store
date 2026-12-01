@@ -602,10 +602,13 @@ export type SessionRole = "CUSTOMER" | AdminRole;
 /** The signed-in user as the API and the session expose it (never the hash). */
 export interface AuthUser {
   emailVerified?: Date | string | null;
+  /** Phone-OTP verification state — see `lib/phone-verification.ts`. */
+  phoneVerified?: Date | string | null;
   id: string;
   name: string;
-  email: string;
-  phone?: string;
+  /** Nullable: a phone-only account has no email (never an empty string). */
+  email: string | null;
+  phone?: string | null;
   role: AuthRole;
   avatar?: string;
   locked?: boolean;

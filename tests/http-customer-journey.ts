@@ -160,7 +160,7 @@ async function main() {
     );
     assert.equal(response.headers.get("referrer-policy"), "no-referrer");
   }
-  await customer.status("/api/auth/register", 409, {
+  await customer.status("/api/auth/register", 201, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...JSON.parse(registration), turnstileToken: fixtureToken("register") }),

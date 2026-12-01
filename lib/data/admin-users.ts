@@ -57,7 +57,8 @@ function toAdminUserAccount(
   return {
     id: row.id,
     name: row.name,
-    email: row.email,
+    // Phone-only accounts store NULL email — the console shows the number.
+    email: row.email ?? "",
     phone: row.phone ?? "",
     role: normalizeRole(row.role),
     joinedAt: toIso(row.createdAt) ?? String(row.createdAt ?? ""),

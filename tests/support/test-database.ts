@@ -4,7 +4,7 @@ import type { PrismaDelegate, PrismaLikeClient } from "../../lib/prisma";
 
 type Row = Record<string, unknown>;
 type Args = { where?: Row; data?: Row; create?: Row; update?: Row; select?: Row; include?: Row; take?: number; skip?: number; orderBy?: Row };
-const tables = ["user", "googleIdentity", "verificationToken", "roleChange", "product", "order", "orderItem", "returnRequest", "productVariant", "coupon", "category", "review", "wishlistItem", "address", "siteSettings", "themeSettings"] as const;
+const tables = ["user", "googleIdentity", "phoneOtp", "verificationToken", "roleChange", "product", "order", "orderItem", "returnRequest", "productVariant", "coupon", "category", "review", "wishlistItem", "address", "siteSettings", "themeSettings"] as const;
 type Table = typeof tables[number];
 
 function matches(row: Row, where: Row = {}): boolean {
@@ -58,10 +58,12 @@ export function createTestDatabase(seed: Partial<Record<Table, Row[]>> = {}): Te
     return structuredClone(result);
   }
   function create(table: Table, data: Row): Row {
-    const unique = table === "user" ? [["email"]] : table === "googleIdentity" ? [["provider", "providerAccountId"]] : table === "verificationToken" ? [["identifier", "token"]] : table === "order" ? [["orderNumber"]] : [];
-    if (rows[table].some((row) => unique.some((keys) => keys.every((key) => data[key] !== undefined && row[key] === data[key])))) throw { code: "P2002" };
+    const unique = table === "user" ? [["email"], ["phone"]] : table === "googleIdentity" ? [["provider", "providerAccountId"]] : table === "phoneOtp" ? [["phone"]] : table === "verificationToken" ? [["identifier", "token"]] : table === "order" ? [["orderNumber"]] : [];
+    // NULL never conflicts with NULL (Postgres unique semantics): phone-only
+    // accounts store `phone: null`, which must not trip the phone unique key.
+    if (rows[table].some((row) => unique.some((keys) => keys.every((key) => data[key] != null && row[key] === data[key])))) throw { code: "P2002" };
     const row: Row = { id: randomUUID(), createdAt: new Date(), updatedAt: new Date(), ...data };
-    if (table === "user") Object.assign(row, { deletedAt: null, emailVerified: null, avatar: null, ...data });
+    if (table === "user") Object.assign(row, { deletedAt: null, emailVerified: null, phoneVerified: null, avatar: null, ...data });
     if (table === "order" && data.items && typeof data.items === "object" && "create" in data.items) {
       for (const line of data.items.create as Row[]) create("orderItem", { ...line, orderId: row.id });
       delete row.items;

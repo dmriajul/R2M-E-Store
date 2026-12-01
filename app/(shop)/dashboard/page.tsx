@@ -114,7 +114,7 @@ export default function DashboardOverviewPage() {
             <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-glass-border bg-black/25 px-3 py-1.5 backdrop-blur-sm">
                 <span aria-hidden className="size-1.5 rounded-full bg-primary" />
-                Signed in as <span className="font-semibold text-foreground">{user.email}</span>
+                Signed in as <span className="font-semibold text-foreground">{user.email || user.phone}</span>
               </span>
               {staffRole ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 font-semibold tracking-[0.14em] text-primary uppercase backdrop-blur-sm">

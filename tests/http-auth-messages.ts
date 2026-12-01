@@ -1,7 +1,7 @@
 /** Local isolated production-build checks. No live DB/provider claim. */
 import assert from "node:assert/strict";
 import { fixtureToken } from "./turnstile-http-token";
-import { AUTH_MESSAGES, authErrorMessage, loginErrorMessage } from "../lib/auth-messages";
+import { AUTH_MESSAGES, loginErrorMessage } from "../lib/auth-messages";
 
 const base = process.env.TEST_BASE_URL ?? "http://localhost:3139";
 let checks = 0;
@@ -23,8 +23,8 @@ async function main() {
   }
   const valid = { name: "Contract Shopper", email: `messages-${crypto.randomUUID()}@example.com`, password: "ChosenContract123!", confirmPassword: "ChosenContract123!", acceptedTerms: true };
   for (const [values, code, field] of [
-    [{}, "REQUIRED_FIELDS", "email"],
-    [{ ...valid, email: "" }, "REQUIRED_FIELDS", "email"],
+    [{}, "REQUIRED_FIELDS", "name"],
+    [{ ...valid, email: "" }, "IDENTIFIER_REQUIRED", "email"],
     [{ ...valid, password: "" }, "REQUIRED_FIELDS", "password"],
     [{ ...valid, email: "invalid" }, "INVALID_EMAIL", "email"],
     [{ ...valid, password: "weak", confirmPassword: "weak" }, "WEAK_PASSWORD", "password"],
@@ -40,10 +40,15 @@ async function main() {
     checks += 5;
   }
   assert.equal((await register(valid)).status, 201);
+  // Duplicates answer exactly like success: same 201 envelope, nothing echoed,
+  // so account existence is not observable through the public API.
   const duplicate = await register({ ...valid, email: `  ${valid.email.toUpperCase()}  ` });
-  assert.equal(duplicate.status, 409);
-  assert.equal(authErrorMessage((await duplicate.json() as { code: string }).code), AUTH_MESSAGES.EMAIL_ALREADY_EXISTS);
-  checks += 3;
+  assert.equal(duplicate.status, 201);
+  const duplicateBody = await duplicate.json() as { success: boolean; error: null; data: { email: string | null } };
+  assert.equal(duplicateBody.success, true);
+  assert.equal(duplicateBody.error, null);
+  assert.equal(duplicateBody.data.email, null, "the generic response never echoes an identifier");
+  checks += 4;
 
   // The incoming dedicated login API must not become a captcha/verification bypass.
   for (const [values, status, code] of [
