@@ -172,8 +172,12 @@ export async function verifyPhoneOtp(
           });
           const exhausted = row.attempts + 1 >= PHONE_OTP_MAX_ATTEMPTS;
           if (exhausted && bumped.count === 1) {
-            // Invalidate the code once the cap is reached.
-            await tx.phoneOtp.deleteMany({ where: { id: row.id, attempts: { gte: PHONE_OTP_MAX_ATTEMPTS } } });
+            // Deliberate invalidation must NOT delete the row: the hourly
+            // resend counters (`resendCount`/`resendWindowStart`) live here,
+            // and burning codes to force a fresh row would reset the cap
+            // (review finding F4). The row stays with `attempts` at the cap,
+            // so every later verify fails the pre-check until a legitimate
+            // resend rotates the code — which honours the cap.
             return { ok: false, reason: "too-many-attempts" } as const;
           }
           return { ok: false, reason: "invalid" } as const;

@@ -243,7 +243,7 @@ test("phone registration with a provider: generic 201, unverified user, hashed O
   assert.equal(smsDeliveries.length, 1, "exactly one webhook dispatch queued");
 });
 
-test("duplicate phone answers exactly like success — same envelope, nothing echoed", async () => {
+test("duplicate phone answers exactly like success — same envelope, echoed input", async () => {
   const fixture = setup({ sms: true });
   await registerPOST(registerRequest({ phone: PHONE, email: undefined }));
   const duplicate = await registerPOST(registerRequest({ phone: "01712-345678", email: undefined, name: "Someone Else" }));
@@ -251,10 +251,11 @@ test("duplicate phone answers exactly like success — same envelope, nothing ec
   const body = await duplicate.json();
   assert.equal(body.success, true);
   assert.equal(body.error, null);
-  assert.equal(body.data.phone, null, "generic response echoes no identifier");
-  assert.equal(body.data.email, null);
-  // The caller's own submitted name comes back (their input, not a secret);
-  // the stored account's identity never does.
+  // Echoes the caller's own normalised phone — byte-identical to a real
+  // success (a `null` here distinguished the old fake; F1). The stored
+  // account's name is never reflected; only the submitted name comes back.
+  assert.equal(body.data.phone, PHONE, "normalised submitted phone echoed on both");
+  assert.equal(body.data.email, null, "phone mode has no email on either response");
   assert.equal(body.data.name, "Someone Else");
   assert.equal(fixture.rows("user").length, 1, "no second account");
 });
@@ -365,6 +366,141 @@ test("phone login: blocked until verified, then allowed via the same password fl
   const bad = await loginPOST(loginRequest(PHONE, "wrong-password"));
   assert.equal(bad.status, 401);
   assert.equal((await bad.json()).code, "INVALID_CREDENTIALS");
+});
+
+test("F4: the hourly resend cap survives deliberate invalidation of codes", async () => {
+  const fixture = setup();
+  const first = await issuePhoneOtp(PHONE);
+  assert.equal(first.ok, true);
+  assert.equal(fixture.rows("phoneOtp")[0]!.resendCount, 1);
+
+  const code = findCode(fixture, PHONE);
+  const wrong = code === "000000" ? "000001" : "000000";
+  const burn = async () => {
+    for (let i = 0; i < PHONE_OTP_MAX_ATTEMPTS; i++) {
+      const result = await verifyPhoneOtp(PHONE, wrong);
+      assert.equal(result.ok, false, "burning fails");
+    }
+  };
+
+  // Burn the code: the row must SURVIVE with its resend-window counters —
+  // deleting it would let an attacker reset the hourly cap (old behaviour).
+  await burn();
+  assert.equal(fixture.rows("phoneOtp").length, 1, "row survives invalidation");
+  assert.equal(fixture.rows("phoneOtp")[0]!.attempts, PHONE_OTP_MAX_ATTEMPTS);
+  assert.equal(fixture.rows("phoneOtp")[0]!.resendCount, 1, "burns never touch the window");
+
+  // Legitimate resend after cooldown rotates the code and increments the cap.
+  await fixture.db.phoneOtp.updateMany({
+    where: { phone: PHONE },
+    data: { lastSentAt: new Date(Date.now() - 61_000) },
+  });
+  const rotate = await issuePhoneOtp(PHONE);
+  assert.equal(rotate.ok, true);
+  assert.equal(fixture.rows("phoneOtp")[0]!.resendCount, 2);
+  assert.equal(fixture.rows("phoneOtp")[0]!.attempts, 0, "rotation resets attempts");
+
+  // Second burn + resend → cap reached.
+  await burn();
+  await fixture.db.phoneOtp.updateMany({
+    where: { phone: PHONE },
+    data: { lastSentAt: new Date(Date.now() - 61_000) },
+  });
+  const third = await issuePhoneOtp(PHONE);
+  assert.equal(third.ok, true);
+  assert.equal(fixture.rows("phoneOtp")[0]!.resendCount, 3);
+
+  // Third burn + resend → the cap holds even though every code was destroyed.
+  await burn();
+  await fixture.db.phoneOtp.updateMany({
+    where: { phone: PHONE },
+    data: { lastSentAt: new Date(Date.now() - 61_000) },
+  });
+  const limited = await issuePhoneOtp(PHONE);
+  assert.equal(limited.ok, false);
+  if (!limited.ok) assert.equal(limited.reason, "resend-limit");
+  assert.equal(fixture.rows("phoneOtp").length, 1, "still one row, cap intact");
+  assert.equal(fixture.rows("phoneOtp")[0]!.resendCount, MAX_PHONE_OTP_RESENDS);
+});
+
+test("F5: expired and exhausted challenges answer exactly like a wrong code", async () => {
+  const fixture = setup({ sms: true });
+  await registerPOST(registerRequest({ phone: PHONE, email: undefined }));
+  const code = findCode(fixture, PHONE);
+
+  // Expired challenge → generic OTP_INVALID, never the distinct OTP_EXPIRED.
+  await fixture.db.phoneOtp.updateMany({
+    where: { phone: PHONE },
+    data: { expiresAt: new Date(Date.now() - 1_000) },
+  });
+  const expired = await verifyPOST(verifyRequest(PHONE, code));
+  assert.equal(expired.status, 400);
+  assert.equal((await expired.json()).code, "OTP_INVALID");
+
+  // Exhausted challenge → generic OTP_INVALID, never the row-state 429.
+  await fixture.db.phoneOtp.updateMany({
+    where: { phone: PHONE },
+    data: { expiresAt: new Date(Date.now() + 60_000), attempts: PHONE_OTP_MAX_ATTEMPTS },
+  });
+  const exhausted = await verifyPOST(verifyRequest(PHONE, code));
+  assert.equal(exhausted.status, 400);
+  assert.equal((await exhausted.json()).code, "OTP_INVALID");
+
+  // The per-IP rate limit still answers 429 — it only reflects the caller's
+  // own request rate, so preserving it leaks no account state.
+  const ip = "198.51.100.77";
+  const verifyFromIp = (otp: string) =>
+    verifyPOST(
+      new NextRequest("http://localhost/api/auth/phone/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
+        body: JSON.stringify({ phone: PHONE, code: otp }),
+      }),
+    );
+  let last: Awaited<ReturnType<typeof verifyFromIp>> | undefined;
+  for (let i = 0; i < 21; i++) last = await verifyFromIp("000000");
+  assert.equal(last!.status, 429);
+  assert.equal((await last!.json()).code, "OTP_TOO_MANY_ATTEMPTS");
+});
+
+test("F8: the session exposes phoneVerified for the checkout verification banner", async () => {
+  const { authConfig } = await import("../lib/auth.config");
+
+  // Sign-in: the claim travels from the user record onto the JWT…
+  const jwtArgs = {
+    token: {},
+    user: {
+      id: "u1",
+      name: "Shopper",
+      email: "s@example.com",
+      role: "CUSTOMER",
+      phoneVerified: true,
+      emailVerified: false,
+    },
+  } as Parameters<typeof authConfig.callbacks.jwt>[0];
+  const token = await authConfig.callbacks.jwt(jwtArgs);
+  assert.equal(token.phoneVerified, true);
+  assert.equal(token.emailVerified, false);
+
+  // …and from the JWT onto the session the banner reads.
+  const sessionArgs = {
+    token,
+    session: {
+      user: { id: "u1", role: "CUSTOMER" as const },
+      expires: new Date(Date.now() + 86_400_000).toISOString(),
+    },
+  } as unknown as Parameters<typeof authConfig.callbacks.session>[0];
+  const session = await authConfig.callbacks.session(sessionArgs);
+  assert.equal(session.user.phoneVerified, true, "phone-verified flag reaches the client");
+  assert.equal(session.user.emailVerified, false);
+
+  // Legacy tokens without the claim fall back to false (banner shows the step).
+  const legacy = await authConfig.callbacks.session({
+    ...sessionArgs,
+    token: { sub: "u1" },
+  } as unknown as Parameters<typeof authConfig.callbacks.session>[0]);
+  assert.equal(legacy.user.phoneVerified, false);
+  assert.equal(legacy.user.emailVerified, false);
 });
 
 test("phone OTP constants stay inside the documented abuse budget", () => {

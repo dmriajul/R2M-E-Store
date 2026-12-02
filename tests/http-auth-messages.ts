@@ -47,7 +47,9 @@ async function main() {
   const duplicateBody = await duplicate.json() as { success: boolean; error: null; data: { email: string | null } };
   assert.equal(duplicateBody.success, true);
   assert.equal(duplicateBody.error, null);
-  assert.equal(duplicateBody.data.email, null, "the generic response never echoes an identifier");
+  // Identical to a real success: the submitted identifier comes back on both
+  // (the caller's own input) — never anything else from the stored row (F1).
+  assert.equal(duplicateBody.data.email, valid.email);
   checks += 4;
 
   // The incoming dedicated login API must not become a captcha/verification bypass.

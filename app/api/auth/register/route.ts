@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { deferAfter } from "@/lib/defer";
-import { randomUUID } from "node:crypto";
+import { newRecordId } from "@/lib/record-id";
 import { createRateLimiter, clientIp } from "@/lib/rate-limit";
 import { queueVerificationEmail } from "@/lib/emails/queue-verification-email";
 import { newVerificationToken } from "@/lib/verification-tokens";
@@ -41,8 +41,16 @@ function failure(code: AuthErrorCode, status: number, fieldErrors?: Partial<Reco
 
 /**
  * The exact payload a real registration returns, rebuilt for the duplicate
- * case so the two responses are byte-comparable: same keys, same shapes, a
- * plausible id and "now" timestamps — but no account is created.
+ * case so the two responses are indistinguishable:
+ *
+ *  - the **submitted** (normalised) identifiers are echoed back — the caller
+ *    already knows them, while `null` here would have distinguished the fake
+ *    from a real success that echoes what it stored (review finding F1);
+ *  - `id` uses the same cuid-v1 format Prisma generates (`lib/record-id.ts`);
+ *  - fields follow the Prisma model's column order and carry the same
+ *    `null`s, so keysets and value shapes match a real row exactly.
+ *
+ * Nothing is created and nothing is sent — existence stays unknowable.
  */
 type RegisterSuccess = ApiResponse<AuthUser & { source: string; redirectTo: string }>;
 
@@ -53,17 +61,16 @@ function genericSuccess(
   const now = new Date();
   return {
     data: {
-      id: randomUUID(),
+      id: newRecordId(),
       name: input.name,
       email: input.email ?? null,
+      emailVerified: null,
       phone: input.phone ?? null,
-      password: undefined,
+      phoneVerified: null,
       role: "CUSTOMER",
       avatar: null,
       deletedAt: null,
       deletedById: null,
-      emailVerified: null,
-      phoneVerified: null,
       createdAt: now,
       updatedAt: now,
       source: "database",
@@ -131,11 +138,12 @@ export async function POST(
       issued?.record,
     );
 
-    // Generic duplicate: identical response, nothing created, nothing sent,
-    // and no identifier echoed back — existence stays unknowable.
+    // Generic duplicate: byte-comparable with a real success — same status,
+    // keysets, submitted identifiers and id format. Nothing is created or
+    // sent, so existence stays unknowable.
     if (!user) {
       return NextResponse.json(
-        genericSuccess({ name: parsed.data.name, email: null, phone: null }, redirectTo),
+        genericSuccess({ name: parsed.data.name, email, phone }, redirectTo),
         { status: 201 },
       );
     }

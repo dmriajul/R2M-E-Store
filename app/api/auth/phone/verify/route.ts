@@ -23,9 +23,11 @@ function failure(code: AuthErrorCode, status: number, retryAfter?: number): Next
  * owning account's phone verified (`User.phoneVerified`). An unverified
  * number is never written as verified anywhere else.
  *
- * Invalid, expired and attempt-exhausted codes are told apart for UX; a
- * number with no active challenge answers exactly like a wrong code
- * (`OTP_INVALID`), so probing never confirms an account exists.
+ * Missing, expired and attempt-exhausted challenges all answer with the same
+ * generic `OTP_INVALID` as a wrong code (review finding F5), so probing never
+ * confirms that a challenge — or an account — exists. Only the per-IP rate
+ * limit may answer differently (429), and that reflects the caller's own
+ * request rate alone.
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const ip = clientIp(request.headers);
@@ -50,14 +52,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         { status: 200, headers: { "Cache-Control": "no-store" } },
       );
     }
-    switch (result.reason) {
-      case "expired":
-        return failure("OTP_EXPIRED", 400);
-      case "too-many-attempts":
-        return failure("OTP_TOO_MANY_ATTEMPTS", 429);
-      default:
-        return failure("OTP_INVALID", 400);
-    }
+    // Every non-success reason (wrong code, expired, exhausted, missing
+    // challenge) collapses to the same public copy — see the doc comment.
+    return failure("OTP_INVALID", 400);
   } catch {
     console.error("[phone-otp] Verification storage unavailable");
     return failure("SERVER_ERROR", 503);

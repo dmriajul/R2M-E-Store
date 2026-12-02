@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest, after } from "next/server";
 import { auth } from "@/lib/auth";
+import { ordersLookupFromSession } from "@/lib/orders-lookup";
 import { createOrder, listOrdersForEmail } from "@/lib/data/orders";
 import { sendOrderConfirmationEmail } from "@/lib/order-email";
 import { findProductsByIds } from "@/lib/data/products";
@@ -237,16 +238,24 @@ export async function POST(
 /*  GET — the signed-in shopper's orders                                       */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Serves the signed-in shopper's orders through `ordersLookupFromSession`
+ * (`lib/orders-lookup.ts`, covered by tests/orders-lookup.test.ts): a
+ * phone-only session has `email: null` but a valid id and must not be
+ * rejected (review finding F3) — ownership stays the signed-in user id
+ * whenever the session carries one, with the email path kept for sessions
+ * that only expose an email.
+ */
 export async function GET(): Promise<NextResponse<ApiResponse<OrderRecord[]>>> {
-  const session = await auth();
-  if (!session?.user?.email) {
+  const lookup = ordersLookupFromSession(await auth());
+  if (!lookup) {
     return NextResponse.json(
       { data: null, error: "Sign in to view your orders", success: false },
       { status: 401 },
     );
   }
   try {
-    const { orders, source } = await listOrdersForEmail(session.user.email, session.user.id);
+    const { orders, source } = await listOrdersForEmail(lookup.email, lookup.userId);
     return NextResponse.json({
       data: orders,
       error: null,

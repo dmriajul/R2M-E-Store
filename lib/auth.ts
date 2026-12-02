@@ -175,6 +175,7 @@ export async function revalidateJwtToken(
     delete token.phone;
   }
   token.emailVerified = check.user.emailVerified;
+  token.phoneVerified = check.user.phoneVerified;
   token.revalidatedAt = now;
   return token;
 }

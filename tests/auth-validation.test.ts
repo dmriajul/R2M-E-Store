@@ -163,7 +163,10 @@ test("registration API duplicates normalize case; failed security does not discl
   const duplicateBody = await duplicate.json() as { success: boolean; error: null; data: Record<string, unknown> };
   assert.equal(duplicateBody.success, true);
   assert.equal(duplicateBody.error, null);
-  assert.equal(duplicateBody.data.email, null, "generic response echoes no identifier");
+  // Both responses echo the caller's own submitted identifier — a `null`
+  // here would have distinguished the duplicate from a real success (F1).
+  assert.equal(duplicateBody.data.email, "shopper@example.com");
+  assert.equal(duplicateBody.data.name, valid.fullName);
   assert.equal(fixture.rows("user").length, 1);
   globalThis.fetch = async () => Response.json({ success: false });
   const denied = await POST(request({}));

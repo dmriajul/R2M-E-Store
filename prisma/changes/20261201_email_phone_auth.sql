@@ -19,21 +19,71 @@ BEGIN;
 -- 1. Phone-only accounts: email optional. Existing rows keep their email.
 ALTER TABLE "User" ALTER COLUMN "email" DROP NOT NULL;
 
--- 2. Normalise legacy phone formats to the canonical `+<country><number>`
---    form the app writes from now on (spaces/dashes/parentheses removed,
---    leading 00 → +, Bangladesh local 01… → +8801…). Review the SELECT below
---    before running; the UPDATE is idempotent.
---    SELECT "id", "phone" FROM "User" WHERE "phone" IS NOT NULL
---      AND ("phone" ~ '[^+0-9]' OR "phone" LIKE '00%' OR "phone" LIKE '0%');
-UPDATE "User" SET "phone" = NULLIF(
-  CASE
-    WHEN regexp_replace("phone", '[^0-9+]', '', 'g') LIKE '00%'
-      THEN '+' || substr(regexp_replace("phone", '[^0-9+]', '', 'g'), 3)
-    WHEN regexp_replace("phone", '[^0-9+]', '', 'g') LIKE '01%'
-      THEN '+880' || substr(regexp_replace("phone", '[^0-9+]', '', 'g'), 2)
-    ELSE regexp_replace("phone", '[^0-9+]', '', 'g')
-  END, '')
-WHERE "phone" IS NOT NULL;
+-- 2. Normalise legacy phone numbers to the EXACT canonical form written by
+--    `lib/phone.ts` `normalizePhone()` — this chain mirrors it step for step
+--    (locked by tests/migration-phone-normalization.test.ts):
+--      a. loose shape ^[+()\s0-9-]{7,20}$ on the trimmed value (rejects
+--         letters/symbols the app would never accept),
+--      b. strip everything except digits and '+',
+--      c. at most one '+', and only in leading position,
+--      d. leading "00" international prefix → drop it,
+--         else Bangladesh national "01…" of EXACTLY 11 digits → "880…" +
+--         rest (the trunk 0 is dropped; any other length is NOT a BD number),
+--      e. "+<digits>" must match ^\+[1-9][0-9]{6,14}$ — anything else is set
+--         to NULL, never stored in a non-canonical form the app could not
+--         look up. (Legacy whitespace is ASCII-only, matching the old form
+--         validation; exotic Unicode spaces, if any, are nulled — see the
+--         review SELECT below and resolve manually if it returns rows.)
+--
+--    Review BEFORE applying (the UPDATE is idempotent):
+--      SELECT "id", "phone" FROM "User" WHERE "phone" IS NOT NULL
+--        AND ("phone" ~ '[^+0-9]' OR "phone" LIKE '00%' OR "phone" LIKE '0%');
+--    After applying, this MUST return zero rows (non-canonical leftovers):
+--      SELECT "id", "phone" FROM "User"
+--        WHERE "phone" IS NOT NULL AND "phone" !~ '^\+[1-9][0-9]{6,14}$';
+WITH normalised AS (
+  SELECT
+    "id",
+    regexp_replace("phone", '^[[:space:]]+|[[:space:]]+$', '', 'g') AS trimmed,
+    regexp_replace("phone", '[^0-9+]', '', 'g') AS stripped
+  FROM "User"
+  WHERE "phone" IS NOT NULL
+),
+shaped AS (
+  SELECT
+    "id",
+    CASE
+      WHEN trimmed !~ '^[+()0-9[:space:]-]{7,20}$' THEN NULL
+      WHEN length(stripped) - length(replace(stripped, '+', '')) > 1 THEN NULL
+      WHEN position('+' in stripped) > 1 THEN NULL
+      ELSE stripped
+    END AS clean
+  FROM normalised
+),
+digits AS (
+  SELECT
+    "id",
+    CASE WHEN clean IS NULL THEN NULL ELSE replace(clean, '+', '') END AS d
+  FROM shaped
+),
+adjusted AS (
+  SELECT
+    "id",
+    CASE
+      WHEN d IS NULL THEN NULL
+      WHEN d LIKE '00%' THEN substr(d, 3)
+      WHEN d LIKE '01%' AND length(d) = 11 THEN '880' || substr(d, 2)
+      ELSE d
+    END AS a
+  FROM digits
+)
+UPDATE "User" AS u
+SET "phone" = CASE
+  WHEN a.a ~ '^[1-9][0-9]{6,14}$' THEN '+' || a.a
+  ELSE NULL
+END
+FROM adjusted a
+WHERE u."id" = a."id";
 
 -- 2b. Fail loudly instead of silently keeping duplicates if legacy data has
 --     two rows holding the same number in different formats. Resolve manually
