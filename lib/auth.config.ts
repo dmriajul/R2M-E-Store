@@ -70,6 +70,7 @@ export const authConfig = {
         token.name = user.name ?? token.name;
         token.phone = user.phone;
         token.emailVerified = Boolean(user.emailVerified);
+        token.phoneVerified = Boolean(user.phoneVerified);
       }
       return token;
     },
@@ -79,7 +80,14 @@ export const authConfig = {
         session.user.role = normalizeRole(typeof token.role === "string" ? token.role : null);
         session.user.phone = typeof token.phone === "string" ? token.phone : undefined;
       }
-      return { ...session, user: { ...session.user, emailVerified: token.emailVerified === true } };
+      return {
+        ...session,
+        user: {
+          ...session.user,
+          emailVerified: token.emailVerified === true,
+          phoneVerified: token.phoneVerified === true,
+        },
+      };
     },
   },
 } satisfies NextAuthConfig;

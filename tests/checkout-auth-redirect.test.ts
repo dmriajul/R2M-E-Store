@@ -366,3 +366,108 @@ test("cart persistence + login return + empty-cart preservation: guest cart surv
     await emptyView.unmount();
   }
 });
+
+
+test("F8: checkout banner — phone-verified shoppers are never nagged; neither-verified accounts get their own step", async (context) => {
+  // createRequire resolves the same copy of next-auth/react that CheckoutFlow
+  // gets through tsx's CJS interop — a native import() would create a second
+  // SessionContext the component cannot see.
+  const requireModule = createRequire(import.meta.url);
+  const { SessionProvider } = requireModule("next-auth/react") as typeof NextAuthReact;
+  const { useCartStore } = await import("../store/useCartStore");
+
+  // Non-empty cart: the banner lives past the empty-bag early return.
+  useCartStore.getState().clearCart();
+  useCartStore.getState().addItem(SAMPLE_PRODUCT, 1, { color: "Gold", size: "4Y" });
+  assert.ok(useCartStore.getState().itemCount > 0);
+
+  const { CheckoutFlow } = await import(
+    `../components/checkout/CheckoutFlow?bust=${++pageLoadSeq}`
+  );
+
+  const renderWith = async (user: {
+    id: string;
+    name: string;
+    email: string | null;
+    role: "CUSTOMER";
+    emailVerified: boolean;
+    phoneVerified: boolean;
+  }) => {
+    const session = {
+      user,
+      expires: new Date(Date.now() + 86_400_000).toISOString(),
+    };
+    // StrictMode's effect cleanup makes SessionProvider re-fetch once; the
+    // fetch must answer with the same session or it clobbers the prop.
+    context.mock.method(globalThis, "fetch", async () => Response.json(session));
+    // Cast: this next-auth beta types `children` as a required prop while the
+    // react lint rule forbids passing children as props (the pre-existing
+    // mounts in this file carry the matching tsc error — this one stays clean).
+    const Provider = SessionProvider as unknown as ComponentType<{
+      session: typeof session;
+      refetchInterval?: number;
+      refetchOnWindowFocus?: boolean;
+    }>;
+    const view = await mount(() =>
+      createElement(
+        Provider,
+        { session, refetchInterval: 0, refetchOnWindowFocus: false },
+        createElement(CheckoutFlow),
+      ),
+    );
+    return view;
+  };
+
+  // (a) Phone-verified, email not verified → NO banner at all (F8).
+  const phoneVerified = await renderWith({
+    id: "u-phone-ok",
+    name: "Phone Verified",
+    email: null,
+    role: "CUSTOMER",
+    emailVerified: false,
+    phoneVerified: true,
+  });
+  try {
+    const text = phoneVerified.container.textContent ?? "";
+    assert.equal(text.includes("Please verify your email"), false, "no email nag for phone-verified");
+    assert.equal(text.includes("Please verify your phone"), false, "already phone-verified");
+    assert.equal(text.includes("Contact Information"), true, "checkout still renders");
+  } finally {
+    await phoneVerified.unmount();
+  }
+
+  // (b) Neither verified, phone-only account → guided to the phone step.
+  const phoneOnly = await renderWith({
+    id: "u-phone-pending",
+    name: "Phone Pending",
+    email: null,
+    role: "CUSTOMER",
+    emailVerified: false,
+    phoneVerified: false,
+  });
+  try {
+    const text = phoneOnly.container.textContent ?? "";
+    assert.equal(text.includes("Please verify your phone"), true, "phone step shown");
+    assert.equal(text.includes("Please verify your email"), false, "never an email prompt without an email");
+    assert.ok(phoneOnly.container.querySelector('a[href="/auth/verify-phone-pending"]'));
+  } finally {
+    await phoneOnly.unmount();
+  }
+
+  // (c) Neither verified, email account → guided to the email step.
+  const emailPending = await renderWith({
+    id: "u-email-pending",
+    name: "Email Pending",
+    email: "pending@example.com",
+    role: "CUSTOMER",
+    emailVerified: false,
+    phoneVerified: false,
+  });
+  try {
+    const text = emailPending.container.textContent ?? "";
+    assert.equal(text.includes("Please verify your email"), true, "email step shown");
+    assert.ok(emailPending.container.querySelector('a[href="/auth/verify-email-pending"]'));
+  } finally {
+    await emailPending.unmount();
+  }
+});

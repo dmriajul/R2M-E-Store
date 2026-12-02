@@ -2,7 +2,7 @@
 export const TURNSTILE_SITE_KEY = "0x4AAAAAAFR9W3cd66AOTr2B";
 export const TURNSTILE_RESPONSE_FIELD = "cf-turnstile-response";
 export const TURNSTILE_ERROR = "Security verification failed. Please try again.";
-export type TurnstileAction = "login" | "register" | "review" | "resend_verification";
+export type TurnstileAction = "login" | "register" | "review" | "resend_verification" | "verify_phone";
 
 const INVISIBLE_OR_CONTROL_CHARS = /[\u0000-\u001F\u007F\u200B-\u200D\u2060\uFEFF]/g;
 const VALID_KEY_BOUNDARY = /^[A-Za-z0-9._:-]+$/;

@@ -13,11 +13,14 @@ declare module "next-auth" {
       role: SessionRole;
       phone?: string;
       emailVerified?: boolean;
+      /** Phone-OTP verification state (phone-only accounts sign in on this). */
+      phoneVerified?: boolean;
     } & DefaultSession["user"];
   }
 
   interface User {
     emailVerified?: Date | boolean | null;
+    phoneVerified?: Date | boolean | null;
     role?: AuthRole;
     phone?: string;
   }
@@ -26,6 +29,7 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT {
     emailVerified?: boolean;
+    phoneVerified?: boolean;
     id?: string;
     role?: SessionRole;
     phone?: string;

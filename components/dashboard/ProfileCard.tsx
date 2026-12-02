@@ -13,7 +13,8 @@ export function ProfileCard() {
   const profile = useDashboardStore((state) => state.profile);
 
   const chips = [
-    { icon: Mail, label: user.email },
+    // Phone-only accounts have no email — show the number once, not a blank chip.
+    ...(user.email ? [{ icon: Mail, label: user.email }] : []),
     { icon: Phone, label: user.phone || profile.phone },
     ...(profile.memberSince
       ? [{ icon: Wallet, label: `Member since ${formatMonthYear(profile.memberSince)}` }]

@@ -5,12 +5,12 @@ import { LOGIN_MESSAGES, type LoginFailure } from "@/lib/auth-messages";
 import NextAuth, { CredentialsSignin } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import Credentials from "next-auth/providers/credentials";
-import Google from "next-auth/providers/google";
 import { redirect } from "next/navigation";
 import { authConfig } from "@/lib/auth.config";
 import { requireDatabase } from "@/lib/prisma";
-import { verifyCredentialsDetailed } from "@/lib/data/users";
+import { verifyCredentialsDetailed, isCustomerVerified } from "@/lib/data/users";
 import { resolveGoogleIdentity, GOOGLE_PROVIDER_ID } from "@/lib/data/google-oauth";
+import { buildGoogleProvider } from "@/lib/google-provider";
 import { loginSchema } from "@/lib/validations";
 import { canAccessSection, normalizeRole, pathForSection, type AdminSection } from "@/lib/rbac";
 import type { AdminRole, AdminUser, AuthRole, SessionRole } from "@/types";
@@ -26,25 +26,28 @@ export const JWT_REVALIDATION_INTERVAL_MS = 60_000;
 export interface VerifiedSessionUser {
   id: string;
   name: string;
-  email: string;
+  /** Nullable: a phone-only account has no email. */
+  email: string | null;
   phone?: string;
   role: SessionRole;
   emailVerified: boolean;
+  phoneVerified: boolean;
 }
 
 export type RevalidateSessionUserResult =
   | { status: "active"; user: VerifiedSessionUser }
-  | { status: "invalid"; reason: "missing" | "deleted" | "email-unverified" }
+  | { status: "invalid"; reason: "missing" | "deleted" | "unverified" }
   | { status: "error" };
 
 interface RevalidationUserRow {
   id: string;
   name: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   role: string;
   deletedAt: Date | null;
   emailVerified: Date | null;
+  phoneVerified: Date | null;
 }
 
 /**
@@ -73,6 +76,7 @@ export async function revalidateSessionUser(
           role: true,
           deletedAt: true,
           emailVerified: true,
+          phoneVerified: true,
         },
       })) as RevalidationUserRow | null;
 
@@ -85,10 +89,12 @@ export async function revalidateSessionUser(
       }
 
       const role = normalizeRole(row.role);
-      // Preserve customer email-verification requirement while allowing
-      // established staff/admin accounts (including nullable legacy rows).
-      if (role === "CUSTOMER" && !row.emailVerified) {
-        return { status: "invalid", reason: "email-unverified" } as const;
+      // Preserve the customer verification requirement: one *verified*
+      // identifier (email token or phone OTP) is enough, and neither can be
+      // skipped by an unverified phone. Established staff/admin accounts
+      // (including nullable legacy rows) keep their existing access.
+      if (role === "CUSTOMER" && !isCustomerVerified(row)) {
+        return { status: "invalid", reason: "unverified" } as const;
       }
 
       return {
@@ -100,6 +106,7 @@ export async function revalidateSessionUser(
           phone: row.phone ?? undefined,
           role,
           emailVerified: Boolean(row.emailVerified),
+          phoneVerified: Boolean(row.phoneVerified),
         },
       } as const;
     });
@@ -168,6 +175,7 @@ export async function revalidateJwtToken(
     delete token.phone;
   }
   token.emailVerified = check.user.emailVerified;
+  token.phoneVerified = check.user.phoneVerified;
   token.revalidatedAt = now;
   return token;
 }
@@ -191,28 +199,10 @@ const loginLimiter = createRateLimiter({ max: 20, windowMs: 15 * 60 * 1000 });
 
 /**
  * Google provider — registered only when both server-side credentials are
- * present, so a checkout without Google configured still runs Credentials
- * exactly as before. `profile()` maps Google's OIDC id_token to the stable
- * `providerAccountId` (the `sub` claim); the default would do the same, but
- * being explicit keeps the identity contract visible.
+ * present (see `lib/google-provider.ts`), so a deployment without Google
+ * configured still runs Credentials exactly as before.
  */
-const googleClientId = process.env.AUTH_GOOGLE_ID;
-const googleClientSecret = process.env.AUTH_GOOGLE_SECRET;
-const googleProvider =
-  googleClientId && googleClientSecret
-    ? Google({
-        clientId: googleClientId,
-        clientSecret: googleClientSecret,
-        profile(profile) {
-          return {
-            id: profile.sub,
-            name: profile.name,
-            email: profile.email,
-            image: profile.picture,
-          };
-        },
-      })
-    : null;
+const googleProvider = buildGoogleProvider(process.env);
 
 class LoginError extends CredentialsSignin {
   constructor(reason: LoginFailure) {
@@ -249,6 +239,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       });
 
       if (!resolution.ok) {
+        // Fixed, non-sensitive category for Vercel runtime logs — never the
+        // email, provider payload or database error. The customer only sees
+        // the safe mapped copy for this code.
+        console.warn(`[auth] Google sign-in rejected: ${resolution.errorType}`);
         return `/login?error=${resolution.errorType}&code=${resolution.errorType}`;
       }
 
@@ -260,7 +254,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       local.id = resolution.user.id;
       local.name = resolution.user.name;
       local.email = resolution.user.email;
-      local.phone = resolution.user.phone;
+      local.phone = resolution.user.phone ?? undefined;
       local.role = resolution.user.role;
       local.emailVerified = true;
       local.image = resolution.user.avatar ?? local.image;
@@ -274,7 +268,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Credentials({
       name: "Email and password",
       credentials: {
-        email: { label: "Email", type: "email" },
+        email: { label: "Email or phone number", type: "text" },
+        identifier: { label: "Email or phone number", type: "text" },
         password: { label: "Password", type: "password" },
         [TURNSTILE_RESPONSE_FIELD]: { label: "Security check", type: "hidden" },
         turnstileToken: { label: "Security check", type: "hidden" },
@@ -300,8 +295,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           );
           throw new LoginError("security-verification-failed");
         }
+        // One identifier field: an email address or a phone number (legacy
+        // clients keep sending `email`). `loginSchema` classifies and
+        // normalises it before any lookup.
         const parsed = loginSchema.safeParse({
-          email: raw?.email,
+          email: raw?.identifier ?? raw?.email,
           password: raw?.password,
           remember: true,
         });
@@ -317,18 +315,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const { user, failure } = result;
         if (!user) throw new LoginError(failure ?? "invalid-credentials");
         // Existence/status is disclosed only after a successful password check.
-        // Preserve established staff/admin access, including nullable legacy records.
-        if (normalizeRole(user.role) === "CUSTOMER" && !user.emailVerified) {
-          throw new LoginError("email-not-verified");
+        // One verified identifier is enough (email token or phone OTP); an
+        // unverified phone never bypasses verification. Preserve established
+        // staff/admin access, including nullable legacy records.
+        if (normalizeRole(user.role) === "CUSTOMER" && !isCustomerVerified(user)) {
+          throw new LoginError(user.email ? "email-not-verified" : "phone-not-verified");
         }
 
         return {
           id: user.id,
           name: user.name,
           email: user.email,
-          phone: user.phone,
+          phone: user.phone ?? undefined,
           role: normalizeRole(user.role),
           emailVerified: Boolean(user.emailVerified),
+          phoneVerified: Boolean(user.phoneVerified),
           image: user.avatar ?? null,
         };
       },
@@ -531,8 +532,8 @@ export async function requireAdminSection(section: AdminSection): Promise<AdminU
 
   return {
     id: verified.id,
-    name: verified.name.trim() || verified.email.split("@")[0] || "Operator",
-    email: verified.email,
+    name: verified.name.trim() || verified.email?.split("@")[0] || verified.phone || "Operator",
+    email: verified.email ?? "",
     role,
   };
 }

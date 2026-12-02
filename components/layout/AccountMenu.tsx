@@ -110,7 +110,7 @@ export function AccountMenu() {
         <DropdownMenuLabel className="flex flex-col gap-1">
           <span className="truncate text-xs font-semibold text-foreground">{user.name}</span>
           <span className="truncate text-[11px] font-normal text-muted-foreground">
-            {user.email}
+            {user.email || user.phone}
           </span>
           {isStaff(user.role) && (
             <span className="mt-0.5 w-fit rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[9px] font-bold tracking-[0.14em] text-primary uppercase">

@@ -18,8 +18,20 @@ export const AUTH_MESSAGES = {
   REQUIRED_FIELDS: "Please fill in all required fields.",
   INVALID_NAME: "Please enter your full name using 3 to 80 characters.",
   INVALID_PHONE: "Please enter a valid phone number.",
+  IDENTIFIER_REQUIRED: "Enter your email address or phone number.",
   TERMS_REQUIRED: "Please accept the Terms & Privacy Policy.",
   INVALID_REQUEST: "Please check your details and try again.",
+  /* ---- Phone registration / login (fixed public copy only) ---- */
+  PHONE_NOT_VERIFIED: "Please verify your phone number before signing in. Check your SMS for the code.",
+  SMS_UNAVAILABLE: "Phone verification is temporarily unavailable. Please try again later or register with your email.",
+  OTP_INVALID: "That code isn't correct. Please check your SMS and try again.",
+  OTP_EXPIRED: "That code has expired. Request a new one to continue.",
+  OTP_TOO_MANY_ATTEMPTS: "Too many incorrect attempts. Please request a new code.",
+  OTP_RESEND_LIMITED: "Too many codes requested for this number. Please wait a while before trying again.",
+  /* ---- Google sign-in: distinct, safe categories (never raw provider detail) ---- */
+  GOOGLE_UNAVAILABLE: "Google sign-in is temporarily unavailable. Please sign in with your email and password instead.",
+  GOOGLE_SIGNIN_FAILED: "Google sign-in couldn't be completed. Please try again, or sign in with your email and password.",
+  GOOGLE_DENIED: "Google sign-in was denied. You can sign in with your email and password instead.",
   // Compatibility names retained for consumers introduced on the base branch.
   MISSING_FIELDS: "Please fill in all required fields.",
   RATE_LIMITED: "Too many failed attempts. Please try again later or reset your password.",
@@ -28,6 +40,7 @@ export const AUTH_MESSAGES = {
 export const AUTH_SUCCESS_MESSAGES = {
   SIGNED_IN: "Welcome back!",
   ACCOUNT_CREATED: "Account created. Please check your inbox to verify your email.",
+  PHONE_ACCOUNT_CREATED: "Account created. Enter the code we sent by SMS to verify your phone.",
 } as const;
 export type AuthErrorCode = keyof typeof AUTH_MESSAGES;
 export type AuthField = "email" | "password" | "name" | "phone" | "confirmPassword" | "acceptedTerms";
@@ -50,15 +63,17 @@ export const LOGIN_CODES = {
   "too-many-attempts": "ACCOUNT_LOCKED",
   "security-verification-failed": "SECURITY_CHECK_FAILED",
   "email-not-verified": "EMAIL_NOT_VERIFIED",
+  "phone-not-verified": "PHONE_NOT_VERIFIED",
   // OAuth provider outcomes (Auth.js error types). Fixed public copy only —
-  // never raw provider/database details.
+  // never raw provider/database details. Each category gets its own safe,
+  // understandable message; the server logs the exact category separately.
   "OAuthAccountNotLinked": "EMAIL_ALREADY_EXISTS",
-  "OAuthSignInError": "SERVER_ERROR",
-  "Configuration": "SERVER_ERROR",
-  "AccessDenied": "SERVER_ERROR",
-  "CallbackRouteError": "SERVER_ERROR",
-  "OAuthCallbackError": "SERVER_ERROR",
-  "OAuthProfileParseError": "SERVER_ERROR",
+  "OAuthSignInError": "GOOGLE_SIGNIN_FAILED",
+  "Configuration": "GOOGLE_UNAVAILABLE",
+  "AccessDenied": "GOOGLE_DENIED",
+  "CallbackRouteError": "GOOGLE_SIGNIN_FAILED",
+  "OAuthCallbackError": "GOOGLE_SIGNIN_FAILED",
+  "OAuthProfileParseError": "GOOGLE_SIGNIN_FAILED",
   "Verification": "SERVER_ERROR",
 } as const satisfies Record<string, AuthErrorCode>;
 export type LoginFailure = keyof typeof LOGIN_CODES;
@@ -70,5 +85,6 @@ export function loginErrorMessage(code: string | undefined): string {
   return AUTH_MESSAGES[loginErrorCode(code)];
 }
 export function isAuthWarning(code: AuthErrorCode): boolean {
-  return code === "EMAIL_NOT_VERIFIED" || code === "ACCOUNT_LOCKED" || code === "RATE_LIMITED";
+  return code === "EMAIL_NOT_VERIFIED" || code === "PHONE_NOT_VERIFIED" ||
+    code === "ACCOUNT_LOCKED" || code === "RATE_LIMITED";
 }

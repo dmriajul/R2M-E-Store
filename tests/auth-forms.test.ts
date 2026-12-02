@@ -55,18 +55,18 @@ async function solve() {
   await act(async () => widget.callback("isolated-token"));
 }
 
-test("login form: accessible inline validation and valid-form plus captcha gating preserve legacy passwords", async () => {
+test("login form: accessible inline validation of the email-or-phone identifier plus captcha gating preserve legacy passwords", async () => {
   const view = await mount(LoginPage);
   try {
     const submit = view.element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     assert.equal(submit.disabled, true);
     await solve();
     assert.equal(submit.disabled, true, "Captcha alone cannot enable submit");
-    await change(view.element, "#login-email", "not-an-email");
-    assert.equal(view.element.querySelector("#login-email-error")?.textContent, AUTH_MESSAGES.INVALID_EMAIL);
-    assert.equal(view.element.querySelector("#login-email")?.getAttribute("aria-invalid"), "true");
-    assert.equal(view.element.querySelector("#login-email")?.getAttribute("aria-describedby"), "login-email-error");
-    await change(view.element, "#login-email", "customer@example.com");
+    await change(view.element, "#login-identifier", "not-an-email@");
+    assert.equal(view.element.querySelector("#login-identifier-error")?.textContent, AUTH_MESSAGES.INVALID_EMAIL);
+    assert.equal(view.element.querySelector("#login-identifier")?.getAttribute("aria-invalid"), "true");
+    assert.equal(view.element.querySelector("#login-identifier")?.getAttribute("aria-describedby"), "login-identifier-error");
+    await change(view.element, "#login-identifier", "customer@example.com");
     await change(view.element, "#login-password", "short");
     assert.equal(submit.disabled, false, "New signup complexity must not lock out legacy accounts");
     await change(view.element, "#login-password", "");
@@ -96,7 +96,7 @@ test("login sends one non-empty Turnstile token to Credentials and remounts afte
 
   const view = await mount(LoginPage);
   try {
-    await change(view.element, "#login-email", "customer@example.com");
+    await change(view.element, "#login-identifier", "customer@example.com");
     await change(view.element, "#login-password", "legacy-password");
     await solve();
     const solvedGeneration = sequence;
@@ -153,7 +153,7 @@ test("local development login: real widget gates submission until a token is iss
 
     const submit = view.element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     assert.equal(submit.disabled, true, "An empty form stays disabled");
-    await change(view.element, "#login-email", "super-admin@example.com");
+    await change(view.element, "#login-identifier", "super-admin@example.com");
     await change(view.element, "#login-password", "CorrectLookingPassword1!");
     assert.equal(submit.disabled, true, "A challenge is required in development too");
     await solve();
@@ -173,7 +173,7 @@ test("local development login: real widget gates submission until a token is iss
   }
 });
 
-test("registration form: five strength rules, mismatch, terms and captcha gating; server duplicate maps inline", async (context) => {
+test("registration form: five strength rules, mismatch, terms and captcha gating; duplicate answers generically", async (context) => {
   const originalFetch = globalThis.fetch;
   const errors = context.mock.method(toast, "error", () => "auth-form-error");
   const view = await mount(RegisterPage);
@@ -193,15 +193,32 @@ test("registration form: five strength rules, mismatch, terms and captcha gating
     const terms = view.element.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     await act(async () => terms.click());
     assert.equal(submit.disabled, false);
-    globalThis.fetch = async () => Response.json({ code: "EMAIL_ALREADY_EXISTS", error: "PRIVATE database error", fieldErrors: { email: "EMAIL_ALREADY_EXISTS", maliciousField: "INVALID_EMAIL" } }, { status: 409 });
+    // Duplicates deliberately answer exactly like success — same 201 shape,
+    // nothing echoed back — so account existence is unknowable from outside.
+    globalThis.fetch = async () => Response.json({
+      success: true,
+      error: null,
+      data: {
+        id: crypto.randomUUID(),
+        name: "Shopper Name",
+        email: "shopper@example.com",
+        phone: null,
+        role: "CUSTOMER",
+        emailVerified: null,
+        phoneVerified: null,
+        avatar: null,
+        rewardPoints: 0,
+        totalSpent: 0,
+        provider: "credentials",
+        createdAt: new Date().toISOString(),
+        redirectTo: "/auth/verify-email-pending",
+      },
+    }, { status: 201 });
     await act(async () => view.element.querySelector("form")!.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true })));
-    assert.equal(view.element.querySelector("#register-email-error")?.textContent, AUTH_MESSAGES.EMAIL_ALREADY_EXISTS);
-    assert.ok(view.element.textContent?.includes(AUTH_MESSAGES.EMAIL_ALREADY_EXISTS));
-    assert.doesNotMatch(view.element.textContent ?? "", /PRIVATE|maliciousField|demo/i);
-    assert.equal(errors.mock.calls.at(-1)?.arguments[1]?.duration, Infinity);
+    assert.equal(view.element.querySelector("#register-email-error"), null, "no inline error for a duplicate");
+    assert.ok(!view.element.textContent?.includes(AUTH_MESSAGES.EMAIL_ALREADY_EXISTS));
+    assert.ok(!view.element.textContent?.includes("PRIVATE"), "no raw server text ever reaches the form");
     assert.equal(submit.disabled, true, "A used captcha cannot be resubmitted");
-    await change(view.element, "#register-email", "other@example.com");
-    assert.ok(!view.element.textContent?.includes(AUTH_MESSAGES.EMAIL_ALREADY_EXISTS), "Editing clears stale server feedback");
   } finally { globalThis.fetch = originalFetch; errors.mock.restore(); await view.unmount(); }
 });
 
