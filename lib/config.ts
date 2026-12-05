@@ -75,23 +75,221 @@ export const SHIPPING_RATES = {
 /*  Payments                                                                  */
 /* -------------------------------------------------------------------------- */
 
-const FALLBACK_NUMBERS = ["+8801707302038", "+8801954447017"] as const;
+export type ManualWalletConfigKey = "BKASH" | "NAGAD" | "ROCKET";
 
-function numbersFromEnv(name: string): string[] {
-  const raw = process.env[name];
-  if (!raw) return [...FALLBACK_NUMBERS];
-  const parsed = raw
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-  return parsed.length > 0 ? parsed : [...FALLBACK_NUMBERS];
+export interface MerchantPaymentNumbers {
+  readonly BKASH: readonly string[];
+  readonly NAGAD: readonly string[];
+  readonly ROCKET: readonly string[];
 }
 
-export const PAYMENT_NUMBERS = {
-  BKASH: numbersFromEnv("PAYMENT_BKASH_NUMBERS"),
-  NAGAD: numbersFromEnv("PAYMENT_NAGAD_NUMBERS"),
-  ROCKET: numbersFromEnv("PAYMENT_ROCKET_NUMBERS"),
+export const DEFAULT_PAYMENT_NUMBERS: MerchantPaymentNumbers = {
+  BKASH: ["+8801707302038"],
+  NAGAD: ["+8801707302038"],
+  ROCKET: ["+8801954447017"],
 } as const;
+
+const QUOTE_OR_CONTROL_CHARS = /["'`“”‘’\\\u0000-\u001F\u007F]/;
+const warnedConfigIssues = new Set<string>();
+
+function warnPaymentConfigOnce(key: string, message: string): void {
+  if (warnedConfigIssues.has(key)) return;
+  warnedConfigIssues.add(key);
+  console.warn(`[config:payments] ${message}`);
+}
+
+/**
+ * Validates and canonicalizes a single configured merchant wallet number to
+ * `+8801…` form (11-digit BD mobile, plus 12-digit check-digit accounts for
+ * Rocket). Rejects empty, quoted, or malformed strings.
+ */
+export function validateConfiguredWalletNumber(
+  raw: unknown,
+  method: ManualWalletConfigKey,
+): string | null {
+  if (typeof raw !== "string") return null;
+  if (QUOTE_OR_CONTROL_CHARS.test(raw)) return null;
+
+  const trimmed = raw.trim();
+  if (!trimmed || !/^(?:\+880|880|00880|0)1[3-9]\d{8,9}$/.test(trimmed)) return null;
+
+  const compact = trimmed.replace(/[\s().-]/g, "");
+  if ((compact.match(/\+/g) ?? []).length > 1) return null;
+  if (compact.includes("+") && !compact.startsWith("+")) return null;
+
+  let digits = compact.replace(/^\+/, "");
+  if (digits.startsWith("00880")) {
+    digits = digits.slice(2);
+  } else if (digits.startsWith("01")) {
+    digits = `88${digits}`;
+  }
+
+  if (/^8801[3-9]\d{8}$/.test(digits)) {
+    return `+${digits}`;
+  }
+  if (method === "ROCKET" && /^8801[3-9]\d{9}$/.test(digits)) {
+    return `+${digits}`;
+  }
+  return null;
+}
+
+type ParsedWalletOverride =
+  | { state: "unset" }
+  | { state: "valid"; numbers: string[] }
+  | { state: "invalid" };
+
+function parseWalletNumbersOverride(
+  raw: string | undefined,
+  method: ManualWalletConfigKey,
+): ParsedWalletOverride {
+  if (raw === undefined) return { state: "unset" };
+  if (QUOTE_OR_CONTROL_CHARS.test(raw)) return { state: "invalid" };
+  if (raw.trim() === "") return { state: "invalid" };
+
+  const segments = raw.split(",");
+  const canonical: string[] = [];
+  for (const segment of segments) {
+    const normalized = validateConfiguredWalletNumber(segment, method);
+    if (!normalized) {
+      return { state: "invalid" };
+    }
+    if (!canonical.includes(normalized)) {
+      canonical.push(normalized);
+    }
+  }
+
+  return canonical.length > 0 ? { state: "valid", numbers: canonical } : { state: "invalid" };
+}
+
+/**
+ * Client-side cache hydrated by `CheckoutPage` (Server Component) so runtime
+ * server-side `PAYMENT_*_NUMBERS` overrides match identically across SSR,
+ * browser hydration, client validation, and server API validation without
+ * bundling server-only env vars into client JavaScript.
+ */
+let hydratedClientPaymentNumbers: MerchantPaymentNumbers | null = null;
+
+export function setHydratedPaymentNumbers(numbers: MerchantPaymentNumbers | null): void {
+  if (!numbers) {
+    hydratedClientPaymentNumbers = null;
+    return;
+  }
+  const sanitizeList = (
+    entries: readonly string[] | undefined,
+    method: ManualWalletConfigKey,
+  ): readonly string[] => {
+    if (!entries || entries.length === 0) return [...DEFAULT_PAYMENT_NUMBERS[method]];
+    const valid: string[] = [];
+    for (const entry of entries) {
+      const normalized = validateConfiguredWalletNumber(entry, method);
+      if (!normalized) return [...DEFAULT_PAYMENT_NUMBERS[method]];
+      if (!valid.includes(normalized)) valid.push(normalized);
+    }
+    return valid.length > 0 ? valid : [...DEFAULT_PAYMENT_NUMBERS[method]];
+  };
+
+  hydratedClientPaymentNumbers = {
+    BKASH: sanitizeList(numbers.BKASH, "BKASH"),
+    NAGAD: sanitizeList(numbers.NAGAD, "NAGAD"),
+    ROCKET: sanitizeList(numbers.ROCKET, "ROCKET"),
+  };
+}
+
+function readStaticWalletEnv(method: ManualWalletConfigKey): {
+  publicRaw: string | undefined;
+  serverRaw: string | undefined;
+} {
+  // Next.js SWC only inlines statically referenced `process.env.NEXT_PUBLIC_*`
+  // properties in client bundles — never dynamic `process.env[name]` lookups.
+  const isServer = typeof window === "undefined";
+  switch (method) {
+    case "BKASH":
+      return {
+        publicRaw: process.env.NEXT_PUBLIC_PAYMENT_BKASH_NUMBERS,
+        serverRaw: isServer ? process.env.PAYMENT_BKASH_NUMBERS : undefined,
+      };
+    case "NAGAD":
+      return {
+        publicRaw: process.env.NEXT_PUBLIC_PAYMENT_NAGAD_NUMBERS,
+        serverRaw: isServer ? process.env.PAYMENT_NAGAD_NUMBERS : undefined,
+      };
+    case "ROCKET":
+      return {
+        publicRaw: process.env.NEXT_PUBLIC_PAYMENT_ROCKET_NUMBERS,
+        serverRaw: isServer ? process.env.PAYMENT_ROCKET_NUMBERS : undefined,
+      };
+  }
+}
+
+/**
+ * Resolves the effective merchant receiver numbers for `method`, validating
+ * every entry and falling back safely to the approved MUKRA default whenever
+ * an override is unset, malformed, quoted, or conflicting.
+ */
+export function resolveMerchantWalletNumbers(
+  method: ManualWalletConfigKey,
+  explicitEnv?: { publicRaw?: string; serverRaw?: string },
+): string[] {
+  if (!explicitEnv && typeof window !== "undefined" && hydratedClientPaymentNumbers) {
+    return [...hydratedClientPaymentNumbers[method]];
+  }
+
+  const fallback = [...DEFAULT_PAYMENT_NUMBERS[method]];
+  const { publicRaw, serverRaw } = explicitEnv ?? readStaticWalletEnv(method);
+
+  const pub = parseWalletNumbersOverride(publicRaw, method);
+  const srv = parseWalletNumbersOverride(serverRaw, method);
+
+  if (pub.state === "invalid") {
+    warnPaymentConfigOnce(
+      `invalid-public-${method}`,
+      `Invalid NEXT_PUBLIC_PAYMENT_${method}_NUMBERS value; falling back to default.`,
+    );
+    return fallback;
+  }
+  if (srv.state === "invalid") {
+    warnPaymentConfigOnce(
+      `invalid-server-${method}`,
+      `Invalid PAYMENT_${method}_NUMBERS value; falling back to default.`,
+    );
+    return fallback;
+  }
+
+  if (pub.state === "valid" && srv.state === "valid") {
+    if (pub.numbers.join(",") !== srv.numbers.join(",")) {
+      warnPaymentConfigOnce(
+        `conflict-${method}`,
+        `Conflicting NEXT_PUBLIC_PAYMENT_${method}_NUMBERS and PAYMENT_${method}_NUMBERS values; falling back to default.`,
+      );
+      return fallback;
+    }
+    return pub.numbers;
+  }
+
+  if (pub.state === "valid") return pub.numbers;
+  if (srv.state === "valid") return srv.numbers;
+  return fallback;
+}
+
+export function getPaymentNumbers(): MerchantPaymentNumbers {
+  return {
+    BKASH: resolveMerchantWalletNumbers("BKASH"),
+    NAGAD: resolveMerchantWalletNumbers("NAGAD"),
+    ROCKET: resolveMerchantWalletNumbers("ROCKET"),
+  };
+}
+
+export const PAYMENT_NUMBERS: MerchantPaymentNumbers = {
+  get BKASH() {
+    return resolveMerchantWalletNumbers("BKASH");
+  },
+  get NAGAD() {
+    return resolveMerchantWalletNumbers("NAGAD");
+  },
+  get ROCKET() {
+    return resolveMerchantWalletNumbers("ROCKET");
+  },
+};
 
 export const SSLCOMMERZ = {
   enabled: isSSLCommerzEnabled(),

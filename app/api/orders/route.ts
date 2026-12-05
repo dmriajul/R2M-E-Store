@@ -2,7 +2,14 @@ import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest, after } from "next/server";
 import { auth } from "@/lib/auth";
 import { ordersLookupFromSession } from "@/lib/orders-lookup";
-import { createOrder, listOrdersForEmail } from "@/lib/data/orders";
+import {
+  createOrder,
+  DUPLICATE_TRANSACTION_ID_MESSAGE,
+  DuplicateTransactionIdError,
+  isPaymentTransactionIdP2002,
+  listOrdersForEmail,
+} from "@/lib/data/orders";
+import { PaymentEvidenceSubmissionError } from "@/lib/payment-evidence-authorization";
 import { sendOrderConfirmationEmail } from "@/lib/order-email";
 import { findProductsByIds } from "@/lib/data/products";
 import { createOrderSchema } from "@/lib/validations";
@@ -153,6 +160,23 @@ export async function POST(
       order = result.order;
       source = result.source;
     } catch (error) {
+      if (error instanceof PaymentEvidenceSubmissionError) {
+        return NextResponse.json({ data: null, error: error.message, code: error.code, field: "payment.screenshotUrl", success: false }, { status: 422 });
+      }
+      if (error instanceof DuplicateTransactionIdError || isPaymentTransactionIdP2002(error)) {
+        console.warn("[orders] Duplicate manual-wallet transaction ID rejected");
+        return NextResponse.json(
+          {
+            data: null,
+            error: DUPLICATE_TRANSACTION_ID_MESSAGE,
+            code: "DUPLICATE_TRANSACTION_ID",
+            field: "payment.transactionId",
+            success: false,
+          },
+          { status: 409 },
+        );
+      }
+
       // Log operational detail only — never shipping, contact or payment data.
       console.error(
         "[orders] Could not persist checkout order:",
@@ -205,6 +229,8 @@ export async function POST(
       {
         data: {
           ...order,
+          // Storage references are not customer-accessible delivery URLs.
+          paymentRef: undefined,
           paymentNumbers,
           // Placeholders ({number}, {amount}, {orderNumber}) filled in for the
           // customer's confirmation screen.

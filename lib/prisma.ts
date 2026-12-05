@@ -47,7 +47,7 @@ export interface PrismaLikeClient {
   /** Admin-controlled 3-preset theme (`ThemeSettings`) — see lib/data/theme-settings.ts. */
   themeSettings: PrismaDelegate;
   $disconnect?(): Promise<void>;
-  $transaction<T>(operation: (transaction: PrismaLikeClient) => Promise<T>): Promise<T>;
+  $transaction<T>(operation: (transaction: PrismaLikeClient) => Promise<T>, options?: { isolationLevel: "Serializable" }): Promise<T>;
 }
 
 type PrismaGlobal = typeof globalThis & {

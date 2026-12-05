@@ -144,6 +144,17 @@ const nextConfig: NextConfig = {
         ],
       },
 
+      // These must follow the generic public-upload policy above.
+      ...["/uploads/payments/:path*", "/uploads/mukra/payments/:path*", "/api/admin/orders/:orderNumber/evidence"].map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0, must-revalidate" },
+          { key: "CDN-Cache-Control", value: "no-store" },
+          { key: "Vercel-CDN-Cache-Control", value: "no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      })),
+
       /* ---------- Keep private surfaces out of the index ---------- */
       ...[
         "/admin",

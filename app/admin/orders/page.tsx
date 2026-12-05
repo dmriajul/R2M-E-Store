@@ -20,7 +20,7 @@ import { useAdminOrdersSync } from "@/hooks/useAdminOrdersSync";
 import { DataTable, type DataTableColumn } from "@/components/admin/DataTable";
 import { OrderStatusBadge } from "@/components/admin/StatusBadge";
 import { PaymentStatusBadge } from "@/components/admin/PaymentStatusBadge";
-import { paymentMethodFromLabel } from "@/lib/payments";
+import { isManualPayment, paymentMethodFromLabel } from "@/lib/payments";
 import {
   formatMoney,
 } from "@/lib/config";
@@ -118,7 +118,9 @@ export default function AdminOrdersPage() {
         order.number.toLowerCase().includes(term) ||
         order.id.toLowerCase().includes(term) ||
         order.customer.name.toLowerCase().includes(term) ||
-        order.customer.email.toLowerCase().includes(term);
+        order.customer.email.toLowerCase().includes(term) ||
+        (order.paymentTransactionId?.toLowerCase().includes(term) ?? false) ||
+        (order.paymentSenderNumber?.toLowerCase().includes(term) ?? false);
 
       const matchesStatus = status === "all" || order.status === status;
 
@@ -251,6 +253,7 @@ export default function AdminOrdersPage() {
           language === "bn" ? "যাচাইকরণ ব্যর্থ হয়েছে" : "Verification failed",
           { description: result.error },
         );
+        await sync.refresh();
         return;
       }
 
@@ -277,11 +280,16 @@ export default function AdminOrdersPage() {
           },
         );
       }
+      setVerifyingOrderId(null);
     } finally {
       setApprovalLoading(null);
-      setVerifyingOrderId(null);
     }
   };
+
+  const verifyingOrder = useMemo(
+    () => (verifyingOrderId ? (orders.find((entry) => entry.id === verifyingOrderId) ?? null) : null),
+    [orders, verifyingOrderId],
+  );
 
   const columns: readonly DataTableColumn<AdminOrder>[] = [
     {
@@ -365,87 +373,94 @@ export default function AdminOrdersPage() {
       label: language === "bn" ? "কার্যক্রম" : "Actions",
       align: "right",
       className: "w-48",
-      render: (order) => (
-        <span
-          className="inline-flex items-center justify-end gap-1"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <button
-            type="button"
-            onClick={() => setActiveOrderId(order.id)}
-            aria-label={`View ${order.number}`}
-            title={language === "bn" ? "বিস্তারিত দেখুন" : "View details"}
-            className="inline-flex size-8 items-center justify-center rounded-md border border-[#2A2A2A] text-muted-foreground transition-colors duration-200 hover:border-[#3A3A3A] hover:text-foreground focus-visible:ring-2 focus-visible:ring-blue-400/40 focus-visible:outline-none"
-          >
-            <Eye aria-hidden className="size-3.5" />
-          </button>
+      render: (order) => {
+        const paymentKind = paymentMethodFromLabel(order.paymentMethod);
+        const canVerifyPayment =
+          order.paymentStatus === "PENDING" &&
+          paymentKind !== null &&
+          isManualPayment(paymentKind);
 
-          {/* Payment verification button for manual payments */}
-          {(order.paymentStatus === "PENDING" ||
-            (order.paymentStatus === "PAID" && order.paymentMethod.toLowerCase().includes("bkash"))) && (
+        return (
+          <span
+            className="inline-flex items-center justify-end gap-1"
+            onClick={(event) => event.stopPropagation()}
+          >
             <button
               type="button"
-              onClick={() => setVerifyingOrderId(order.id)}
-              aria-label={`Verify payment for ${order.number}`}
-              title={language === "bn" ? "পেমেন্ট যাচাইকরণ" : "Verify payment"}
-              className="inline-flex size-8 items-center justify-center rounded-md border border-[#2A2A2A] text-muted-foreground transition-colors duration-200 hover:border-blue-500/50 hover:text-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/40 focus-visible:outline-none"
+              onClick={() => setActiveOrderId(order.id)}
+              aria-label={`View ${order.number}`}
+              title={language === "bn" ? "বিস্তারিত দেখুন" : "View details"}
+              className="inline-flex size-8 items-center justify-center rounded-md border border-[#2A2A2A] text-muted-foreground transition-colors duration-200 hover:border-[#3A3A3A] hover:text-foreground focus-visible:ring-2 focus-visible:ring-blue-400/40 focus-visible:outline-none"
             >
-              <RefreshCw aria-hidden className="size-3.5" />
+              <Eye aria-hidden className="size-3.5" />
             </button>
-          )}
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+            {/* Payment verification button for pending manual wallet payments (bKash, Nagad, Rocket) */}
+            {canVerifyPayment && (
               <button
                 type="button"
-                aria-label={`Update status for ${order.number}`}
-                title={language === "bn" ? "স্ট্যাটাস আপডেট করুন" : "Update status"}
-                className="inline-flex h-8 items-center gap-1 rounded-md border border-[#2A2A2A] px-2 text-[11px] text-muted-foreground transition-colors duration-200 hover:border-[#3A3A3A] hover:text-foreground focus-visible:ring-2 focus-visible:ring-blue-400/40 focus-visible:outline-none"
+                onClick={() => setVerifyingOrderId(order.id)}
+                aria-label={`Verify payment for ${order.number}`}
+                title={language === "bn" ? "পেমেন্ট যাচাইকরণ" : "Verify payment"}
+                className="inline-flex size-8 items-center justify-center rounded-md border border-[#2A2A2A] text-muted-foreground transition-colors duration-200 hover:border-blue-500/50 hover:text-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/40 focus-visible:outline-none"
               >
                 <RefreshCw aria-hidden className="size-3.5" />
-                <ChevronDown aria-hidden className="size-3" />
               </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44 border-[#2A2A2A] bg-[#141414]">
-              <DropdownMenuLabel className="text-[11px] text-muted-foreground">
-                {language === "bn" ? "স্ট্যাটাস আপডেট করুন" : "Update status"}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-[#242424]" />
-              <DropdownMenuRadioGroup
-                value={order.status}
-                onValueChange={(value) => handleStatusChange(order, value as AdminOrderStatus)}
-              >
-                {ADMIN_STATUSES.map((entry) => (
-                  <DropdownMenuRadioItem
-                    key={entry}
-                    value={entry}
-                    className="text-xs focus:bg-white/6"
-                  >
-                    {ADMIN_ORDER_STATUS_LABEL[entry]}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            )}
 
-          <button
-            type="button"
-            onClick={() =>
-              toast.info(
-                language === "bn" ? "ইনভয়েস খোলা হয়েছে 🧾" : "Invoice opened 🧾",
-                {
-                  description: `${order.number} — use the print dialog to save a PDF.`,
-                },
-              )
-            }
-            aria-label={`Print invoice for ${order.number}`}
-            title={language === "bn" ? "ইনভয়েস প্রিন্ট করুন" : "Print invoice"}
-            className="inline-flex size-8 items-center justify-center rounded-md border border-[#2A2A2A] text-muted-foreground transition-colors duration-200 hover:border-[#3A3A3A] hover:text-foreground focus-visible:ring-2 focus-visible:ring-blue-400/40 focus-visible:outline-none"
-          >
-            <Printer aria-hidden className="size-3.5" />
-          </button>
-        </span>
-      ),
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={`Update status for ${order.number}`}
+                  title={language === "bn" ? "স্ট্যাটাস আপডেট করুন" : "Update status"}
+                  className="inline-flex h-8 items-center gap-1 rounded-md border border-[#2A2A2A] px-2 text-[11px] text-muted-foreground transition-colors duration-200 hover:border-[#3A3A3A] hover:text-foreground focus-visible:ring-2 focus-visible:ring-blue-400/40 focus-visible:outline-none"
+                >
+                  <RefreshCw aria-hidden className="size-3.5" />
+                  <ChevronDown aria-hidden className="size-3" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44 border-[#2A2A2A] bg-[#141414]">
+                <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+                  {language === "bn" ? "স্ট্যাটাস আপডেট করুন" : "Update status"}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-[#242424]" />
+                <DropdownMenuRadioGroup
+                  value={order.status}
+                  onValueChange={(value) => handleStatusChange(order, value as AdminOrderStatus)}
+                >
+                  {ADMIN_STATUSES.map((entry) => (
+                    <DropdownMenuRadioItem
+                      key={entry}
+                      value={entry}
+                      className="text-xs focus:bg-white/6"
+                    >
+                      {ADMIN_ORDER_STATUS_LABEL[entry]}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <button
+              type="button"
+              onClick={() =>
+                toast.info(
+                  language === "bn" ? "ইনভয়েস খোলা হয়েছে 🧾" : "Invoice opened 🧾",
+                  {
+                    description: `${order.number} — use the print dialog to save a PDF.`,
+                  },
+                )
+              }
+              aria-label={`Print invoice for ${order.number}`}
+              title={language === "bn" ? "ইনভয়েস প্রিন্ট করুন" : "Print invoice"}
+              className="inline-flex size-8 items-center justify-center rounded-md border border-[#2A2A2A] text-muted-foreground transition-colors duration-200 hover:border-[#3A3A3A] hover:text-foreground focus-visible:ring-2 focus-visible:ring-blue-400/40 focus-visible:outline-none"
+            >
+              <Printer aria-hidden className="size-3.5" />
+            </button>
+          </span>
+        );
+      },
     },
   ];
 
@@ -615,23 +630,25 @@ export default function AdminOrdersPage() {
 
       {/* Payment verification modal */}
       <ScreenshotViewer
-        isOpen={!!verifyingOrderId}
+        isOpen={Boolean(verifyingOrder)}
         onClose={() => setVerifyingOrderId(null)}
-        orderNumber={activeOrderId ? `#${activeOrderId}` : "LL-00000"}
-        screenshotUrl={
-          activeOrderId
-            ? orders.find((o) => o.id === activeOrderId)?.paymentRef ?? null
-            : null
+        orderNumber={verifyingOrder?.number ?? ""}
+        paymentMethod={verifyingOrder?.paymentMethod}
+        amount={verifyingOrder?.totals.total}
+        transactionId={verifyingOrder?.paymentTransactionId ?? null}
+        senderNumber={verifyingOrder?.paymentSenderNumber ?? null}
+        screenshotUrl={verifyingOrder?.paymentRef ?? null}
+        onApprove={
+          verifyingOrder
+            ? () => handlePaymentVerification(verifyingOrder, "approve")
+            : undefined
         }
-        onApprove={() => {
-          const order = orders.find((o) => o.id === activeOrderId);
-          if (order) handlePaymentVerification(order, "approve");
-        }}
-        onReject={() => {
-          const order = orders.find((o) => o.id === activeOrderId);
-          if (order) handlePaymentVerification(order, "reject");
-        }}
-        isVerifying={!!approvalLoading}
+        onReject={
+          verifyingOrder
+            ? () => handlePaymentVerification(verifyingOrder, "reject")
+            : undefined
+        }
+        isVerifying={Boolean(verifyingOrder && approvalLoading === verifyingOrder.id)}
       />
     </div>
   );
