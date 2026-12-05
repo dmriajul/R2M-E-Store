@@ -10,6 +10,8 @@
  * console layout catches that and renders its empty tables with a notice.
  */
 
+import { paymentDecisionWhere, PaymentDecisionConflictError } from "@/lib/data/orders";
+import { parsePaymentEvidenceReference, paymentEvidenceEndpoint } from "@/lib/payment-evidence";
 import { AdminDataError } from "@/lib/data/admin-errors";
 import { buildAdminTimeline } from "@/lib/admin-constants";
 import { DatabaseUnavailableError, getPrisma, type PrismaLikeClient } from "@/lib/prisma";
@@ -47,6 +49,8 @@ interface OrderRow {
   paymentStatus: string;
   paymentMethod: string;
   paymentRef: string | null;
+  paymentTransactionId?: string | null;
+  paymentSenderNumber?: string | null;
   subtotal: number;
   shipping: number;
   discount: number;
@@ -171,6 +175,9 @@ export function toAdminOrder(row: OrderRow): AdminOrder {
   const placedAt = row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt;
   const paymentMethod = getPaymentMethod(row.paymentMethod);
   const notes = splitOrderNotes(row.notes);
+  // No storage URL or Cloudinary signature is ever serialized to the browser.
+  const screenshotUrl = parsePaymentEvidenceReference(row.paymentRef)
+    ? paymentEvidenceEndpoint(row.orderNumber) : null;
 
   const order: AdminOrder = {
     id: row.id,
@@ -191,7 +198,9 @@ export function toAdminOrder(row: OrderRow): AdminOrder {
     status: UI_ORDER_STATUS[row.status] ?? "pending",
     paymentMethod: paymentMethod.name,
     paymentStatus: toPaymentStatus(row.paymentStatus),
-    ...(row.paymentRef ? { paymentRef: row.paymentRef } : {}),
+    ...(screenshotUrl ? { paymentRef: screenshotUrl } : {}),
+    ...(row.paymentTransactionId ? { paymentTransactionId: row.paymentTransactionId } : {}),
+    ...(row.paymentSenderNumber ? { paymentSenderNumber: row.paymentSenderNumber } : {}),
     placedAt,
     shipping: toShippingAddress(row),
     notes,
@@ -343,38 +352,28 @@ export async function decideAdminManualPayment(
 ): Promise<AdminOrder> {
   const db = await requireDatabase();
 
-  if (decision === "collect-cash") {
-    return writeOrder(
-      orderNumber,
-      {
-        status: "DELIVERED",
-        paymentStatus: "PAID",
-        notes: await notesWith(
-          orderNumber,
-          "Cash collected by the delivery partner.",
-          db,
-        ),
-      },
-      db,
-    );
-  }
-
   const approved = decision === "approve";
-  return writeOrder(
-    orderNumber,
-    {
-      status: approved ? "CONFIRMED" : "CANCELLED",
-      paymentStatus: approved ? "PAID" : "FAILED",
-      notes: await notesWith(
-        orderNumber,
-        approved
-          ? "Payment verified by an operator."
-          : "Payment could not be verified — order cancelled.",
-        db,
-      ),
-    },
-    db,
-  );
+  const cash = decision === "collect-cash";
+  try {
+    const row = await db.order.update({
+      where: paymentDecisionWhere(orderNumber, decision),
+      data: {
+        status: cash ? "DELIVERED" : approved ? "CONFIRMED" : "CANCELLED",
+        paymentStatus: cash || approved ? "PAID" : "FAILED",
+        notes: await notesWith(orderNumber, cash
+          ? "Cash collected by the delivery partner."
+          : approved ? "Payment verified by an operator."
+            : "Payment could not be verified — order cancelled.", db),
+      },
+      include: orderInclude,
+    });
+    return toAdminOrder(row as unknown as OrderRow);
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2025") {
+      throw new PaymentDecisionConflictError();
+    }
+    throw error;
+  }
 }
 
 /** Adds a free-text note without touching the status. */

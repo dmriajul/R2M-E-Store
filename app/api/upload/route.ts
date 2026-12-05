@@ -16,7 +16,8 @@
  * categories, banners) go through `POST /api/admin/upload` instead.
  */
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { lstat, mkdir, open, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse, type NextRequest } from "next/server";
 import {
@@ -25,6 +26,9 @@ import {
   requireRole,
 } from "@/lib/auth";
 import { uploadToCloudinary } from "@/lib/cloudinary";
+import { paymentEvidenceUsesCloudinary, uploadPrivatePaymentEvidence } from "@/lib/payment-evidence-server";
+import { assertPaymentEvidenceAuthorizationConfigured, authorizePaymentEvidenceUpload } from "@/lib/payment-evidence-authorization";
+import { PRIVATE_EVIDENCE_HEADERS } from "@/lib/payment-evidence";
 import { MediaError, deleteManagedImage } from "@/lib/data/media";
 import { isCloudinaryConfigured } from "@/lib/integrations";
 import { validateHeroUploadFile, validateUploadFile } from "@/lib/images";
@@ -180,12 +184,31 @@ function failure(error: string, status: number): NextResponse<ApiResponse<unknow
 /*  Local disk fallback                                                        */
 /* -------------------------------------------------------------------------- */
 
+/** Only a successfully exclusive-opened file may acquire this cleanup capability.
+ * The upload directory is server-owned. Refuse cleanup if its entry changed;
+ * never derive a cleanup path from client input or an EEXIST error.
+ */
+async function cleanupOwnedPaymentFile(file: string, identity: { dev: bigint; ino: bigint }): Promise<void> {
+  try {
+    const current = await lstat(file, { bigint: true });
+    if (!current.isFile() || current.dev !== identity.dev || current.ino !== identity.ino) {
+      console.warn("[api/upload] Payment evidence cleanup skipped: file ownership changed");
+      return;
+    }
+    await unlink(file);
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return;
+    // Never log the exception: filesystem messages can contain private paths.
+    console.warn("[api/upload] Payment evidence cleanup failed");
+  }
+}
+
 async function saveLocally(
   bytes: Buffer,
   bucket: UploadBucket,
   extension: string,
   originalName: string,
-): Promise<{ url: string; publicId: string; bytes: number }> {
+): Promise<{ url: string; publicId: string; bytes: number; cleanupPaymentUpload?: () => Promise<void> }> {
   const target = path.join(UPLOAD_ROOT, bucket);
   await mkdir(target, { recursive: true });
 
@@ -193,13 +216,54 @@ async function saveLocally(
     .replace(/\.[^.]+$/, "")
     .replace(/[^a-zA-Z0-9-_]/g, "-")
     .slice(0, 60);
-  const fileName = `${Date.now()}-${safeName || "asset"}.${extension}`;
-  await writeFile(path.join(target, fileName), bytes);
+  let fileName: string;
+  let cleanupPaymentUpload: (() => Promise<void>) | undefined;
+  if (bucket === UPLOAD_BUCKETS.payments) {
+    // Payment evidence is immutable. Even a UUID collision must never replace
+    // an already-referenced file. Other upload purposes keep their behavior.
+    let created: string | undefined;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const candidate = `${randomUUID()}.${extension}`;
+      const file = path.join(target, candidate);
+      // Split allocation from writing: a rejected open owns nothing, whereas a
+      // rejected write may have left a partial file that THIS request created.
+      const handle = await open(file, "wx").catch((error: unknown) => {
+        if (error && typeof error === "object" && "code" in error && error.code === "EEXIST") return null;
+        throw error;
+      });
+      if (!handle) continue;
+      let cleanup: (() => Promise<void>) | undefined;
+      try {
+        const identity = await handle.stat({ bigint: true });
+        cleanup = () => cleanupOwnedPaymentFile(file, identity);
+        await handle.writeFile(bytes);
+        await handle.close();
+        created = candidate;
+        cleanupPaymentUpload = cleanup;
+        break;
+      } catch (error) {
+        if (cleanup) await cleanup();
+        else console.warn("[api/upload] Payment evidence cleanup skipped: file identity unavailable");
+        try { await handle.close(); }
+        catch { console.warn("[api/upload] Payment evidence file close failed"); }
+        throw error; // Cleanup must never replace the original failure.
+      }
+    }
+    if (!created) throw new Error("Could not allocate payment evidence storage");
+    fileName = created;
+  } else {
+    fileName = `${Date.now()}-${safeName || "asset"}.${extension}`;
+    await writeFile(path.join(target, fileName), bytes);
+  }
 
   return {
-    url: `${UPLOAD_URL_PREFIX}/${bucket}/${fileName}`,
+    // Payment evidence uses an authenticated delivery namespace; storage stays unchanged.
+    url: bucket === UPLOAD_BUCKETS.payments
+      ? `${UPLOAD_URL_PREFIX}/mukra/payments/${fileName}`
+      : `${UPLOAD_URL_PREFIX}/${bucket}/${fileName}`,
     publicId: `local:${bucket}/${fileName}`,
     bytes: bytes.byteLength,
+    ...(cleanupPaymentUpload ? { cleanupPaymentUpload } : {}),
   };
 }
 
@@ -337,24 +401,64 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
   // Cloudinary when configured (a failure is reported, not hidden on local
   // disk that may be read-only); local disk otherwise so uploads still work.
   let asset: Record<string, unknown>;
-  if (isCloudinaryConfigured()) {
-    const remote = await uploadToCloudinary(
-      { buffer, mimetype: file.type, originalName: file.name },
-      `mukra/${bucket}`,
-      resourceType,
-    );
-    if (!remote) return failure("The upload to Cloudinary failed — try again", 502);
-    asset = { ...remote };
+  let cleanupPaymentUpload: (() => Promise<void>) | undefined;
+  let useCloudinary = isCloudinaryConfigured();
+  if (target.purpose === "payment") {
+    try {
+      assertPaymentEvidenceAuthorizationConfigured();
+      useCloudinary = paymentEvidenceUsesCloudinary();
+    } catch {
+      return NextResponse.json({ data: null, error: "Private payment evidence storage is unavailable", success: false }, { status: 503, headers: PRIVATE_EVIDENCE_HEADERS });
+    }
+  }
+  if (useCloudinary) {
+    if (target.purpose === "payment") {
+      try {
+        asset = { ...await uploadPrivatePaymentEvidence(buffer) };
+      } catch {
+        return NextResponse.json({ data: null, error: "Private payment evidence storage is unavailable", success: false }, { status: 503, headers: PRIVATE_EVIDENCE_HEADERS });
+      }
+    } else {
+      const remote = await uploadToCloudinary(
+        { buffer, mimetype: file.type, originalName: file.name },
+        `mukra/${bucket}`,
+        resourceType,
+      );
+      if (!remote) return failure("The upload to Cloudinary failed — try again", 502);
+      asset = { ...remote };
+    }
   } else {
     try {
+      const { cleanupPaymentUpload: cleanup, ...stored } = await saveLocally(buffer, bucket, extension, file.name);
+      cleanupPaymentUpload = cleanup;
       asset = {
-        ...(await saveLocally(buffer, bucket, extension, file.name)),
+        ...stored,
         provider: "local",
         format: extension,
       };
     } catch (error) {
-      console.error("[api/upload] local upload failed:", error);
+      if (target.purpose === "payment") console.error("[api/upload] Payment evidence storage failed");
+      else console.error("[api/upload] local upload failed:", error);
       return failure("Uploads are unavailable right now — please try again later", 503);
+    }
+  }
+
+  if (target.purpose === "payment") {
+    // Return an uploader-bound upload authorization, never a bare storage
+    // reference that a different shopper can submit as their own evidence.
+    try {
+      asset = {
+        url: authorizePaymentEvidenceUpload(String(asset.url), verifiedUser.id),
+        provider: asset.provider, bytes: asset.bytes, format: asset.format,
+      };
+    } catch {
+      if (cleanupPaymentUpload) await cleanupPaymentUpload();
+      else if (useCloudinary) {
+        // The existing SDK helper deletes public assets by name; it cannot
+        // establish ownership for a safe authenticated-asset rollback.
+        console.warn("[api/upload] Remote payment evidence cleanup unavailable; an orphan may remain");
+      }
+      return NextResponse.json({ data: null, error: "Private payment evidence authorization is unavailable", success: false }, { status: 503, headers: PRIVATE_EVIDENCE_HEADERS });
     }
   }
 
@@ -363,13 +467,13 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
       data: {
         ...asset,
         kind: validation.kind,
-        provider: isCloudinaryConfigured() ? "cloudinary" : "local",
-        storage: isCloudinaryConfigured() ? "cloudinary" : ".uploads",
+        provider: useCloudinary ? "cloudinary" : "local",
+        storage: useCloudinary ? "cloudinary" : ".uploads",
       },
       error: null,
       success: true,
     },
-    { status: 201 },
+    { status: 201, ...(target.purpose === "payment" ? { headers: PRIVATE_EVIDENCE_HEADERS } : {}) },
   );
 }
 

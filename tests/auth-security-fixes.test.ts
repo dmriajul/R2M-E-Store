@@ -1,3 +1,4 @@
+import { TEST_PAYMENT_EVIDENCE_SECRET } from "./support/payment-evidence";
 import assert from "node:assert/strict";
 import { readdir, rm } from "node:fs/promises";
 import path from "node:path";
@@ -37,9 +38,12 @@ function makePngFile(name = "proof.png"): File {
 }
 
 function trackUploadedUrl(url: unknown): void {
+  if (typeof url === "string" && url.startsWith("payment-evidence:v1.")) {
+    url = JSON.parse(Buffer.from(url.split(".")[1]!, "base64url").toString()).reference;
+  }
   const prefix = `${UPLOAD_URL_PREFIX}/`;
   if (typeof url !== "string" || !url.startsWith(prefix)) return;
-  const relative = url.slice(prefix.length);
+  const relative = url.slice(prefix.length).replace(/^mukra\/payments\//, "payments/");
   createdLocalFiles.push(path.join(UPLOAD_ROOT, relative));
 }
 
@@ -51,6 +55,7 @@ function loadTestOrderRoute() {
 
 let uploadRouteSeq = 0;
 function loadUploadRoute() {
+  process.env.AUTH_SECRET = TEST_PAYMENT_EVIDENCE_SECRET;
   uploadRouteSeq += 1;
   return import(`../app/api/upload/route?bust=${uploadRouteSeq}`);
 }
@@ -457,7 +462,7 @@ test("SEC-2: POST /api/upload rejects unauthenticated callers, unauthorized purp
   const paymentBody = (await paymentOk.json()) as { success: boolean; data: { url: string } };
   assert.equal(paymentBody.success, true);
   trackUploadedUrl(paymentBody.data.url);
-  assert.match(paymentBody.data.url, /^\/uploads\/payments\//);
+  assert.match(paymentBody.data.url, /^payment-evidence:v1\./);
 
   // 7. Legitimate admin hero upload by SEO_MANAGER -> 201 in hero bucket
   activeUserId = "staff-seo";
@@ -714,7 +719,7 @@ test("F-1 (SEC-2): prototype-key purposes/folders, invalid mixed combinations, a
   const validPaymentBody = (await validPayment.json()) as { success: boolean; data: { url: string } };
   assert.equal(validPaymentBody.success, true);
   trackUploadedUrl(validPaymentBody.data.url);
-  assert.match(validPaymentBody.data.url, /^\/uploads\/payments\//);
+  assert.match(validPaymentBody.data.url, /^payment-evidence:v1\./);
 
   // 7. Valid return upload with correct ownership and DELIVERED status -> 201 in returns bucket
   const validReturn = await postForm("?purpose=return", [

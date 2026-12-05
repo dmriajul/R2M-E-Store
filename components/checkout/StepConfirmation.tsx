@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Copy, PackageCheck, Truck } from "lucide-react";
 import { toast } from "sonner";
-import { formatDeliveryDate, formatPrice } from "@/lib/utils";
+import { cn, formatDeliveryDate, formatPrice } from "@/lib/utils";
+import type { ManualWalletConfigKey, MerchantPaymentNumbers } from "@/lib/config";
 import { PAYMENT_METHODS, isManualPayment } from "@/lib/payments";
 import { CopyableValue } from "@/components/checkout/PaymentMethodPicker";
 import { useCheckoutStore } from "@/store/useCheckoutStore";
@@ -15,8 +15,12 @@ import { OrderSummary } from "@/components/checkout/OrderSummary";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
+export interface StepConfirmationProps {
+  merchantNumbers?: MerchantPaymentNumbers;
+}
+
 /** Step 4 — order placed. Reads the immutable snapshot from the checkout store. */
-export function StepConfirmation() {
+export function StepConfirmation({ merchantNumbers }: StepConfirmationProps = {}) {
   const order = useCheckoutStore((state) => state.order);
   const reducedMotion = usePrefersReducedMotion();
 
@@ -25,6 +29,10 @@ export function StepConfirmation() {
   const payment = order.payment;
   const method = payment ? PAYMENT_METHODS[payment.method] : undefined;
   const wallet = payment ? isManualPayment(payment.method) : false;
+  const displayNumbers =
+    wallet && payment
+      ? (merchantNumbers?.[payment.method as ManualWalletConfigKey] ?? method?.numbers ?? [])
+      : [];
 
   /** Method-specific "what happens next" panel. */
   const paymentBlock = payment ? (
@@ -49,14 +57,18 @@ export function StepConfirmation() {
         <>
           <p className="text-sm text-muted-foreground">
             Send <span className="font-semibold text-foreground">{formatPrice(order.totals.total)}</span>{" "}
-            to any {method?.name} number below, then quote the order number as your reference.
+            to {displayNumbers.length === 1 ? `the ${method?.name} number` : `any ${method?.name} number`} below, then quote the order number as your reference.
           </p>
 
-          <div className="grid gap-2 sm:grid-cols-2">
-            {(method?.numbers ?? []).map((number, index) => (
+          <div className={cn("grid gap-2", displayNumbers.length > 1 && "sm:grid-cols-2")}>
+            {displayNumbers.map((number, index) => (
               <CopyableValue
                 key={number}
-                label={`${method?.name} number ${index + 1}`}
+                label={
+                  displayNumbers.length === 1
+                    ? `${method?.name} merchant number`
+                    : `${method?.name} number ${index + 1}`
+                }
                 value={number}
                 hint={index === 0 ? "Verified fastest" : undefined}
               />
@@ -75,24 +87,31 @@ export function StepConfirmation() {
             <li>❓Paid already? Reply to the confirmation email with your screenshot.</li>
           </ul>
 
-          {payment.senderNumber && (
-            <p className="text-xs text-muted-foreground">
-              Sending from <span className="font-mono text-foreground">{payment.senderNumber}</span>
-            </p>
+          {(payment.transactionId || payment.senderNumber) && (
+            <div className="grid gap-2 rounded-xl border border-glass-border bg-[#141414] px-4 py-3 text-xs sm:grid-cols-2">
+              {payment.transactionId && (
+                <div>
+                  <p className="text-[10px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+                    Transaction ID
+                  </p>
+                  <p className="mt-0.5 font-mono text-foreground">{payment.transactionId}</p>
+                </div>
+              )}
+              {payment.senderNumber && (
+                <div>
+                  <p className="text-[10px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+                    Sending from
+                  </p>
+                  <p className="mt-0.5 font-mono text-foreground">{payment.senderNumber}</p>
+                </div>
+              )}
+            </div>
           )}
 
           {payment.screenshotUrl && (
             <div className="flex items-center gap-3 rounded-xl border border-glass-border bg-[#141414] px-3 py-2">
-              <Image
-                src={payment.screenshotUrl}
-                alt="Your payment screenshot"
-                width={56}
-                height={56}
-                unoptimized={!payment.screenshotUrl.startsWith("/uploads")}
-                className="size-14 rounded-lg object-cover"
-              />
               <p className="text-xs text-muted-foreground">
-                Screenshot received — our team is checking it against the transfer. ✅
+                Payment evidence submitted. In this shop, only authorized order staff can open the stored screenshot. ✅
               </p>
             </div>
           )}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
+import { getPaymentNumbers } from "@/lib/config";
 import { formatPrice } from "@/lib/utils";
 import { CheckoutFlow } from "@/components/checkout/CheckoutFlow";
 
@@ -25,6 +26,8 @@ export default async function CheckoutPage() {
     redirect("/login?callbackUrl=%2Fcheckout");
   }
 
+  const merchantNumbers = getPaymentNumbers();
+
   return (
     <div className="relative">
       <div
@@ -46,7 +49,7 @@ export default async function CheckoutPage() {
           />
         </header>
 
-        <CheckoutFlow />
+        <CheckoutFlow merchantNumbers={merchantNumbers} />
       </div>
     </div>
   );

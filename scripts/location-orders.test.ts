@@ -1,3 +1,4 @@
+import { paymentAuthorizationFixture, TEST_PAYMENT_EVIDENCE_SECRET } from "../tests/support/payment-evidence";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { statSync } from "node:fs";
@@ -14,7 +15,7 @@ const originalEnv = { ...process.env };
 const scope = globalThis as typeof globalThis & { prisma?: PrismaLikeClient; prismaUnavailable?: boolean };
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  for (const key of ["DATABASE_URL", "LOCATIONIQ_API_KEY", "NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN"]) {
+  for (const key of ["AUTH_SECRET", "DATABASE_URL", "LOCATIONIQ_API_KEY", "NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN"]) {
     if (originalEnv[key] === undefined) delete process.env[key]; else process.env[key] = originalEnv[key];
   }
   delete scope.prisma;
@@ -228,7 +229,9 @@ test("guest checkout cannot forge a customer record through createOrder", async 
 });
 
 test("wallet checkout persists PENDING for an authenticated user", async () => {
+  process.env.AUTH_SECRET = TEST_PAYMENT_EVIDENCE_SECRET;
   const db = database();
+  db.order.findFirst = async () => null;
   db.product.findUnique = async () => ({ id: "test-product", name: "Test", variants: [] });
   db.product.updateMany = async () => ({ count: 1 });
   db.order.create = async (args) => {
@@ -237,7 +240,7 @@ test("wallet checkout persists PENDING for an authenticated user", async () => {
     assert.equal(data.status, "PENDING");
     return { id: "wallet-order" };
   };
-  const result = await createOrder({ ...input, payment: { method: "BKASH" } }, { id: "real-user", name: "Test", email: "test@example.com" });
+  const result = await createOrder({ ...input, payment: { method: "BKASH", senderNumber: "01711223344", transactionId: "LOCATION240", screenshotUrl: paymentAuthorizationFixture("/uploads/mukra/payments/location.png", "real-user") } }, { id: "real-user", name: "Test", email: "test@example.com" });
   assert.equal(result.order.status, "PENDING");
 });
 

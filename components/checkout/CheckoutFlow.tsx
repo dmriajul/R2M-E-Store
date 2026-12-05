@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ShoppingBag } from "lucide-react";
+import { setHydratedPaymentNumbers, type MerchantPaymentNumbers } from "@/lib/config";
 import { useCartStore } from "@/store/useCartStore";
 import { useCheckoutStore } from "@/store/useCheckoutStore";
 import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
@@ -23,12 +25,26 @@ import { Button } from "@/components/ui/button";
  * stays pinned beside them from `lg` up, and on the confirmation step the
  * summary is rendered inside the step itself instead.
  */
-export function CheckoutFlow() {
+export interface CheckoutFlowProps {
+  /** Authoritative merchant wallet numbers resolved on the server (`CheckoutPage`). */
+  merchantNumbers?: MerchantPaymentNumbers;
+}
+
+export function CheckoutFlow({ merchantNumbers }: CheckoutFlowProps = {}) {
   const { data: session } = useSession();
   const step = useCheckoutStore((state) => state.step);
   const order = useCheckoutStore((state) => state.order);
   const items = useCartStore((state) => state.items);
   const reducedMotion = usePrefersReducedMotion();
+
+  if (merchantNumbers) {
+    setHydratedPaymentNumbers(merchantNumbers);
+  }
+  useEffect(() => {
+    if (merchantNumbers) {
+      setHydratedPaymentNumbers(merchantNumbers);
+    }
+  }, [merchantNumbers]);
 
   const isEmpty = items.length === 0 && !order;
 
@@ -93,8 +109,8 @@ export function CheckoutFlow() {
           <motion.div key={step} {...stepAnimation}>
             {step === 0 && <StepInformation />}
             {step === 1 && <StepShipping />}
-            {step === 2 && <StepPayment />}
-            {step === 3 && <StepConfirmation />}
+            {step === 2 && <StepPayment merchantNumbers={merchantNumbers} />}
+            {step === 3 && <StepConfirmation merchantNumbers={merchantNumbers} />}
           </motion.div>
         </AnimatePresence>
 

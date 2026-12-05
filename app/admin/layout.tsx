@@ -4,7 +4,7 @@ import { AdminDataHydrator } from "@/components/admin/AdminDataHydrator";
 import { AdminSessionProvider } from "@/components/admin/AdminSessionProvider";
 import { requireAdminSection } from "@/lib/auth";
 import { getAdminProducts } from "@/lib/data/admin-products";
-import { getAdminOrders } from "@/lib/data/admin-orders";
+import { loadAdminOrderHydration } from "@/lib/data/admin-order-hydration";
 import { getAdminCategories } from "@/lib/data/categories";
 
 export const metadata: Metadata = {
@@ -31,9 +31,11 @@ export const dynamic = "force-dynamic";
  * middleware enforces the same matrix at the edge; this is the server-side
  * second layer (and the source of the session the UI renders).
  *
- * The three collections the console mutates are loaded here too — from
- * Postgres, or `null` when the read fails (logged, not thrown) so a broken
- * connection renders empty tables with a notice instead of white-screening the
+ * Order records are loaded only for roles with orders:read, before anything
+ * is passed to a client component. Other roles receive an empty order list.
+ * Authorized collections load from Postgres, or `null` when the read fails
+ * (logged, not thrown) so a broken connection renders empty tables with a notice
+ * instead of white-screening the
  * console. There is no demo dataset: an empty database shows empty tables.
  */
 export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -44,7 +46,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
       console.error("[admin] Could not load products", error);
       return null;
     }),
-    getAdminOrders().catch((error: unknown) => {
+    loadAdminOrderHydration(user.role).catch((error: unknown) => {
       console.error("[admin] Could not load orders", error);
       return null;
     }),

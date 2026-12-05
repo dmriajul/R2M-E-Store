@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireActionRole } from "@/lib/auth";
 import { rolesForPermission } from "@/lib/rbac";
-import { markCashCollected, resolveManualPayment } from "@/lib/data/orders";
+import { PaymentDecisionConflictError, markCashCollected, resolveManualPayment } from "@/lib/data/orders";
 import { paymentsAdminSchema } from "@/lib/validations";
 import type { ApiResponse, OrderRecord } from "@/types";
 
@@ -63,6 +63,9 @@ export async function PATCH(
         { status: updated ? 200 : 404 },
       );
     } catch (error) {
+      if (error instanceof PaymentDecisionConflictError) {
+        return NextResponse.json({ data: null, error: error.message, success: false }, { status: 409 });
+      }
       console.error("[admin/payment] Failed to mark cash collected", error);
       return NextResponse.json(
         {
@@ -79,6 +82,9 @@ export async function PATCH(
   try {
     ({ order } = await resolveManualPayment(orderNumber, parsed.data.action));
   } catch (error) {
+    if (error instanceof PaymentDecisionConflictError) {
+      return NextResponse.json({ data: null, error: error.message, code: error.code, success: false }, { status: 409 });
+    }
     console.error("[admin/payment] Failed to resolve the manual payment", error);
     return NextResponse.json(
       {

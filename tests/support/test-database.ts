@@ -52,16 +52,27 @@ export function createTestDatabase(seed: Partial<Record<Table, Row[]>> = {}): Te
   function project(table: Table, row: Row, args: Args): Row {
     let result = { ...row };
     if (args.include?.variants && table === "product") result.variants = rows.productVariant.filter((entry) => entry.productId === row.id);
-    if (args.include?.items && table === "order") result.items = rows.orderItem.filter((entry) => entry.orderId === row.id);
+    if (args.include?.items && table === "order") {
+      const itemInclude = typeof args.include.items === "object" && args.include.items !== null ? (args.include.items as Args).include : undefined;
+      result.items = rows.orderItem.filter((entry) => entry.orderId === row.id).map((item) => {
+        if (itemInclude?.product) {
+          const prod = rows.product.find((p) => p.id === item.productId) ?? null;
+          return { ...item, product: prod };
+        }
+        return { ...item };
+      });
+    }
     if (args.include?.user && table === "order") result.user = rows.user.find((entry) => entry.id === row.userId);
     if (args.select) result = Object.fromEntries(Object.keys(args.select).filter((key) => args.select![key]).map((key) => [key, result[key]]));
     return structuredClone(result);
   }
   function create(table: Table, data: Row): Row {
-    const unique = table === "user" ? [["email"], ["phone"]] : table === "googleIdentity" ? [["provider", "providerAccountId"]] : table === "phoneOtp" ? [["phone"]] : table === "verificationToken" ? [["identifier", "token"]] : table === "order" ? [["orderNumber"]] : [];
+    const unique = table === "user" ? [["email"], ["phone"]] : table === "googleIdentity" ? [["provider", "providerAccountId"]] : table === "phoneOtp" ? [["phone"]] : table === "verificationToken" ? [["identifier", "token"]] : table === "order" ? [["orderNumber"], ["paymentTransactionId"]] : [];
     // NULL never conflicts with NULL (Postgres unique semantics): phone-only
-    // accounts store `phone: null`, which must not trip the phone unique key.
-    if (rows[table].some((row) => unique.some((keys) => keys.every((key) => data[key] != null && row[key] === data[key])))) throw { code: "P2002" };
+    // accounts store `phone: null` and COD orders store `paymentTransactionId: null`,
+    // neither of which trips the unique index.
+    const collidingKeys = unique.find((keys) => rows[table].some((row) => keys.every((key) => data[key] != null && row[key] === data[key])));
+    if (collidingKeys) throw { code: "P2002", meta: { target: collidingKeys } };
     // Ids use the same cuid-v1 format Prisma generates so response-parity
     // tests see production-identical rows (review finding F1/I4).
     const row: Row = { id: newRecordId(), createdAt: new Date(), updatedAt: new Date(), ...data };

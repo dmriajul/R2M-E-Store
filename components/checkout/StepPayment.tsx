@@ -19,10 +19,18 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { formatMoney } from "@/lib/config";
+import {
+  formatMoney,
+  setHydratedPaymentNumbers,
+  type ManualWalletConfigKey,
+  type MerchantPaymentNumbers,
+} from "@/lib/config";
 import { paymentSchema, type PaymentValues } from "@/lib/validations";
 import { computeTotals } from "@/lib/cart";
-import { isManualPayment, PAYMENT_METHODS } from "@/lib/payments";
+import {
+  isManualPayment,
+  PAYMENT_METHODS,
+} from "@/lib/payments";
 import { humanFileSize } from "@/lib/images";
 import { useCartStore } from "@/store/useCartStore";
 import { useCheckoutStore } from "@/store/useCheckoutStore";
@@ -41,8 +49,15 @@ import type { PaymentKey, UploadResult } from "@/types";
 /** Screenshots are capped at 2MB; product images get 5MB in the admin console. */
 const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
 
+export interface StepPaymentProps {
+  merchantNumbers?: MerchantPaymentNumbers;
+}
+
 /** Step 3 — payment method, manual-transfer details and the final "Place Order". */
-export function StepPayment() {
+export function StepPayment({ merchantNumbers: merchantNumbersProp }: StepPaymentProps = {}) {
+  if (merchantNumbersProp) {
+    setHydratedPaymentNumbers(merchantNumbersProp);
+  }
   const payment = useCheckoutStore((state) => state.payment);
   const contact = useCheckoutStore((state) => state.contact);
   const shipping = useCheckoutStore((state) => state.shipping);
@@ -59,7 +74,9 @@ export function StepPayment() {
   const [placing, setPlacing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const submittingRef = useRef(false);
 
   const totals = computeTotals(items, {
     method: shipping?.method ?? "standard",
@@ -72,6 +89,8 @@ export function StepPayment() {
     handleSubmit,
     watch,
     setValue,
+    setError,
+    clearErrors,
     formState: { errors, isValid },
   } = useForm<PaymentValues>({
     resolver: zodResolver(paymentSchema),
@@ -138,114 +157,180 @@ export function StepPayment() {
   };
 
   const onSubmit = async (values: PaymentValues) => {
+    if (submittingRef.current || uploading) return;
+    submittingRef.current = true;
+    setSubmitError(null);
     setPlacing(true);
-    setPayment(values);
 
-    let orderNumber: string;
-    let persistedId: string;
-    let serverOrder: OrderRecord;
-
-    /* Persist the order — the API answers from Postgres, or from the demo log. */
     try {
-      const response = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: items.map((item) => ({
-            productId: item.productId,
-            name: item.name,
-            color: item.color,
-            size: item.size,
-            quantity: item.quantity,
-            price: item.price,
-          })),
-          contact: {
-            name: shipping?.fullName ?? "Guest shopper",
-            email: contact?.email ?? "",
-            phone: contact?.phone ?? "",
-          },
-          shipping: {
-            address: [shipping?.address1, shipping?.address2].filter(Boolean).join(", "),
-            city: shipping?.city ?? "",
-            zip: shipping?.postalCode ?? "",
-            country: shipping?.country ?? "Bangladesh",
-            method: shipping?.method ?? "standard",
-            giftWrap: shipping?.giftWrap ?? false,
-            state: shipping?.state,
-            saveAddress: shipping?.saveAddress,
-          },
-          payment: {
+      const manualMethod = isManualPayment(values.method);
+      const cleanedValues: PaymentValues = manualMethod
+        ? {
+            ...values,
+            transactionId: values.transactionId?.trim().toUpperCase(),
+            senderNumber: values.senderNumber?.trim(),
+            screenshotUrl: values.screenshotUrl?.trim(),
+          }
+        : {
             method: values.method,
-            senderNumber: values.senderNumber,
-            screenshotUrl: values.screenshotUrl,
-          },
-          couponCode: coupon?.code,
-        }),
-      });
+            senderNumber: "",
+            screenshotUrl: "",
+            transactionId: "",
+            confirmed: values.confirmed,
+          };
+      setPayment(cleanedValues);
 
-      const payload = (await response.json()) as {
-        data?: OrderRecord;
-        error?: string;
-      };
+      let orderNumber: string;
+      let persistedId: string;
+      let serverOrder: OrderRecord;
 
-      if (response.ok && payload.data) {
-        orderNumber = payload.data.orderNumber;
-        persistedId = payload.data.id;
-        serverOrder = payload.data;
-      } else {
+      /* Persist the order — the API answers from Postgres. */
+      try {
+        const response = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: items.map((item) => ({
+              productId: item.productId,
+              name: item.name,
+              color: item.color,
+              size: item.size,
+              quantity: item.quantity,
+              price: item.price,
+            })),
+            contact: {
+              name: shipping?.fullName ?? "Guest shopper",
+              email: contact?.email ?? "",
+              phone: contact?.phone ?? "",
+            },
+            shipping: {
+              address: [shipping?.address1, shipping?.address2].filter(Boolean).join(", "),
+              city: shipping?.city ?? "",
+              zip: shipping?.postalCode ?? "",
+              country: shipping?.country ?? "Bangladesh",
+              method: shipping?.method ?? "standard",
+              giftWrap: shipping?.giftWrap ?? false,
+              state: shipping?.state,
+              saveAddress: shipping?.saveAddress,
+            },
+            payment: manualMethod
+              ? {
+                  method: cleanedValues.method,
+                  senderNumber: cleanedValues.senderNumber,
+                  transactionId: cleanedValues.transactionId,
+                  screenshotUrl: cleanedValues.screenshotUrl,
+                }
+              : {
+                  method: cleanedValues.method,
+                },
+            couponCode: coupon?.code,
+          }),
+        });
+
+        const payload = (await response.json()) as {
+          data?: OrderRecord;
+          error?: string;
+          code?: string | null;
+          field?: string;
+        };
+
+        if (response.ok && payload.data) {
+          orderNumber = payload.data.orderNumber;
+          persistedId = payload.data.id;
+          serverOrder = payload.data;
+        } else {
+          setPlacing(false);
+          const isDuplicateTrx =
+            response.status === 409 &&
+            (payload.code === "DUPLICATE_TRANSACTION_ID" ||
+              payload.field === "payment.transactionId" ||
+              /transaction id/i.test(payload.error ?? ""));
+
+          const message = isDuplicateTrx
+            ? "This transaction ID has already been submitted for another order."
+            : (payload.error ?? "Please try again.");
+
+          if (isDuplicateTrx) {
+            setError("transactionId", { type: "server", message });
+          }
+          setSubmitError(message);
+          toast.error("Order not placed", {
+            description: message,
+          });
+          return;
+        }
+      } catch {
         setPlacing(false);
+        const networkMessage = "We couldn't reach the order service. Your bag has been kept.";
+        setSubmitError(networkMessage);
         toast.error("Order not placed", {
-          description: payload.error ?? "Please try again.",
+          description: networkMessage,
         });
         return;
       }
-    } catch {
-      setPlacing(false);
-      toast.error("Order not placed", {
-        description: "We couldn't reach the order service. Your bag has been kept.",
-      });
-      return;
-    }
 
-    placeOrder(
-      items,
-      {
-        ...totals,
-        subtotal: serverOrder.subtotal,
-        shipping: serverOrder.shipping,
-        discount: serverOrder.discount,
-        giftWrap: serverOrder.giftWrap,
-        total: serverOrder.total,
-      },
-      {
-        id: persistedId,
-        orderNumber,
-        estimatedDelivery: serverOrder.estimatedDelivery,
-        payment: {
-          method: values.method,
-          status: method === "COD" ? "UNPAID" : "PENDING",
-          reference: orderNumber,
-          senderNumber: values.senderNumber,
-          screenshotUrl: values.screenshotUrl,
+      placeOrder(
+        items,
+        {
+          ...totals,
+          subtotal: serverOrder.subtotal,
+          shipping: serverOrder.shipping,
+          discount: serverOrder.discount,
+          giftWrap: serverOrder.giftWrap,
+          total: serverOrder.total,
         },
-      },
-    );
+        {
+          id: persistedId,
+          orderNumber,
+          estimatedDelivery: serverOrder.estimatedDelivery,
+          payment: {
+            method: serverOrder.paymentMethod,
+            status: serverOrder.paymentStatus,
+            reference: orderNumber,
+            ...(manualMethod
+              ? {
+                  senderNumber: serverOrder.paymentSenderNumber ?? cleanedValues.senderNumber,
+                  transactionId: serverOrder.paymentTransactionId ?? cleanedValues.transactionId,
+                  screenshotUrl: serverOrder.paymentRef ?? cleanedValues.screenshotUrl,
+                }
+              : {}),
+          },
+        },
+      );
 
-    clearCart();
-    setPlacing(false);
+      clearCart();
+      setPlacing(false);
 
-    toast.success("Order placed successfully! 🎉", {
-      description:
-        method === "COD"
-          ? "Pay in cash when your parcel arrives."
-          : "We'll confirm your order as soon as the payment is verified.",
-    });
+      toast.success("Order placed successfully! 🎉", {
+        description:
+          method === "COD"
+            ? "Pay in cash when your parcel arrives."
+            : "We'll confirm your order as soon as the payment is verified.",
+      });
+    } finally {
+      setPlacing(false);
+      submittingRef.current = false;
+    }
   };
 
-  const senderHint = config.numbers?.[0] ?? "";
+  const merchantNumbers =
+    manual && merchantNumbersProp
+      ? merchantNumbersProp[method as ManualWalletConfigKey]
+      : (config.numbers ?? []);
+  const senderHint = merchantNumbers[0] ?? "";
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6" noValidate>
+    <form
+      onSubmit={(event) => {
+        if (submittingRef.current || uploading) {
+          event.preventDefault();
+          return;
+        }
+        void handleSubmit(onSubmit)(event);
+      }}
+      className="flex flex-col gap-6"
+      noValidate
+    >
       <header>
         <h2 className="text-2xl font-bold tracking-tight">
           {language === "bn" ? "পেমেন্ট মেথড" : "Payment Method"}
@@ -256,8 +341,10 @@ export function StepPayment() {
       <PaymentMethodPicker
         value={method}
         onChange={(next) => {
+          setSubmitError(null);
+          clearErrors();
           setValue("method", next, { shouldValidate: true });
-          setValue("confirmed", next === "COD", { shouldValidate: false });
+          setValue("confirmed", next === "COD", { shouldValidate: true });
         }}
       />
       <input type="hidden" {...register("method")} />
@@ -286,18 +373,26 @@ export function StepPayment() {
             <p className="flex items-center gap-2 text-sm font-semibold">
               <Smartphone className="size-4 text-rose" aria-hidden />
               {language === "bn"
-                ? `${config.name} নম্বরগুলোর মধ্যে যেকোনো একটিতে ${formatMoney(totals.total)} পাঠান`
-                : `Send ${formatMoney(totals.total)} to one of these ${config.name} numbers`}
+                ? merchantNumbers.length === 1
+                  ? `${config.name} নম্বরে ${formatMoney(totals.total)} পাঠান`
+                  : `${config.name} নম্বরগুলোর মধ্যে যেকোনো একটিতে ${formatMoney(totals.total)} পাঠান`
+                : merchantNumbers.length === 1
+                  ? `Send ${formatMoney(totals.total)} to this ${config.name} number`
+                  : `Send ${formatMoney(totals.total)} to one of these ${config.name} numbers`}
             </p>
 
-            <div className="grid gap-2 sm:grid-cols-2">
-              {(config.numbers ?? []).map((number, index) => (
+            <div className={cn("grid gap-2", merchantNumbers.length > 1 && "sm:grid-cols-2")}>
+              {merchantNumbers.map((number, index) => (
                 <CopyableValue
                   key={number}
                   label={
-                    language === "bn"
-                      ? `${config.name} নম্বর ${index + 1}`
-                      : `${config.name} number ${index + 1}`
+                    merchantNumbers.length === 1
+                      ? language === "bn"
+                        ? `${config.name} মার্চেন্ট নম্বর`
+                        : `${config.name} merchant number`
+                      : language === "bn"
+                        ? `${config.name} নম্বর ${index + 1}`
+                        : `${config.name} number ${index + 1}`
                   }
                   value={number}
                   hint={
@@ -316,9 +411,17 @@ export function StepPayment() {
                 {language === "bn" ? "রেফারেন্স" : "Reference"}
               </p>
               <p className="mt-0.5 text-sm text-foreground">
-                {language === "bn"
-                  ? 'আপনার <span className="font-mono">LL-…</span> অর্ডার নম্বর, অর্ডার করার সময় তৈরি হয়'
-                  : `Your <span className="font-mono">LL-...</span> order number, generated when you place the order`}
+                {language === "bn" ? (
+                  <>
+                    আপনার <code className="font-mono">LL-…</code> অর্ডার নম্বর, অর্ডার করার সময়
+                    তৈরি হয়
+                  </>
+                ) : (
+                  <>
+                    Your <code className="font-mono">LL-...</code> order number, generated when you
+                    place the order
+                  </>
+                )}
               </p>
               <p className="text-[11px] text-muted-foreground">
                 {language === "bn"
@@ -329,16 +432,30 @@ export function StepPayment() {
 
             {config.ussd && (
               <p className="text-xs text-muted-foreground">
-                {language === "bn"
-                  ? `USSD পছন্দ? <span className="font-mono text-foreground">${config.ussd}</span> ডায়ল করুন এবং নির্দেশাবলী অনুসরণ করুন।`
-                  : `Prefer USSD? Dial <span className="font-mono text-foreground">${config.ussd}</span> and follow the prompts.`}
+                {language === "bn" ? (
+                  <>
+                    USSD পছন্দ?{" "}
+                    <code className="font-mono text-foreground">{config.ussd}</code> ডায়ল করুন এবং
+                    নির্দেশাবলী অনুসরণ করুন।
+                  </>
+                ) : (
+                  <>
+                    Prefer USSD? Dial{" "}
+                    <code className="font-mono text-foreground">{config.ussd}</code> and follow the
+                    prompts.
+                  </>
+                )}
               </p>
             )}
 
             <ol className="mt-1 flex flex-col gap-1.5 text-xs text-muted-foreground">
               {(config.instructions ?? "")
-                .replace(/\{number\}/g, config.numbers?.[0] ?? "")
+                .replace(/\{number\}/g, merchantNumbers[0] ?? "")
                 .replace(/\{amount\}/g, formatMoney(totals.total))
+                .replace(
+                  /\{orderNumber\}/g,
+                  language === "bn" ? "আপনার অর্ডার নম্বর" : "your order number",
+                )
                 .split("\n")
                 .map((step) => (
                   <li key={step}>{step}</li>
@@ -389,16 +506,16 @@ export function StepPayment() {
               </span>
             </div>
 
-            {(localPreview || screenshotUrl) && (
+            {localPreview && (
               <div className="relative w-fit overflow-hidden rounded-xl border border-glass-border">
                 <Image
-                  src={screenshotUrl || localPreview || ""}
+                  src={localPreview}
                   alt={
                     language === "bn" ? "পেমেন্ট স্ক্রিনশট প্রিভিউ" : "Payment screenshot preview"
                   }
                   width={220}
                   height={220}
-                  unoptimized={Boolean(screenshotUrl) && !screenshotUrl.startsWith("/uploads")}
+                  unoptimized
                   className="h-32 w-auto object-cover"
                 />
                 <button
@@ -415,6 +532,10 @@ export function StepPayment() {
               </div>
             )}
 
+            {screenshotUrl && !localPreview && (
+              <p className="text-xs text-muted-foreground">Payment evidence uploaded. In this shop, stored evidence can be opened only by authorized order staff.</p>
+            )}
+
             {errors.screenshotUrl && (
               <p role="alert" className="text-xs text-rose">
                 {errors.screenshotUrl.message}
@@ -422,7 +543,7 @@ export function StepPayment() {
             )}
 
             <Field
-              label={language === "bn" ? "ট্রানজ্যাকশন আইডি (ঐচ্ছিক)" : "Transaction ID (optional)"}
+              label={language === "bn" ? "ট্রানজ্যাকশন আইডি (TrxID)" : "Transaction ID (TrxID)"}
               htmlFor="pay-transaction"
               error={errors.transactionId?.message}
               hint={
@@ -434,8 +555,12 @@ export function StepPayment() {
               <Input
                 id="pay-transaction"
                 placeholder="e.g. 8N7A2K4LQ1"
-                className={cn(checkoutInputClass, "font-mono")}
-                {...register("transactionId")}
+                autoCapitalize="characters"
+                aria-invalid={Boolean(errors.transactionId)}
+                className={cn(checkoutInputClass, "font-mono uppercase")}
+                {...register("transactionId", {
+                  onChange: () => setSubmitError(null),
+                })}
               />
             </Field>
 
@@ -458,7 +583,9 @@ export function StepPayment() {
                 placeholder="+880 1700 000000"
                 aria-invalid={Boolean(errors.senderNumber)}
                 className={checkoutInputClass}
-                {...register("senderNumber")}
+                {...register("senderNumber", {
+                  onChange: () => setSubmitError(null),
+                })}
               />
             </Field>
 
@@ -504,13 +631,23 @@ export function StepPayment() {
         </div>
       )}
 
+      {submitError && !errors.transactionId && (
+        <p
+          role="alert"
+          className="rounded-xl border border-rose/40 bg-rose/10 px-4 py-3 text-xs text-rose"
+        >
+          {submitError}
+        </p>
+      )}
+
       {/* ---------- Nav ---------- */}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Button
           type="button"
           variant="outline"
+          disabled={placing || uploading}
           onClick={goBack}
-          className="h-12 w-full gap-2 rounded-full border-glass-border bg-glass text-xs font-semibold tracking-[0.16em] uppercase transition-colors duration-300 hover:border-primary/50 hover:text-primary sm:w-auto"
+          className="h-12 w-full gap-2 rounded-full border-glass-border bg-glass text-xs font-semibold tracking-[0.16em] uppercase transition-colors duration-300 hover:border-primary/50 hover:text-primary disabled:opacity-45 sm:w-auto"
         >
           <ArrowLeft className="size-4" />
           {language === "bn" ? "পিছু যান" : "Back"}
