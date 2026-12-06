@@ -21,7 +21,7 @@ class NextRequest extends Request { get nextUrl() { return new URL(this.url); } 
 async function harness() {
   const temp = await mkdtemp(path.join(tmpdir(), "mukra-private-test-"));
   const state = { user: null, orders: new Map(), uploads: [], downloads: [], remoteRequests: [], cloudUploads: [], stock: 50, localOpens: [], unlinks: [], cloudDeletes: [], warnings: [], errors: [], env: { AUTH_SECRET: "isolated-payment-evidence-signing-secret-2026" } };
-  const context = createContext({ URL, Response, Request, Headers, AbortSignal, Uint8Array, Buffer, FormData, File, TextEncoder, Date,
+  const context = createContext({ URL, Response, Request, Headers, AbortSignal, Uint8Array, Buffer, FormData, File, TextEncoder, Date, structuredClone,
     console: { ...console, warn: (...args) => state.warnings.push(args), error: (...args) => state.errors.push(args) },
     process: { env: state.env, cwd: () => temp, pid: process.pid },
     fetch: async (url, options) => { state.remoteRequests.push({ url: String(url), options }); return state.fetch ? state.fetch(url, options) : new Response(png, { headers: { "content-type": "image/png" } }); },
@@ -41,12 +41,15 @@ async function harness() {
   let transactionQueue = Promise.resolve();
   db.$transaction = async (operation, options) => {
     state.transactionOptions = options;
+    (state.transactionAttempts ??= []).push(options);
+    state.beforeTransaction?.();
     // Deliberately serialized contract double, NOT PostgreSQL SSI proof.
     const run = transactionQueue.then(async () => {
       const orders = new Map(state.orders); const stock = state.stock;
       try {
         const result = await operation(db);
-        if (state.transactionFailure) throw state.transactionFailure;
+        const failure = state.transactionFailures?.shift() ?? state.transactionFailure;
+        if (failure) throw failure;
         return result;
       } catch (error) { state.orders = orders; state.stock = stock; throw error; }
     });
@@ -54,6 +57,7 @@ async function harness() {
   };
   const mocks = {
     "server-only": {},
+    "node:timers/promises": { setTimeout: async (ms) => { (state.delays ??= []).push(ms); state.afterRetryDelay?.(); } },
     "node:fs/promises": { ...fs,
       open: async (file, flags, ...args) => {
         if (flags !== "wx") return fs.open(file, flags, ...args);
@@ -83,9 +87,9 @@ async function harness() {
     "node:crypto": { ...crypto, randomUUID: () => state.uuids?.shift() ?? crypto.randomUUID() },
     "@/lib/site": { CATEGORY_META: { dresses: { gradient: "test", emoji: "dress" } } },
     "@/lib/cart": { computeTotals: (items) => { const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0); return { subtotal, shipping: 80, discount: 0, giftWrap: 0, total: subtotal + 80 }; }, lookupCoupon: () => null },
-    "@/lib/data/products": { toProductCategory: () => "dresses", findProductsByIds: async () => ({ products: [{ id: "product-1", name: "Dress", price: 100, category: "dresses", stock: 50, variants: [] }] }) },
+    "@/lib/data/products": { toProductCategory: () => "dresses", findProductsByIds: async () => { state.catalogueCalls = (state.catalogueCalls ?? 0) + 1; return ({ products: [{ id: "product-1", name: "Dress", price: 100, category: "dresses", stock: 50, variants: [] }] }); } },
     "@/lib/data/coupons": { validateCoupon: async () => null },
-    "@/lib/validations": { normalizeTransactionId: (value) => value?.trim().toUpperCase() ?? null, normalizeSenderNumber: (value) => value || null, isMerchantReceiverNumber: () => false },
+    "@/lib/validations": { normalizeTransactionId: (value) => { state.validationCalls = (state.validationCalls ?? 0) + 1; return value?.trim().toUpperCase() ?? null; }, normalizeSenderNumber: (value) => value || null, isMerchantReceiverNumber: () => false },
     "@/lib/data/admin-orders": { getAdminOrders: async () => { state.orderHydrationCalls = (state.orderHydrationCalls ?? 0) + 1; return [{ paymentTransactionId: "SENSITIVE-TRX", paymentSenderNumber: "+8801711223344", paymentRef: "/api/admin/orders/LL-2026-12345/evidence" }]; } },
     "next/server": { NextResponse, NextRequest },
     "@/lib/auth": { requireActionRole: async (roles) => gate(roles), getVerifiedSessionUser: async () => state.user,
@@ -93,7 +97,7 @@ async function harness() {
     "@/lib/prisma": { getPrismaErrorCode: (error) => error?.code ?? null, requireDatabase: async (callback) => { state.databaseCalls = (state.databaseCalls ?? 0) + 1; return callback(db); } },
     "@/lib/data/media": { MediaError: class extends Error {}, deleteManagedImage: async () => { throw Error("No deletes in tests"); } },
     "@/lib/cloudinary": {
-      uploadBuffer: async (_bytes, options) => { state.uploads.push(options); state.afterCloudUpload?.(); return state.uploadResult ?? { public_id: `${options.folder}/${options.public_id}`, type: options.type, format: "png", bytes: png.length, secure_url: "https://res.cloudinary.com/approved/image/authenticated/NEVER-EXPOSE.png" }; },
+      uploadBuffer: async (_bytes, options) => { state.uploads.push(options); if (state.uploadError) throw state.uploadError; state.afterCloudUpload?.(); return state.uploadResult ?? { public_id: `${options.folder}/${options.public_id}`, type: options.type, format: "png", bytes: png.length, secure_url: "https://res.cloudinary.com/approved/image/authenticated/NEVER-EXPOSE.png" }; },
       uploadToCloudinary: async (_file, folder) => { state.cloudUploads.push(folder); return { url: `https://res.cloudinary.com/approved/image/upload/${folder}/return.png`, provider: "cloudinary" }; },
       destroyImage: async (...args) => { state.cloudDeletes.push(args); throw Error("Unexpected remote delete"); },
       cloudinary: { uploader: { destroy: async (...args) => { state.cloudDeletes.push(args); throw Error("Unexpected remote delete"); } },
@@ -435,7 +439,7 @@ test("F-02: serialization failure rolls back both order attachment and stock; no
   const { createOrder } = await h.load("lib/data/orders.ts");
   const token = authorization.authorizePaymentEvidenceUpload("/uploads/mukra/payments/rollback.png", uploader.id);
   h.state.transactionFailure = { code: "P2034" };
-  await assert.rejects(createOrder(walletInput(token), uploader), (error) => error.code === "P2034");
+  await assert.rejects(createOrder(walletInput(token), uploader), (error) => error.code === "ORDER_TRANSACTION_RETRY_EXHAUSTED");
   assert.equal(h.state.orders.size, 0); assert.equal(h.state.stock, 50);
   delete h.state.transactionFailure;
   await createOrder(walletInput(token), uploader);
@@ -678,3 +682,455 @@ for (const purpose of ["hero", "return"]) {
     assert.equal(h.state.localOpens.length, 0); assert.equal(h.state.unlinks.length, 0);
   }));
 }
+
+// PR #54 remediation: deterministic contract doubles are NOT PostgreSQL SSI.
+test("M1: P2034 retries the whole wallet operation, revalidates, and deducts stock once", () => withHarness(async (h) => {
+  const auth = await h.load("lib/payment-evidence-authorization.ts");
+  const { createOrder } = await h.load("lib/data/orders.ts");
+  const token = auth.authorizePaymentEvidenceUpload("/uploads/mukra/payments/retry.png", uploader.id);
+  h.state.transactionFailures = [{ code: "P2034" }, { code: "P2034" }];
+  const result = await createOrder(walletInput(token), uploader);
+  assert.equal(h.state.transactionAttempts.length, 3);
+  assert.ok(h.state.transactionAttempts.every((options) => options.isolationLevel === "Serializable"));
+  assert.equal(h.state.catalogueCalls, 3); assert.equal(h.state.validationCalls, 3);
+  assert.equal(h.state.delays.length, 2);
+  assert.ok(h.state.delays[0] >= 50 && h.state.delays[0] <= 100);
+  assert.ok(h.state.delays[1] >= 100 && h.state.delays[1] <= 200);
+  assert.equal(h.state.stock, 49); assert.equal(h.state.orders.size, 1);
+  assert.equal(result.order.total, 180);
+}));
+
+test("M1: exhaustion is bounded and sanitized, with no durable writes", () => withHarness(async (h) => {
+  const auth = await h.load("lib/payment-evidence-authorization.ts");
+  const { createOrder, OrderTransactionRetryExhaustedError } = await h.load("lib/data/orders.ts");
+  h.state.transactionFailure = Object.assign(new Error("PRIVATE database invocation sender=NEVER-LOG"), { code: "P2034" });
+  const token = auth.authorizePaymentEvidenceUpload("/uploads/mukra/payments/exhaust.png", uploader.id);
+  await assert.rejects(createOrder(walletInput(token), uploader), (error) => {
+    assert.ok(error instanceof OrderTransactionRetryExhaustedError);
+    assert.doesNotMatch(error.message, /PRIVATE|NEVER-LOG|P2034/); return true;
+  });
+  assert.equal(h.state.transactionAttempts.length, 3); assert.equal(h.state.delays.length, 2);
+  assert.equal(h.state.orders.size, 0); assert.equal(h.state.stock, 50);
+}));
+
+for (const code of ["P2002", "P2003", "P1001", "ECONNRESET"]) {
+  test(`M1: ${code} is never retried, including unknown commit outcomes`, () => withHarness(async (h) => {
+    const auth = await h.load("lib/payment-evidence-authorization.ts");
+    const { createOrder } = await h.load("lib/data/orders.ts");
+    h.state.transactionFailure = { code, meta: { target: ["paymentTransactionId"] } };
+    const token = auth.authorizePaymentEvidenceUpload("/uploads/mukra/payments/nonretry.png", uploader.id);
+    await assert.rejects(createOrder(walletInput(token), uploader));
+    assert.equal(h.state.transactionAttempts.length, 1); assert.equal(h.state.delays, undefined);
+    assert.equal(h.state.stock, 50); assert.equal(h.state.orders.size, 0);
+  }));
+}
+
+test("M1: receipt expiry during backoff prevents the next transaction", () => withHarness(async (h) => {
+  const auth = await h.load("lib/payment-evidence-authorization.ts");
+  const { createOrder } = await h.load("lib/data/orders.ts");
+  const token = auth.authorizePaymentEvidenceUpload("/uploads/mukra/payments/expiry.png", uploader.id);
+  h.state.transactionFailures = [{ code: "P2034" }];
+  h.state.afterRetryDelay = () => { h.context.Date = class extends Date { static now() { return Date.now() + 7201000; } }; };
+  await assert.rejects(createOrder(walletInput(token), uploader), /authorization/);
+  assert.equal(h.state.transactionAttempts.length, 1); assert.equal(h.state.stock, 50);
+}));
+
+test("M1: evidence claimed during backoff is rejected on retry", () => withHarness(async (h) => {
+  const auth = await h.load("lib/payment-evidence-authorization.ts");
+  const { createOrder } = await h.load("lib/data/orders.ts");
+  const ref = "/uploads/mukra/payments/claimed.png";
+  const token = auth.authorizePaymentEvidenceUpload(ref, uploader.id);
+  h.state.transactionFailures = [{ code: "P2034" }];
+  h.state.afterRetryDelay = () => h.state.orders.set("other", { paymentRef: ref });
+  await assert.rejects(createOrder(walletInput(token), uploader), /already used/);
+  assert.equal(h.state.transactionAttempts.length, 2); assert.equal(h.state.orders.size, 1);
+  assert.equal(h.state.stock, 50);
+}));
+
+test("M1: uniqueness after a serialization abort remains duplicate-TrxID, never another retry", () => withHarness(async (h) => {
+  const auth = await h.load("lib/payment-evidence-authorization.ts");
+  const { createOrder, DuplicateTransactionIdError } = await h.load("lib/data/orders.ts");
+  const token = auth.authorizePaymentEvidenceUpload("/uploads/mukra/payments/unique.png", uploader.id);
+  h.state.transactionFailures = [{ code: "P2034" }, { code: "P2002", meta: { target: ["paymentTransactionId"] } }];
+  await assert.rejects(createOrder(walletInput(token), uploader), (error) => error instanceof DuplicateTransactionIdError);
+  assert.equal(h.state.transactionAttempts.length, 2); assert.equal(h.state.delays.length, 1);
+  assert.equal(h.state.stock, 50); assert.equal(h.state.orders.size, 0);
+}));
+
+test("M1: foreign authorization and disabled SSLCommerz never enter a transaction", () => withHarness(async (h) => {
+  const auth = await h.load("lib/payment-evidence-authorization.ts");
+  const { createOrder } = await h.load("lib/data/orders.ts");
+  const token = auth.authorizePaymentEvidenceUpload("/uploads/mukra/payments/foreign.png", "someone-else");
+  await assert.rejects(createOrder(walletInput(token), uploader), /authorization/);
+  const input = walletInput(token); input.payment.method = "SSLCOMMERZ";
+  await assert.rejects(createOrder(input, uploader), /unavailable/);
+  assert.equal(h.state.transactionAttempts, undefined);
+}));
+
+for (const [status, outcome] of [[400, "provider_rejected"], [429, "provider_rejected"], [408, "ambiguous"], [503, "ambiguous"], [null, "ambiguous"]]) {
+  test(`M2: safe correlated diagnostics for ${status ?? "unknown transport failure"}`, () => withHarness(async (h) => {
+    h.staff("CUSTOMER"); h.cloud();
+    const canary = "PRIVATE-SENDER-TRX-SIGNED-URL-SECRET";
+    h.state.uploadError = Object.assign(new Error(canary), { httpCode: status, response: { secret: canary } });
+    const route = await h.load("app/api/upload/route.ts");
+    const response = await route.POST(formRequest("payment"));
+    assert.equal(response.status, 503); privateHeaders(response);
+    assert.equal(h.state.warnings.length, 1);
+    const event = h.state.warnings[0][1];
+    assert.match(event.attemptId, /^[a-f0-9]{32}$/);
+    assert.equal(event.stage, "upload"); assert.equal(event.outcome, outcome);
+    assert.deepEqual(Object.keys(event).sort(), ["attemptId", "event", "outcome", "stage", ...(status === null ? [] : ["status"])].sort());
+    assert.doesNotMatch(JSON.stringify(h.state.warnings) + await response.text(), new RegExp(`${canary}|test-secret|test-key|approved|payments/`));
+    assert.equal(h.state.cloudDeletes.length, 0);
+  }));
+}
+
+test("M2: stored-unclaimed diagnostics retain safe correlation and do not delete", () => withHarness(async (h) => {
+  h.staff("CUSTOMER"); h.cloud(); h.state.afterCloudUpload = () => { delete h.state.env.AUTH_SECRET; };
+  const route = await h.load("app/api/upload/route.ts");
+  assert.equal((await route.POST(formRequest("payment"))).status, 503);
+  assert.equal(h.state.warnings.length, 1);
+  assert.equal(h.state.warnings[0][1].stage, "authorization");
+  assert.equal(h.state.warnings[0][1].outcome, "stored_unclaimed");
+  assert.match(h.state.warnings[0][1].attemptId, /^[a-f0-9]{32}$/);
+  assert.equal(h.state.cloudDeletes.length, 0);
+}));
+
+test("L1: new private files/directories are restrictive, existing modes remain unchanged", () => withHarness(async (h) => {
+  h.staff("CUSTOMER"); const route = await h.load("app/api/upload/route.ts");
+  assert.equal((await route.POST(formRequest("payment"))).status, 201);
+  const bucket = path.join(h.temp, ".uploads/payments");
+  assert.equal((await fs.stat(bucket)).mode & 0o777, 0o700);
+  assert.equal((await fs.stat(h.state.localOpens[0])).mode & 0o777, 0o600);
+  const before = (await fs.stat(bucket)).mode;
+  await h.local("legacy.png"); const oldMode = (await fs.stat(path.join(bucket, "legacy.png"))).mode;
+  assert.equal((await route.POST(formRequest("payment"))).status, 201);
+  assert.equal((await fs.stat(bucket)).mode, before);
+  assert.equal((await fs.stat(path.join(bucket, "legacy.png"))).mode, oldMode);
+}));
+
+test("L1: pre-existing legacy directory/file modes are not tightened", () => withHarness(async (h) => {
+  h.staff("CUSTOMER"); await h.local("legacy.png");
+  const bucket = path.join(h.temp, ".uploads/payments");
+  const directoryMode = (await fs.stat(bucket)).mode;
+  const fileMode = (await fs.stat(path.join(bucket, "legacy.png"))).mode;
+  const route = await h.load("app/api/upload/route.ts");
+  assert.equal((await route.POST(formRequest("payment"))).status, 201);
+  assert.equal((await fs.stat(bucket)).mode, directoryMode);
+  assert.equal((await fs.stat(path.join(bucket, "legacy.png"))).mode, fileMode);
+  assert.equal((await fs.stat(h.state.localOpens[0])).mode & 0o777, 0o600);
+}));
+
+test("L2: migration source requires explicit schema and catalog definitions (SQL NOT executed)", async () => {
+  const sql = await readFile(path.join(root, "prisma/changes/20261204_order_payment_evidence.sql"), "utf8");
+  for (const required of ["mukra.payment_evidence_schema", "conrelid = target_table", "connamespace", "conkey", "convalidated", "pg_get_expr", "indrelid", "indisunique", "indisvalid", "indisready", "indnkeyatts", "indnatts", "indpred", "indexprs", "indnullsnotdistinct", "attnotnull"]) assert.ok(sql.includes(required), required);
+  assert.match(sql, /Incompatible existing transaction-ID index definition/);
+  assert.doesNotMatch(sql, /CREATE UNIQUE INDEX IF NOT EXISTS/);
+  assert.doesNotMatch(sql, /CREATE\s+(?:UNIQUE\s+)?INDEX[^;]*\("paymentRef"\)/i);
+});
+
+// Execute the actual non-JSX handlers/effect in memory. This does not substitute
+// for the separate React/JSDOM tests or a real Next/browser navigation test.
+async function uploadLifecycleProbe(initialDraft) {
+  const source = await readFile(path.join(root, "components/checkout/StepPayment.tsx"), "utf8");
+  const effect = source.slice(source.indexOf("  useEffect(() => {"), source.indexOf("  const totals ="));
+  const handlers = source.slice(source.indexOf("  const setEvidenceAuthorization ="), source.indexOf("  const merchantNumbers ="));
+  assert.ok(effect.includes("uploadGeneration.current += 1")); assert.ok(handlers.includes("isCurrent"));
+  assert.ok(source.includes("defaultValues: payment ??"));
+  assert.ok(source.includes("handleSubmit(prepareSubmission())(event)"));
+  const state = {
+    receipt: initialDraft?.screenshotUrl ?? "prior-receipt", draft: initialDraft ? structuredClone(initialDraft) : null,
+    preview: null, uploading: false, writes: 0, toasts: [], revoked: [], pending: [], orders: [],
+  };
+  let cleanup, effectSetup, serial = 0;
+  const setPayment = (value) => { state.draft = structuredClone(value); state.afterDraftWrite?.(); };
+  const context = createContext({
+    AbortController, Error, FormData: class { append() {} }, MAX_SCREENSHOT_BYTES: 2097152,
+    language: "en", t: () => "error", humanFileSize: () => "2MB", method: "BKASH",
+    submittingRef: { current: false }, uploadGeneration: { current: 0 }, uploadController: { current: null },
+    uploadingRef: { current: false }, acceptedAuthorization: { current: state.receipt },
+    previewUrl: { current: null }, mounted: { current: true }, items: [], shipping: null, contact: null, coupon: null,
+    isManualPayment: (method) => ["BKASH", "NAGAD", "ROCKET"].includes(method),
+    useEffect: (effect) => { effectSetup = effect; cleanup = effect(); },
+    useCheckoutStore: { getState: () => ({ payment: state.draft, setPayment }) }, setPayment,
+    URL: { createObjectURL: () => `blob:probe-${++serial}`, revokeObjectURL: (url) => state.revoked.push(url) },
+    setValue: (_key, value) => { state.writes++; state.receipt = value; },
+    setLocalPreview: (value) => { state.writes++; state.preview = value; },
+    setUploading: (value) => { state.writes++; state.uploading = value; },
+    setPlacing: () => {}, setSubmitError: () => {}, setError: () => {},
+    toast: { success: () => state.toasts.push("success"), error: () => state.toasts.push("error") },
+    fetch: (url, options) => {
+      if (url === "/api/orders") {
+        state.orders.push(JSON.parse(options.body));
+        return Promise.resolve({ ok: false, status: 503, json: async () => ({ error: "Synthetic order failure" }) });
+      }
+      return new Promise((resolve, reject) => state.pending.push({ resolve, reject, options }));
+    },
+  });
+  const module = new SourceTextModule(stripTypeScriptTypes(`${effect}\n${handlers}\nexport { handleScreenshot, removeScreenshot, prepareSubmission };`), { context });
+  await module.link(() => { throw Error("Unexpected import"); }); await module.evaluate();
+  const start = () => module.namespace.handleScreenshot({ type: "image/png", size: 8 });
+  const finish = (index, receipt) => state.pending[index].resolve({ ok: true, json: async () => ({ data: { url: receipt, provider: "local" } }) });
+  return {
+    state, start, finish, remove: module.namespace.removeScreenshot, prepare: module.namespace.prepareSubmission,
+    unmount: () => cleanup(), replayEffects: () => { cleanup(); cleanup = effectSetup(); },
+  };
+}
+
+test("M3: removal wins over pending success even when abort is ignored", async () => {
+  const p = await uploadLifecycleProbe(); const first = p.start(); p.remove();
+  assert.equal(p.state.pending[0].options.signal.aborted, true);
+  p.finish(0, "old"); await first;
+  assert.equal(p.state.receipt, ""); assert.equal(p.state.preview, null);
+  assert.equal(p.state.uploading, false); assert.equal(p.state.toasts.length, 0);
+});
+test("M3: replacement clears old authorization and stale finally cannot clear newer busy state", async () => {
+  const p = await uploadLifecycleProbe(); const first = p.start(); const second = p.start();
+  assert.equal(p.state.receipt, ""); assert.equal(p.state.preview, "blob:probe-2");
+  p.finish(0, "old"); await first;
+  assert.equal(p.state.uploading, true); assert.equal(p.state.toasts.length, 0);
+  p.finish(1, "new"); await second;
+  assert.equal(p.state.receipt, "new"); assert.equal(p.state.uploading, false);
+  assert.deepEqual(p.state.revoked, ["blob:probe-1"]);
+});
+test("M3: older success after newer success cannot replace the new receipt or preview", async () => {
+  const p = await uploadLifecycleProbe(); const first = p.start(); const second = p.start();
+  p.finish(1, "new"); await second; p.finish(0, "old"); await first;
+  assert.equal(p.state.receipt, "new"); assert.equal(p.state.preview, "blob:probe-2");
+  assert.deepEqual(p.state.toasts, ["success"]);
+});
+test("M3: failed request after removal is silent and cannot restore state", async () => {
+  const p = await uploadLifecycleProbe(); const first = p.start(); p.remove();
+  p.state.pending[0].reject(new Error("late failure")); await first;
+  assert.equal(p.state.receipt, ""); assert.equal(p.state.preview, null); assert.equal(p.state.toasts.length, 0);
+});
+test("M3: unmount aborts/revokes and late completion makes no state or toast writes", async () => {
+  const p = await uploadLifecycleProbe(); const first = p.start(); p.unmount();
+  const writes = p.state.writes; p.finish(0, "old"); await first;
+  assert.equal(p.state.writes, writes); assert.equal(p.state.toasts.length, 0);
+  assert.equal(p.state.pending[0].options.signal.aborted, true);
+  assert.deepEqual(p.state.revoked, ["blob:probe-1"]);
+});
+test("M3: old failure cannot clear newer success; failed replacement cannot reuse a prior receipt", async () => {
+  const p = await uploadLifecycleProbe(); const first = p.start(); const second = p.start();
+  p.finish(1, "new"); await second; p.state.pending[0].reject(new Error("old")); await first;
+  assert.equal(p.state.receipt, "new"); assert.deepEqual(p.state.toasts, ["success"]);
+  const third = p.start(); p.state.pending[2].reject(new Error("replacement failed")); await third;
+  assert.equal(p.state.receipt, ""); assert.equal(p.state.preview, null);
+});
+
+test("M4: actual confirmation state selection prevents repeat-payment instructions", async () => {
+  const source = await readFile(path.join(root, "components/checkout/StepConfirmation.tsx"), "utf8");
+  const selection = source.slice(source.indexOf("  const evidenceSubmitted ="), source.indexOf("  /** Method-specific"));
+  assert.ok(source.includes("{needsTransfer ? ("));
+  const module = new SourceTextModule(stripTypeScriptTypes(`export function select(wallet: boolean, payment: { status: string; screenshotUrl?: string }) { ${selection} return { needsTransfer, walletHeading, walletMessage }; }`));
+  await module.link(() => {}); await module.evaluate();
+  for (const status of ["UNPAID", "PENDING", "PAID", "FAILED", "REFUNDED"]) {
+    for (const evidence of [false, true]) {
+      const result = module.namespace.select(true, { status, ...(evidence ? { screenshotUrl: "PRIVATE-REFERENCE" } : {}) });
+      assert.equal(result.needsTransfer, status === "UNPAID" && !evidence);
+      assert.doesNotMatch(JSON.stringify(result), /PRIVATE-REFERENCE/);
+      if (evidence && !["FAILED", "REFUNDED"].includes(status)) assert.match(result.walletMessage, /do not send the payment again/);
+    }
+  }
+  assert.equal(module.namespace.select(false, { status: "UNPAID" }).needsTransfer, false);
+});
+
+const draftEvidence = () => ({ method: "BKASH", senderNumber: "+8801711223344", transactionId: "DRAFT12345", screenshotUrl: "receipt-A", confirmed: true });
+
+for (const action of ["remove", "replace"]) {
+  test(`M3 follow-up: failed submission -> ${action} -> navigate away -> return cannot restore saved evidence`, async () => {
+    const draft = draftEvidence(); const p = await uploadLifecycleProbe(draft);
+    await p.prepare()(draft); // Synthetic order-service failure, after saving the draft.
+    assert.equal(p.state.orders.length, 1); assert.equal(p.state.draft.screenshotUrl, "receipt-A");
+    const pending = action === "replace" ? p.start() : undefined;
+    if (action === "remove") p.remove();
+    assert.equal(p.state.receipt, "");
+    assert.deepEqual(p.state.draft, { ...draft, screenshotUrl: "" }, "Unrelated draft fields must be preserved");
+    p.unmount();
+    const returned = await uploadLifecycleProbe(p.state.draft);
+    assert.equal(returned.state.receipt, "", "Same draft used by Payment's defaultValues on remount");
+    await returned.prepare()({ ...draft, screenshotUrl: "receipt-A" });
+    assert.equal(returned.state.orders.length, 0);
+    if (pending) { p.finish(0, "stale-B"); await pending; }
+    assert.equal(p.state.draft.screenshotUrl, "", "Old completion must not mutate even the old saved draft");
+    returned.unmount();
+  });
+  test(`M3 follow-up: retained validated callback after ${action} cannot post old evidence`, async () => {
+    const draft = draftEvidence(); const p = await uploadLifecycleProbe(draft); const retained = p.prepare();
+    const pending = action === "replace" ? p.start() : undefined;
+    if (action === "remove") p.remove();
+    await retained(draft); assert.equal(p.state.orders.length, 0);
+    if (pending) {
+      p.finish(0, "receipt-B"); await pending;
+      await retained(draft); // Still invalid even though the replacement is no longer busy.
+      await retained({ ...draft, screenshotUrl: "receipt-B" }); // Generation is stale even with the new token.
+      assert.equal(p.state.orders.length, 0);
+      assert.equal(p.state.draft.screenshotUrl, "receipt-B");
+    }
+    p.unmount();
+  });
+}
+
+test("M3 follow-up: deferred validation is invalidated even if validated values match the new accepted token", async () => {
+  const draft = draftEvidence(); const p = await uploadLifecycleProbe(draft);
+  const validatedCallback = p.prepare(); let resolve;
+  const validation = new Promise((done) => { resolve = done; });
+  const submit = validation.then(validatedCallback);
+  const replacement = p.start(); p.finish(0, "receipt-B"); await replacement;
+  resolve({ ...draft, screenshotUrl: "receipt-B" }); await submit;
+  assert.equal(p.state.orders.length, 0, "Must compare generation, not merely the token");
+  p.unmount();
+});
+
+test("M3 follow-up: synchronous pending-upload guard blocks submission before a React rerender", async () => {
+  const draft = draftEvidence(); const p = await uploadLifecycleProbe(draft);
+  const pending = p.start();
+  await p.prepare()(draft); assert.equal(p.state.orders.length, 0);
+  p.finish(0, "receipt-B"); await pending;
+  await p.prepare()(draft); assert.equal(p.state.orders.length, 0, "Fresh callback with an old validated token must also fail");
+  await p.prepare()({ ...draft, screenshotUrl: "receipt-B" });
+  assert.equal(p.state.orders.length, 1); assert.equal(p.state.orders[0].payment.screenshotUrl, "receipt-B");
+  p.unmount();
+});
+
+test("M3 follow-up: unmount invalidates pending validation; Strict Mode effect replay allows new submissions", async () => {
+  const draft = draftEvidence(); const p = await uploadLifecycleProbe(draft); const old = p.prepare();
+  p.replayEffects(); await old(draft); assert.equal(p.state.orders.length, 0);
+  await p.prepare()(draft); assert.equal(p.state.orders.length, 1, "Do not capture generation at render time");
+  const pending = p.prepare(); p.unmount(); await pending(draft);
+  assert.equal(p.state.orders.length, 1);
+});
+
+test("M3 follow-up: current upload updates only evidence in the latest draft and stale success cannot revert it", async () => {
+  const draft = draftEvidence(); const p = await uploadLifecycleProbe(draft);
+  const first = p.start(); const second = p.start();
+  p.state.draft = { ...p.state.draft, senderNumber: "latest-edited-sender", confirmed: false };
+  p.finish(1, "receipt-C"); await second; p.finish(0, "receipt-B"); await first;
+  assert.deepEqual(p.state.draft, { ...draft, senderNumber: "latest-edited-sender", confirmed: false, screenshotUrl: "receipt-C" });
+  p.unmount();
+});
+
+test("M3 follow-up: immediate pre-dispatch check rejects invalidation by a draft subscriber", async () => {
+  const draft = draftEvidence(); const p = await uploadLifecycleProbe(draft);
+  p.state.afterDraftWrite = () => { p.state.afterDraftWrite = undefined; p.remove(); };
+  await p.prepare()(draft);
+  assert.equal(p.state.orders.length, 0); assert.equal(p.state.draft.screenshotUrl, "");
+  p.unmount();
+});
+
+test("M3 follow-up: COD still submits without wallet authorization and strips stray wallet fields", async () => {
+  const p = await uploadLifecycleProbe({ method: "COD", confirmed: true, screenshotUrl: "" });
+  await p.prepare()({ method: "COD", confirmed: true, screenshotUrl: "stray", transactionId: "stray", senderNumber: "stray" });
+  assert.equal(p.state.orders.length, 1); assert.deepEqual(p.state.orders[0].payment, { method: "COD" });
+  p.unmount();
+});
+
+test("M4 follow-up: missing/unknown wallet status has a neutral badge, never an Unpaid inference or transfer prompt", async () => {
+  const source = await readFile(path.join(root, "components/checkout/StepConfirmation.tsx"), "utf8");
+  const selection = source.slice(source.indexOf("  const evidenceSubmitted ="), source.indexOf("  /** Method-specific"));
+  assert.ok(source.includes("{paymentBadge}"));
+  const module = new SourceTextModule(`export function select(wallet,payment) { ${selection} return { needsTransfer, paymentBadge }; }`);
+  await module.link(() => {}); await module.evaluate();
+  for (const status of [undefined, null, "", "UNKNOWN"]) for (const evidence of [false, true]) {
+    const result = module.namespace.select(true, { status, screenshotUrl: evidence ? "opaque" : "" });
+    assert.equal(result.needsTransfer, false); assert.equal(result.paymentBadge, "Awaiting review");
+  }
+  assert.equal(module.namespace.select(true, { status: "UNPAID" }).paymentBadge, "Unpaid");
+  assert.equal(module.namespace.select(true, { status: "PENDING" }).paymentBadge, "Pending verification");
+  assert.equal(module.namespace.select(false, { status: "UNPAID" }).paymentBadge, "Unpaid");
+});
+
+// Execute the actual orders route with isolated route dependencies. Payload
+// validation, auth and persistence are doubles: this tests logging/HTTP mapping,
+// not Zod, Prisma, Next runtime, a database, email or network behavior.
+async function orderFailureProbe(error, stage = "persistence") {
+  const logs = [], state = { emails: 0, revalidations: 0 };
+  class Exhausted extends Error {
+    constructor() { super("Your order could not be completed right now. Please try again."); this.code = "ORDER_TRANSACTION_RETRY_EXHAUSTED"; }
+  }
+  class EvidenceError extends Error {}
+  class Duplicate extends Error {}
+  const dependencies = {
+    "node:crypto": crypto,
+    "next/cache": { revalidatePath: () => { state.revalidations++; } },
+    "next/server": { NextResponse, after: () => { state.emails++; } },
+    "@/lib/auth": { auth: async () => ({ user: { id: "synthetic-shopper" } }) },
+    "@/lib/orders-lookup": { ordersLookupFromSession: () => ({}) },
+    "@/lib/data/orders": {
+      createOrder: async () => { throw error === "exhausted" ? new Exhausted() : error; },
+      OrderTransactionRetryExhaustedError: Exhausted, DuplicateTransactionIdError: Duplicate,
+      DUPLICATE_TRANSACTION_ID_MESSAGE: "Duplicate transaction", isPaymentTransactionIdP2002: () => false, listOrdersForEmail: async () => ({}),
+    },
+    "@/lib/payment-evidence-authorization": { PaymentEvidenceSubmissionError: EvidenceError },
+    "@/lib/order-email": { sendOrderConfirmationEmail: async () => { state.emails++; } },
+    "@/lib/data/products": { findProductsByIds: async () => {
+      if (stage === "service") throw error;
+      return { products: [{ id: "product-1", name: "Synthetic item", price: 100, stock: 50 }] };
+    } },
+    "@/lib/validations": { createOrderSchema: { safeParse: (data) => ({ success: true, data }) } },
+    "@/lib/payments": { getPaymentMethod: () => ({ active: true }), isManualPayment: () => true, renderInstructions: () => "" },
+  };
+  const context = createContext({ Error, console: { error: (...args) => logs.push(args), warn: (...args) => logs.push(args) } });
+  const module = new SourceTextModule(stripTypeScriptTypes(await readFile(path.join(root, "app/api/orders/route.ts"), "utf8")), { context });
+  await module.link((specifier) => {
+    const exports = dependencies[specifier]; assert.ok(exports, specifier);
+    return new SyntheticModule(Object.keys(exports), function () { for (const [key, value] of Object.entries(exports)) this.setExport(key, value); }, { context });
+  });
+  await module.evaluate();
+  const response = await module.namespace.POST(new NextRequest("https://shop.invalid/api/orders", {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Request-Id": "UNTRUSTED-REQUEST-ID" },
+    body: JSON.stringify(walletInput("PRIVATE-EVIDENCE-TOKEN")),
+  }));
+  return { logs, response, state };
+}
+
+for (const stage of ["persistence", "service"]) for (const shape of ["Error", "object"]) {
+  test(`Logging follow-up: ${stage}/${shape} emits only a fixed safe event and generated correlation`, async () => {
+    const canary = "PRIVATE-SQL-SENDER-TRX-CREDENTIAL-SIGNED-URL";
+    const error = shape === "Error" ? new Error(canary) : { message: canary, query: canary, token: canary };
+    const { logs, response, state } = await orderFailureProbe(error, stage);
+    assert.equal(response.status, 503); assert.equal(logs.length, 1);
+    assert.equal(logs[0][0], "[orders] Checkout failed");
+    assert.deepEqual(Object.keys(logs[0][1]).sort(), ["attemptId", "event", "stage"]);
+    assert.equal(logs[0][1].event, "checkout_order_failure"); assert.equal(logs[0][1].stage, stage);
+    assert.match(logs[0][1].attemptId, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+    assert.doesNotMatch(JSON.stringify(logs) + await response.text(), /PRIVATE-|UNTRUSTED-REQUEST-ID/);
+    assert.equal(state.emails, 0); assert.equal(state.revalidations, 0);
+  });
+}
+
+test("Logging follow-up: M1 exhaustion retains sanitized no-store 503 without generic error logging", async () => {
+  const { logs, response, state } = await orderFailureProbe("exhausted");
+  assert.equal(response.status, 503); assert.equal(response.headers.get("cache-control"), "no-store");
+  const body = await response.json(); assert.equal(body.code, "ORDER_TRANSACTION_RETRY_EXHAUSTED");
+  assert.doesNotMatch(JSON.stringify(body), /Prisma|P2034|PRIVATE-/);
+  assert.deepEqual(logs, [["[orders] Wallet transaction retries exhausted"]]);
+  assert.equal(state.emails, 0); assert.equal(state.revalidations, 0);
+});
+
+
+test("Logging follow-up: stock failure remains a generic 409 without leaking item/query details", async () => {
+  const { logs, response } = await orderFailureProbe(new Error("Not enough stock: PRIVATE-SQL-SENDER-TRX"));
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error, "An item is unavailable or has insufficient stock. Please update your bag.");
+  assert.doesNotMatch(JSON.stringify(logs), /PRIVATE-|stock:/);
+});
+
+test("Logging follow-up: distinct requests receive distinct server-generated correlations", async () => {
+  const first = await orderFailureProbe({ message: "private" });
+  const second = await orderFailureProbe({ message: "private" });
+  assert.notEqual(first.logs[0][1].attemptId, second.logs[0][1].attemptId);
+});
+
+test("M3 follow-up: completed replacement survives return as the new authorization, never the failed submission's old one", async () => {
+  const draft = draftEvidence(); const p = await uploadLifecycleProbe(draft);
+  await p.prepare()(draft);
+  const replacement = p.start(); p.finish(0, "receipt-B"); await replacement;
+  assert.equal(p.state.draft.screenshotUrl, "receipt-B"); p.unmount();
+  const returned = await uploadLifecycleProbe(p.state.draft);
+  assert.equal(returned.state.receipt, "receipt-B");
+  await returned.prepare()(returned.state.draft);
+  assert.equal(returned.state.orders.length, 1);
+  assert.equal(returned.state.orders[0].payment.screenshotUrl, "receipt-B"); returned.unmount();
+});
