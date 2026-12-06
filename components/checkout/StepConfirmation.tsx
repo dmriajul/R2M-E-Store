@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Copy, PackageCheck, Truck } from "lucide-react";
 import { toast } from "sonner";
-import { formatDeliveryDate, formatPrice } from "@/lib/utils";
+import { cn, formatDeliveryDate, formatPrice } from "@/lib/utils";
+import type { ManualWalletConfigKey, MerchantPaymentNumbers } from "@/lib/config";
 import { PAYMENT_METHODS, isManualPayment } from "@/lib/payments";
 import { CopyableValue } from "@/components/checkout/PaymentMethodPicker";
 import { useCheckoutStore } from "@/store/useCheckoutStore";
@@ -15,8 +15,12 @@ import { OrderSummary } from "@/components/checkout/OrderSummary";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
+export interface StepConfirmationProps {
+  merchantNumbers?: MerchantPaymentNumbers;
+}
+
 /** Step 4 — order placed. Reads the immutable snapshot from the checkout store. */
-export function StepConfirmation() {
+export function StepConfirmation({ merchantNumbers }: StepConfirmationProps = {}) {
   const order = useCheckoutStore((state) => state.order);
   const reducedMotion = usePrefersReducedMotion();
 
@@ -25,6 +29,31 @@ export function StepConfirmation() {
   const payment = order.payment;
   const method = payment ? PAYMENT_METHODS[payment.method] : undefined;
   const wallet = payment ? isManualPayment(payment.method) : false;
+  const displayNumbers =
+    wallet && payment
+      ? (merchantNumbers?.[payment.method as ManualWalletConfigKey] ?? method?.numbers ?? [])
+      : [];
+
+  // This is display state only, never proof of payment for the server. Do not
+  // decode/render a receipt or treat an expired receipt on a placed order as unpaid.
+  const evidenceSubmitted = wallet && Boolean(payment?.screenshotUrl);
+  const needsTransfer = wallet && payment?.status === "UNPAID" && !evidenceSubmitted;
+  const walletHeading = payment?.status === "PAID" ? "Payment verified"
+    : payment?.status === "REFUNDED" ? "Payment refunded"
+    : payment?.status === "FAILED" ? "Payment needs review"
+    : evidenceSubmitted ? "Payment evidence submitted"
+    : needsTransfer ? "Complete your payment" : "Payment awaiting review";
+  const walletMessage = payment?.status === "PAID" ? "Your payment has been verified. Please do not send the payment again."
+    : payment?.status === "REFUNDED" ? "Your payment is marked as refunded. Contact the shop if you need help."
+    : payment?.status === "FAILED" ? "We could not verify the payment. Contact the shop before making another transfer."
+    : evidenceSubmitted ? "Awaiting verification. Please do not send the payment again."
+    : "Your payment status is pending. Contact the shop before making another transfer.";
+
+  const paymentBadge = payment?.status === "PAID" ? "Paid"
+    : payment?.status === "REFUNDED" ? "Refunded"
+    : payment?.status === "FAILED" ? "Needs review"
+    : wallet && !["UNPAID", "PENDING"].includes(payment?.status ?? "") ? "Awaiting review"
+    : evidenceSubmitted || payment?.status === "PENDING" ? "Pending verification" : "Unpaid";
 
   /** Method-specific "what happens next" panel. */
   const paymentBlock = payment ? (
@@ -32,7 +61,7 @@ export function StepConfirmation() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-semibold">
           <span aria-hidden>{method?.icon ?? "🚚"}</span>
-          {wallet ? "Complete your payment" : `Paying with ${method?.name ?? "Cash on Delivery"}`}
+          {wallet ? walletHeading : `Paying with ${method?.name ?? "Cash on Delivery"}`}
         </p>
         <span
           className={
@@ -41,58 +70,75 @@ export function StepConfirmation() {
               : "rounded-full border border-amber-500/40 bg-amber-500/12 px-2.5 py-1 text-[10px] font-semibold tracking-[0.14em] text-amber-300 uppercase"
           }
         >
-          {payment.status === "PAID" ? "Paid" : payment.status === "PENDING" ? "Pending verification" : "Unpaid"}
+          {paymentBadge}
         </span>
       </div>
 
       {wallet ? (
         <>
-          <p className="text-sm text-muted-foreground">
-            Send <span className="font-semibold text-foreground">{formatPrice(order.totals.total)}</span>{" "}
-            to any {method?.name} number below, then quote the order number as your reference.
-          </p>
+          {needsTransfer ? (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Send <span className="font-semibold text-foreground">{formatPrice(order.totals.total)}</span>{" "}
+                to {displayNumbers.length === 1 ? `the ${method?.name} number` : `any ${method?.name} number`} below, then quote the order number as your reference.
+              </p>
 
-          <div className="grid gap-2 sm:grid-cols-2">
-            {(method?.numbers ?? []).map((number, index) => (
+              <div className={cn("grid gap-2", displayNumbers.length > 1 && "sm:grid-cols-2")}>
+                {displayNumbers.map((number, index) => (
+                  <CopyableValue
+                    key={number}
+                    label={
+                      displayNumbers.length === 1
+                        ? `${method?.name} merchant number`
+                        : `${method?.name} number ${index + 1}`
+                    }
+                    value={number}
+                    hint={index === 0 ? "Verified fastest" : undefined}
+                  />
+                ))}
+              </div>
+
               <CopyableValue
-                key={number}
-                label={`${method?.name} number ${index + 1}`}
-                value={number}
-                hint={index === 0 ? "Verified fastest" : undefined}
+                label="Payment reference"
+                value={order.number}
+                hint="Include this in the wallet's reference field"
               />
-            ))}
-          </div>
 
-          <CopyableValue
-            label="Payment reference"
-            value={order.number}
-            hint="Include this in the wallet's reference field"
-          />
-
-          <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-            <li>⏱️ Usually verified within 1–2 hours (10am–10pm).</li>
-            <li>🧾 We&apos;ll email you the moment it clears — then your parcel ships.</li>
-            <li>❓Paid already? Reply to the confirmation email with your screenshot.</li>
-          </ul>
-
-          {payment.senderNumber && (
-            <p className="text-xs text-muted-foreground">
-              Sending from <span className="font-mono text-foreground">{payment.senderNumber}</span>
-            </p>
+              <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+                <li>⏱️ Usually verified within 1–2 hours (10am–10pm).</li>
+                <li>🧾 We&apos;ll email you the moment it clears — then your parcel ships.</li>
+                <li>❓Paid already? Reply to the confirmation email with your screenshot.</li>
+              </ul>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">{walletMessage}</p>
           )}
 
-          {payment.screenshotUrl && (
+          {(payment.transactionId || payment.senderNumber) && (
+            <div className="grid gap-2 rounded-xl border border-glass-border bg-[#141414] px-4 py-3 text-xs sm:grid-cols-2">
+              {payment.transactionId && (
+                <div>
+                  <p className="text-[10px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+                    Transaction ID
+                  </p>
+                  <p className="mt-0.5 font-mono text-foreground">{payment.transactionId}</p>
+                </div>
+              )}
+              {payment.senderNumber && (
+                <div>
+                  <p className="text-[10px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+                    Sending from
+                  </p>
+                  <p className="mt-0.5 font-mono text-foreground">{payment.senderNumber}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {evidenceSubmitted && (
             <div className="flex items-center gap-3 rounded-xl border border-glass-border bg-[#141414] px-3 py-2">
-              <Image
-                src={payment.screenshotUrl}
-                alt="Your payment screenshot"
-                width={56}
-                height={56}
-                unoptimized={!payment.screenshotUrl.startsWith("/uploads")}
-                className="size-14 rounded-lg object-cover"
-              />
               <p className="text-xs text-muted-foreground">
-                Screenshot received — our team is checking it against the transfer. ✅
+                Payment evidence submitted. In this shop, only authorized order staff can open the stored screenshot. ✅
               </p>
             </div>
           )}

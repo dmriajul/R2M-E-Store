@@ -405,8 +405,12 @@ export interface AdminOrder {
   timeline: OrderTimelineStep[];
   /** Manual-payment verification state (Step 7). */
   paymentStatus?: PaymentStatusKey;
-  /** Transaction id or screenshot URL supplied by the customer. */
+  /** Payment screenshot URL supplied by the customer. */
   paymentRef?: string;
+  /** Normalized uppercase wallet transaction ID (TrxID) supplied by the customer. */
+  paymentTransactionId?: string;
+  /** Normalized customer wallet sender number supplied by the customer. */
+  paymentSenderNumber?: string;
 }
 
 export interface AdminCustomer {
@@ -709,8 +713,10 @@ export interface OrderPaymentSnapshot {
   status: PaymentStatusKey;
   /** Order number the customer quotes as the transfer reference. */
   reference: string;
-  /** Wallet number the money was sent to (manual methods only). */
+  /** Customer wallet number the money was sent from (manual methods only). */
   senderNumber?: string;
+  /** Normalized wallet transaction ID (manual methods only). */
+  transactionId?: string;
   /** Uploaded proof of payment (Cloudinary URL or `/uploads` path). */
   screenshotUrl?: string;
 }
@@ -745,6 +751,7 @@ export interface CreateOrderInput {
   payment: {
     method: PaymentKey;
     senderNumber?: string;
+    transactionId?: string;
     screenshotUrl?: string;
   };
   couponCode?: string;
@@ -758,6 +765,8 @@ export interface OrderRecord {
   paymentStatus: PaymentStatusKey;
   paymentMethod: PaymentKey;
   paymentRef?: string;
+  paymentTransactionId?: string;
+  paymentSenderNumber?: string;
   subtotal: number;
   shipping: number;
   discount: number;

@@ -60,7 +60,9 @@ export const PAYMENT_METHODS: Readonly<Record<PaymentKey, PaymentMethodConfig>> 
     description: "Pay via bKash mobile banking",
     fee: 0,
     active: true,
-    numbers: PAYMENT_NUMBERS.BKASH,
+    get numbers() {
+      return PAYMENT_NUMBERS.BKASH;
+    },
     instructions: MANUAL_INSTRUCTIONS.replace("{wallet}", "bKash"),
   },
   NAGAD: {
@@ -70,7 +72,9 @@ export const PAYMENT_METHODS: Readonly<Record<PaymentKey, PaymentMethodConfig>> 
     description: "Pay via Nagad digital financial service",
     fee: 0,
     active: true,
-    numbers: PAYMENT_NUMBERS.NAGAD,
+    get numbers() {
+      return PAYMENT_NUMBERS.NAGAD;
+    },
     instructions: MANUAL_INSTRUCTIONS.replace("{wallet}", "Nagad"),
   },
   ROCKET: {
@@ -80,7 +84,9 @@ export const PAYMENT_METHODS: Readonly<Record<PaymentKey, PaymentMethodConfig>> 
     description: "Pay via Rocket (DBBL)",
     fee: 0,
     active: true,
-    numbers: PAYMENT_NUMBERS.ROCKET,
+    get numbers() {
+      return PAYMENT_NUMBERS.ROCKET;
+    },
     ussd: "*322#",
     instructions: [
       "1. Dial *322#",

@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
   Eye,
+  ImageOff,
   LoaderCircle,
   MapPin,
   Printer,
@@ -16,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { adminPaymentEvidenceUrl } from "@/lib/payment-evidence";
 import { cn, formatPrice, formatStamp } from "@/lib/utils";
 import { ADMIN_ORDER_STATUS_LABEL, ADMIN_STATUSES } from "@/lib/admin-constants";
 import { PAYMENT_STATUS_META, isManualPayment, paymentMethodFromLabel } from "@/lib/payments";
@@ -82,6 +84,7 @@ export function OrderDetailSheet({ orderId, onOpenChange }: OrderDetailSheetProp
     null,
   );
   const [showScreenshot, setShowScreenshot] = useState(false);
+  const [screenshotFailed, setScreenshotFailed] = useState(false);
   const [isResending, setIsResending] = useState(false);
 
   useEffect(() => {
@@ -89,6 +92,7 @@ export function OrderDetailSheet({ orderId, onOpenChange }: OrderDetailSheetProp
       setNextStatus(order.status);
       setNote("");
       setShowScreenshot(false);
+      setScreenshotFailed(false);
     }
   }, [order]);
 
@@ -410,7 +414,24 @@ export function OrderDetailSheet({ orderId, onOpenChange }: OrderDetailSheetProp
                       <Detail
                         label={paymentKey === "ROCKET" ? "Txn reference" : "Reference"}
                         value={order.number}
+                        mono
                       />
+                      {(paymentKey !== null && isManualPayment(paymentKey)) ||
+                      order.paymentTransactionId ? (
+                        <Detail
+                          label="Transaction ID (TrxID)"
+                          value={order.paymentTransactionId ?? "Not recorded"}
+                          mono={Boolean(order.paymentTransactionId)}
+                        />
+                      ) : null}
+                      {(paymentKey !== null && isManualPayment(paymentKey)) ||
+                      order.paymentSenderNumber ? (
+                        <Detail
+                          label="Sender number"
+                          value={order.paymentSenderNumber ?? "Not recorded"}
+                          mono={Boolean(order.paymentSenderNumber)}
+                        />
+                      ) : null}
                     </dl>
 
                     <p className="mt-3 text-[11px] text-muted-foreground">
@@ -438,14 +459,29 @@ export function OrderDetailSheet({ orderId, onOpenChange }: OrderDetailSheetProp
                               transition={{ duration: 0.3, ease: EASE }}
                               className="overflow-hidden"
                             >
-                              <Image
-                                src={order.paymentRef}
-                                alt={`Payment proof for ${order.number}`}
-                                width={360}
-                                height={560}
-                                unoptimized
-                                className="mt-3 w-40 rounded-lg border border-[#242424]"
-                              />
+                              {(() => {
+                                const safeScreenshotUrl = adminPaymentEvidenceUrl(
+                                  order.number, order.paymentRef,
+                                );
+                                return safeScreenshotUrl && !screenshotFailed ? (
+                                  <Image
+                                    src={safeScreenshotUrl}
+                                    alt={`Payment proof for ${order.number}`}
+                                    width={360}
+                                    height={560}
+                                    unoptimized
+                                    onError={() => setScreenshotFailed(true)}
+                                    className="mt-3 w-40 rounded-lg border border-[#242424]"
+                                  />
+                                ) : (
+                                  <div className="mt-3 flex w-48 flex-col items-center justify-center rounded-lg border border-dashed border-[#2A2A2A] bg-[#141414] px-3 py-6 text-center">
+                                    <ImageOff aria-hidden className="size-6 text-muted-foreground" />
+                                    <span className="mt-1.5 text-[11px] text-muted-foreground">
+                                      Screenshot unavailable
+                                    </span>
+                                  </div>
+                                );
+                              })()}
                             </motion.div>
                           )}
                         </AnimatePresence>
@@ -710,11 +746,19 @@ export function OrderDetailSheet({ orderId, onOpenChange }: OrderDetailSheetProp
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function Detail({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
   return (
     <div className="min-w-0">
       <dt className="text-[11px] tracking-[0.1em] text-muted-foreground uppercase">{label}</dt>
-      <dd className="truncate text-xs text-foreground">{value}</dd>
+      <dd className={cn("truncate text-xs text-foreground", mono && "font-mono")}>{value}</dd>
     </div>
   );
 }

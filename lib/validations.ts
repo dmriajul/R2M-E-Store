@@ -4,7 +4,10 @@ import {
   isBangladeshDistrict,
   isBangladeshDivision,
 } from "@/lib/bangladesh-locations";
+import { PAYMENT_NUMBERS } from "@/lib/config";
 import { mediaKindFromUrl } from "@/lib/images";
+import { normalizePaymentEvidenceSubmission } from "@/lib/payment-evidence";
+export { normalizePaymentScreenshotUrl, isApprovedPaymentScreenshotUrl } from "@/lib/payment-evidence";
 import { PRODUCT_IMAGES_MAX } from "@/lib/media";
 export {
   AUTH_ERROR_CODES,
@@ -128,49 +131,158 @@ export const PAYMENT_METHOD_KEYS = ["COD", "BKASH", "NAGAD", "ROCKET", "SSLCOMME
 /** Methods that require the customer to transfer money and upload proof. */
 export const MANUAL_PAYMENT_KEYS = ["BKASH", "NAGAD", "ROCKET"] as const;
 
+export type ManualPaymentMethodKey = (typeof MANUAL_PAYMENT_KEYS)[number];
+
+/**
+ * Expected manual-wallet TrxID shape after trim + uppercase:
+ * 5–32 alphanumeric characters (e.g. bKash `8N7A2K4LQ1`, Nagad `72A8B91C`,
+ * Rocket `1234567890`), with optional internal hyphens.
+ */
+export const WALLET_TRX_ID_REGEX = /^[A-Z0-9](?:[A-Z0-9-]{3,30}[A-Z0-9])$/;
+
+/** Trims and uppercases a wallet TrxID, or returns `null` if blank/malformed. */
+export function normalizeTransactionId(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const normalized = raw.trim().toUpperCase();
+  if (!normalized || !WALLET_TRX_ID_REGEX.test(normalized)) return null;
+  return normalized;
+}
+
+/**
+ * Normalizes a customer's Bangladesh mobile wallet sender number to canonical
+ * `+8801…` form without changing its meaning, or `null` if invalid.
+ *
+ * Rocket additionally supports 12-digit account numbers (11-digit mobile +
+ * 1 check digit).
+ */
+export function normalizeSenderNumber(
+  raw: unknown,
+  method?: (typeof PAYMENT_METHOD_KEYS)[number],
+): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || !/^[+().\-\s0-9]{10,22}$/.test(trimmed)) return null;
+
+  const compact = trimmed.replace(/[\s().-]/g, "");
+  if ((compact.match(/\+/g) ?? []).length > 1) return null;
+  if (compact.includes("+") && !compact.startsWith("+")) return null;
+
+  let digits = compact.replace(/^\+/, "");
+  if (digits.startsWith("00880")) {
+    digits = digits.slice(2);
+  } else if (digits.startsWith("01")) {
+    digits = `88${digits}`;
+  }
+
+  if (/^8801[3-9]\d{8}$/.test(digits)) {
+    return `+${digits}`;
+  }
+  if (method === "ROCKET" && /^8801[3-9]\d{9}$/.test(digits)) {
+    return `+${digits}`;
+  }
+  return null;
+}
+
+/** True when `normalizedSender` matches a configured MUKRA receiver number for `method`. */
+export function isMerchantReceiverNumber(
+  normalizedSender: string,
+  method: ManualPaymentMethodKey,
+): boolean {
+  const merchantNumbers = PAYMENT_NUMBERS[method] ?? [];
+  return merchantNumbers.some(
+    (merchant) => normalizeSenderNumber(merchant, method) === normalizedSender,
+  );
+}
+
+function validateManualWalletEvidence(
+  values: {
+    method: (typeof PAYMENT_METHOD_KEYS)[number];
+    senderNumber?: string;
+    transactionId?: string;
+    screenshotUrl?: string;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  if (values.method === "COD") return;
+  if (!MANUAL_PAYMENT_KEYS.includes(values.method as ManualPaymentMethodKey)) return;
+
+  const walletMethod = values.method as ManualPaymentMethodKey;
+
+  const rawSender = values.senderNumber?.trim() ?? "";
+  const normalizedSender = normalizeSenderNumber(rawSender, walletMethod);
+  if (!rawSender) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["senderNumber"],
+      message: "Enter the number you're sending from",
+    });
+  } else if (!normalizedSender) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["senderNumber"],
+      message: "Enter a valid Bangladesh mobile wallet number",
+    });
+  } else if (isMerchantReceiverNumber(normalizedSender, walletMethod)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["senderNumber"],
+      message: "Enter your own wallet number, not MUKRA's receiver number",
+    });
+  }
+
+  const rawTrx = values.transactionId?.trim() ?? "";
+  const normalizedTrx = normalizeTransactionId(rawTrx);
+  if (!rawTrx) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["transactionId"],
+      message: "Enter the transaction ID (TrxID)",
+    });
+  } else if (!normalizedTrx) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["transactionId"],
+      message: "Enter a valid transaction ID (5–32 letters or numbers)",
+    });
+  }
+
+  const normalizedScreenshot = normalizePaymentEvidenceSubmission(values.screenshotUrl);
+  if (!normalizedScreenshot) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["screenshotUrl"],
+      message: "Upload the payment screenshot",
+    });
+  }
+}
+
 /**
  * Payment step (Step 7).
  *
  * Cash on delivery needs nothing but a tap. The three mobile wallets are
- * *manual*: the customer sends the money to one of the store numbers, keeps the
- * order number as the reference and uploads a screenshot — so the form insists
- * on a screenshot and an explicit "I've completed the payment" tick.
+ * *manual*: the customer sends the money to the store's merchant number, keeps
+ * the order number as the reference and submits their sender number, TrxID and
+ * payment screenshot — plus an explicit "I've completed the payment" tick.
  */
 export const paymentSchema = z
   .object({
     method: z.enum(PAYMENT_METHOD_KEYS, {
       errorMap: () => ({ message: "Choose how you'd like to pay" }),
     }),
-    /** Wallet the customer is paying from (manual methods). */
+    /** Customer wallet number the money was sent from (manual methods). */
     senderNumber: z.string().trim().optional(),
-    /** Cloudinary/upload URL of the payment screenshot. */
+    /** Signed payment-upload authorization; never a bare storage URL. */
     screenshotUrl: z.string().trim().optional(),
-    /** Transaction id from the wallet app, when the customer has it. */
+    /** Wallet transaction ID (TrxID) from the confirmation SMS/receipt. */
     transactionId: z.string().trim().optional(),
     /** "I've completed the payment". */
     confirmed: z.boolean(),
   })
   .superRefine((values, ctx) => {
     if (values.method === "COD") return;
-    if (!MANUAL_PAYMENT_KEYS.includes(values.method as (typeof MANUAL_PAYMENT_KEYS)[number]))
-      return;
+    if (!MANUAL_PAYMENT_KEYS.includes(values.method as ManualPaymentMethodKey)) return;
 
-    const digits = (values.senderNumber ?? "").replace(/[^\d]/g, "");
-    if (digits.length < 11) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["senderNumber"],
-        message: "Enter the number you're sending from",
-      });
-    }
-
-    if (!values.screenshotUrl) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["screenshotUrl"],
-        message: "Upload the payment screenshot",
-      });
-    }
+    validateManualWalletEvidence(values, ctx);
 
     if (!values.confirmed) {
       ctx.addIssue({
@@ -244,20 +356,27 @@ export const createOrderSchema = z.object({
   payment: z
     .object({
       method: z.enum(PAYMENT_METHOD_KEYS),
-      senderNumber: z.string().trim().optional(),
-      screenshotUrl: z.string().trim().optional(),
+      senderNumber: z.string().optional(),
+      transactionId: z.string().optional(),
+      screenshotUrl: z.string().optional(),
     })
     .superRefine((payment, ctx) => {
+      validateManualWalletEvidence(payment, ctx);
+    })
+    .transform((payment) => {
       if (
-        MANUAL_PAYMENT_KEYS.includes(payment.method as (typeof MANUAL_PAYMENT_KEYS)[number]) &&
-        (!payment.screenshotUrl ||
-          !/^(?:\+?88)?01[3-9]\d{8}$/.test((payment.senderNumber ?? "").replace(/[\s()-]/g, "")))
+        payment.method === "COD" ||
+        !MANUAL_PAYMENT_KEYS.includes(payment.method as ManualPaymentMethodKey)
       ) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Provide a valid sender number and payment screenshot",
-        });
+        return { method: payment.method };
       }
+      const walletMethod = payment.method as ManualPaymentMethodKey;
+      return {
+        method: payment.method,
+        senderNumber: normalizeSenderNumber(payment.senderNumber, walletMethod) ?? undefined,
+        transactionId: normalizeTransactionId(payment.transactionId) ?? undefined,
+        screenshotUrl: normalizePaymentEvidenceSubmission(payment.screenshotUrl) ?? undefined,
+      };
     }),
   couponCode: z.string().trim().optional(),
 });

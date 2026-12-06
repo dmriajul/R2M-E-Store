@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireActionRole } from "@/lib/auth";
 import { rolesForPermission } from "@/lib/rbac";
-import { markCashCollected, resolveManualPayment } from "@/lib/data/orders";
+import { PaymentDecisionConflictError, markCashCollected, resolveManualPayment } from "@/lib/data/orders";
 import { paymentsAdminSchema } from "@/lib/validations";
 import type { ApiResponse, OrderRecord } from "@/types";
 
@@ -63,7 +64,12 @@ export async function PATCH(
         { status: updated ? 200 : 404 },
       );
     } catch (error) {
-      console.error("[admin/payment] Failed to mark cash collected", error);
+      if (error instanceof PaymentDecisionConflictError) {
+        return NextResponse.json({ data: null, error: error.message, success: false }, { status: 409 });
+      }
+      console.error("[admin/payment] Failed to mark cash collected", {
+        event: "admin_payment_cash_collection_failure", correlationId: randomUUID(),
+      });
       return NextResponse.json(
         {
           data: null,
@@ -79,7 +85,12 @@ export async function PATCH(
   try {
     ({ order } = await resolveManualPayment(orderNumber, parsed.data.action));
   } catch (error) {
-    console.error("[admin/payment] Failed to resolve the manual payment", error);
+    if (error instanceof PaymentDecisionConflictError) {
+      return NextResponse.json({ data: null, error: error.message, code: error.code, success: false }, { status: 409 });
+    }
+    console.error("[admin/payment] Failed to resolve the manual payment", {
+      event: "admin_payment_decision_failure", correlationId: randomUUID(),
+    });
     return NextResponse.json(
       {
         data: null,

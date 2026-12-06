@@ -283,33 +283,35 @@ model ProductVariant {
 }
 
 model Order {
-  id                String        @id @default(cuid())
-  orderNumber       String        @unique // LL-2025-XXXXX
-  userId            String
-  user              User          @relation(fields: [userId], references: [id])
-  items             OrderItem[]
-  returnRequests    ReturnRequest[]
-  subtotal          Float
-  shipping          Float         @default(0)
-  discount          Float         @default(0)
-  giftWrap          Float         @default(0)
-  total             Float
-  status            OrderStatus   @default(PENDING)
-  paymentMethod     PaymentMethod
-  paymentStatus     PaymentStatus @default(UNPAID)
-  paymentRef        String? // transaction ID or screenshot URL
-  shippingName      String
-  shippingEmail     String
-  shippingPhone     String
-  shippingAddress   String
-  shippingCity      String
-  shippingZip       String
-  shippingCountry   String        @default("Bangladesh")
-  notes             String?
-  trackingNumber    String?
-  estimatedDelivery DateTime?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  id                   String          @id @default(cuid())
+  orderNumber          String          @unique // LL-2025-XXXXX
+  userId               String
+  user                 User            @relation(fields: [userId], references: [id])
+  items                OrderItem[]
+  returnRequests       ReturnRequest[]
+  subtotal             Float
+  shipping             Float           @default(0)
+  discount             Float           @default(0)
+  giftWrap             Float           @default(0)
+  total                Float
+  status               OrderStatus     @default(PENDING)
+  paymentMethod        PaymentMethod
+  paymentStatus        PaymentStatus   @default(UNPAID)
+  paymentRef           String? // payment screenshot URL
+  paymentTransactionId String?         @unique
+  paymentSenderNumber  String?
+  shippingName         String
+  shippingEmail        String
+  shippingPhone        String
+  shippingAddress      String
+  shippingCity         String
+  shippingZip          String
+  shippingCountry      String          @default("Bangladesh")
+  notes                String?
+  trackingNumber       String?
+  estimatedDelivery    DateTime?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
 
   @@index([userId])
   @@index([status, paymentStatus])
