@@ -1,5 +1,9 @@
 # ISSUE-01: private payment evidence (code-only implementation)
 
+> **Current handoff:** the PR #54 M1–M4/L1–L2 section below supersedes older
+> implementation/test-status notes. Historical archive references are not proof
+> that those files exist or were downloaded; no archive was changed or recreated.
+
 ## Delivery and access control
 
 - `GET /api/admin/orders/<orderNumber>/evidence` requires a database-verified
@@ -387,3 +391,178 @@ schema/SQL, settings and archives are preserved. Branch remains
 `arena/a9f53089-r2m-e-store`, HEAD
 `8e2e038be87ee7e9884931b556bf83cf9254be55`. No SQL, production environment,
 account/asset operation, commit, push, merge or deployment performed.
+
+
+## PR #54 approved remediation — M1–M4 / L1–L2
+
+### M1 — bounded whole-attempt transaction retry
+
+Wallet order creation retains PostgreSQL Serializable isolation and gets at most
+three attempts. Only a recognized Prisma P2034 thrown from the actual transaction
+promise creates the internal retry marker. Preparation errors, P2002 (including
+duplicate TrxID), receipt/replay/stock errors, unknown/network failures and COD
+transactions are not retried. Unknown commit outcomes must not be guessed safe.
+Backoff is 50–100 ms then 100–200 ms with jitter, outside transactions.
+
+The caller's input is snapshotted once; each attempt rereads catalogue/coupon
+policy, recomputes totals, checks the authenticated user and active method,
+normalizes wallet fields, rechecks the merchant-number/cloud policy and verifies
+the HMAC authorization. The transaction rechecks evidence reuse/expiry before
+stock/address/order writes. An aborted transaction's writes must roll back; a
+successful attempt returns once. Confirmation email and cache revalidation stay
+outside this retry loop, after successful persistence. Exhaustion becomes typed
+`ORDER_TRANSACTION_RETRY_EXHAUSTED`, a sanitized no-store 503 with a constant
+warning, never raw P2034/driver details. No weaker-isolation fallback was added.
+
+These retries do not introduce general request idempotency, change the two-hour
+receipt lifetime, or solve a network disconnect after an unknown commit. The
+`paymentRef` index remains explicitly out of scope.
+
+### M2 — conservative, allowlisted remote failure diagnostics
+
+Each payment upload generates a random opaque correlation ID, separate from the
+asset UUID and never taken from request headers. Diagnostics expose only a fixed
+event, that validated ID, an allowlisted stage/outcome and a numeric HTTP status
+(400–599) when supplied by the SDK wrapper. No exception/message, provider body,
+credentials, signatures, storage path/public ID, receipt, TrxID or shopper data
+is logged by this diagnostic. Explicit rejection statuses are labeled
+`provider_rejected`; 408, 5xx and unknown/transport failures remain `ambiguous`.
+Invalid metadata is ambiguous; authorization failure after successful storage is
+`stored_unclaimed`. The upload error exposed to callers is generic.
+
+No retry, destroy, privatization, invalidation or speculative remote cleanup was
+added. Provider rejection is a diagnostic classification, not an ownership proof
+or a guarantee that no orphan exists. A canceled browser request may still
+finish remotely. Orphan handling remains a separately approved operational task.
+
+### M3 — upload lifecycle ownership
+
+Replacement, removal and unmount invalidate the previous upload generation
+before best-effort AbortController cancellation. Every asynchronous success,
+failure, finally and toast is gated by the mounted/current generation. A stale
+response cannot restore a removed receipt, replace a newer receipt/preview, or
+clear a newer upload's busy state. An accepted replacement immediately clears the
+prior authorization; failed replacement cannot reuse it. Only owned blob previews
+are created/revoked, including on removal/replacement/unmount. Replacement remains
+available while uploading; upload controls are blocked during order placement.
+Abort is not proof the server/provider stopped and is not remote deletion.
+
+### M4 — confirmation reflects submitted evidence and payment state
+
+Wallet transfer instructions/merchant numbers are shown only for explicit
+UNPAID state with no submitted evidence. Submitted evidence shows awaiting
+verification and tells the shopper not to pay again; PAID shows verification and
+the same no-repeat warning. FAILED/REFUNDED direct the shopper to review/contact,
+not another transfer. Pending/unknown states without evidence are conservative.
+Genuine unpaid wallet and COD instructions remain available. Receipt contents are
+not decoded or rendered; UI acknowledgement is never server proof of payment.
+
+### L1 — new local permissions and explicit trust boundary
+
+New payment-bucket directories request mode 0700 and new exclusively created
+payment files request 0600 (the process umask may restrict further). Existing
+files/directories are never chmodded/chowned or migrated. Other purposes retain
+their existing behavior. UUID naming, five exclusive-open collision attempts,
+MIME/size rules and device/inode-checked best-effort cleanup remain intact.
+
+**Required trust model:** the upload root, its ancestors, bucket, filesystem and
+application OS identity must be controlled by trusted operators/processes. Do not
+share a writable directory or the app's OS identity with untrusted code/users.
+Existing permissive directories are NOT repaired by this patch. Restrictive new
+modes do not defeat a writer with the same UID, privileged access, ACL grants, or
+write access to an ancestor. `lstat` followed by `unlink` is not atomic against a
+hostile concurrent writer; the cleanup checks are damage reduction within the
+trusted-directory model, not a hostile-filesystem ownership proof.
+
+### L2 — explicit schema and fail-closed catalog verification
+
+The additive SQL now requires the session setting
+`mukra.payment_evidence_schema` to name a reviewed schema; there is no default or
+search_path-based target. The target must be an ordinary Order table. DDL/data
+checks are schema-qualified and the transaction takes ACCESS EXCLUSIVE lock.
+Review maintenance/lock duration before any separately approved application.
+
+Existing evidence columns must be nullable TEXT with the expected collation and
+no default/generated/identity semantics. Existing invalid/duplicate data fails
+without automatic normalization/deletion. Constraint verification is scoped to
+the target table OID and checks type, column, expression, validation/inheritance
+and deferrability. Index verification checks its schema/name/target, uniqueness,
+method, validity/readiness/liveness, keys/includes, predicate/expression,
+ordering, opclass/collation and NULL-distinct semantics. Incompatible same-name
+objects and equivalent differently named evidence objects require manual review;
+there is no silent drop/rebuild. Multiple NULL TrxIDs remain supported for COD and
+legacy rows. No paymentRef index was added.
+
+**No SQL was executed.** Canonical `pg_get_expr` comparisons intentionally fail
+conservatively and require verification on the deployment's supported PostgreSQL
+version. Textual/static assertions do not establish migration correctness.
+
+### Opt-in disposable PostgreSQL harness (not executed against a DB)
+
+`tests/payment-evidence-postgres.integration.mjs` is excluded from the ordinary
+`*.test.ts` suite. Its default invocation skips without any DB connection/SQL.
+A future separately authorized run requires all of:
+
+- CLI flag `--allow-disposable-postgres`;
+- explicit `MUKRA_PR54_DISPOSABLE_DATABASE_URL` (never defaults to DATABASE_URL);
+- a literal loopback IP, explicit non-5432 port, no query/connection overrides;
+- database named `mukra_pr54_disposable_<lowercase_suffix>` and dedicated role
+  `mukra_pr54_test`, which must not be superuser/createdb/createrole;
+- installed `psql` and an operator-confirmed **disposable local database**, not a
+  port-forward/proxy to production/staging. URL checks cannot prove that last
+  infrastructure property or detect every alias of an application database.
+
+The child environment is allowlisted, ignores psql startup files, and does not
+print the connection string or raw driver output. It creates UUID-named schemas
+and drops only those schemas. Interruption may leave test schemas; never point
+it at shared/valuable data. It does not create a DB or install dependencies.
+
+The harness defines clean apply/rerun/NULL/duplicate tests, wrong-column,
+wrong/unvalidated/unrelated constraint and incompatible index-object cases,
+missing-schema rejection, and two overlapping Serializable predicate reads with
+an explicit barrier, disjoint stock-row updates and distinct TrxIDs. It expects one database
+abort and one committed stock deduction/order. This is a PostgreSQL catalog/SSI
+contract test, **not** end-to-end Prisma P2034 translation/application retry,
+Next/browser validation, or proof of safety against hostile filesystem writers.
+
+### Validation actually performed in this remediation
+
+- `node --experimental-vm-modules --test tests/private-payment-evidence.test.mjs`:
+  **79 passed, 0 failed**. Includes deterministic transaction/backoff/provider
+  mocks, sensitive-canary diagnostics, real temporary-file permission checks,
+  source SQL assertions and actual extracted upload-handler/state-selection
+  probes. The latter are in-memory VM probes, not mounted React/browser tests.
+- `node --check tests/payment-evidence-postgres.integration.mjs`: passed.
+- `node --test tests/payment-evidence-postgres.integration.mjs`: **0 passed,
+  0 failed, 1 skipped**; opt-in absent, no database connection/SQL.
+- `node --experimental-vm-modules --input-type=module` with
+  `stripTypeScriptTypes` plus `SourceTextModule` parsed the four changed non-JSX
+  application TS files and `tests/issue-01-wallet-payment.test.ts`: **5 passed**.
+  The initial probe omitted the VM flag and failed before reading/parsing files;
+  the corrected invocation above passed. This is syntax-only, not typechecking.
+  TSX parsing, React/JSDOM additions, lint, Next build and browser interactions
+  remain unexecuted: repository dependencies are absent and installation was not
+  authorized. Review of source/VM probes does not remove these limitations.
+- `node --check tests/private-payment-evidence.test.mjs`: passed.
+- `git diff --check`: passed. A separate whitespace/hash/mode inventory audit
+  covers untracked files too: exactly ten approved existing files changed and
+  one approved test added, no baseline files removed or existing modes changed.
+- Real PostgreSQL/migration/SSI and live Cloudinary/account-policy behavior remain
+  unvalidated. No production/staging/provider/Vercel or deployment operation was
+  performed. No permissions of existing storage or archives were changed.
+
+The exact remediation inventory is the ten approved existing files below plus
+one opt-in test. It is distinct from the restored PR baseline's pre-existing
+working-tree changes (local HEAD is the PR parent, not the remote PR head):
+
+1. `lib/data/orders.ts`
+2. `app/api/orders/route.ts`
+3. `lib/payment-evidence-server.ts`
+4. `app/api/upload/route.ts`
+5. `components/checkout/StepPayment.tsx`
+6. `components/checkout/StepConfirmation.tsx`
+7. `prisma/changes/20261204_order_payment_evidence.sql`
+8. `tests/private-payment-evidence.test.mjs`
+9. `tests/issue-01-wallet-payment.test.ts`
+10. `docs/ISSUE_01_PRIVATE_PAYMENT_EVIDENCE.md`
+11. New: `tests/payment-evidence-postgres.integration.mjs`
