@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes, randomUUID } from "node:crypto";
 import { open, realpath } from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";
@@ -101,10 +102,30 @@ export async function readCloudinaryPaymentEvidence(ref: Extract<PaymentEvidence
   return { bytes, contentType };
 }
 
+/** Fixed, allowlisted diagnostics only: never log an SDK exception or asset ID. */
+export function reportPaymentEvidenceUploadFailure(
+  attemptId: string,
+  stage: "upload" | "metadata" | "authorization",
+  error?: unknown,
+): void {
+  const candidate = error && typeof error === "object" && "httpCode" in error ? error.httpCode : null;
+  const status = typeof candidate === "number" && Number.isInteger(candidate) && candidate >= 400 && candidate <= 599
+    ? candidate : null;
+  // Only explicit rejection statuses establish a rejection. 408/5xx, transport
+  // errors and unknown outcomes may have stored an asset. Do not guess from text.
+  const rejected = stage === "upload" && status !== null && [400, 401, 403, 404, 409, 413, 415, 422, 429].includes(status);
+  console.warn("[payment-evidence] Remote upload failed; safe cleanup unavailable; an orphan may remain", {
+    event: "payment_evidence_upload_failure",
+    attemptId: /^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(attemptId) ? attemptId : "unavailable",
+    stage,
+    outcome: rejected ? "provider_rejected" : stage === "authorization" ? "stored_unclaimed" : "ambiguous",
+    ...(status !== null ? { status } : {}),
+  });
+}
+
 /** New payment images use authenticated delivery; unrelated uploads are unchanged. */
-export async function uploadPrivatePaymentEvidence(buffer: Buffer) {
+export async function uploadPrivatePaymentEvidence(buffer: Buffer, attemptId = randomBytes(16).toString("hex")) {
   const policy = paymentCloudinaryPolicy();
-  const { randomUUID } = await import("node:crypto");
   const { uploadBuffer } = await import("@/lib/cloudinary");
   const id = randomUUID();
   const result = await uploadBuffer(buffer, {
@@ -116,15 +137,18 @@ export async function uploadPrivatePaymentEvidence(buffer: Buffer) {
     cloud_name: policy.cloudName,
     api_key: policy.apiKey,
     api_secret: policy.apiSecret,
+  }).catch((error: unknown) => {
+    reportPaymentEvidenceUploadFailure(attemptId, "upload", error);
+    throw new PaymentEvidenceError();
   });
-  const reference = `cloudinary:authenticated:${policy.cloudName}/${result.public_id}.${result.format}`;
-  if (result.existing === true || result.overwritten === true || result.type !== "authenticated" || result.public_id !== `mukra/payments/${id}` || !parsePaymentEvidenceReference(reference)) {
+  const reference = result && `cloudinary:authenticated:${policy.cloudName}/${result.public_id}.${result.format}`;
+  if (!result || result.existing === true || result.overwritten === true || result.type !== "authenticated" || result.public_id !== `mukra/payments/${id}` || !parsePaymentEvidenceReference(reference)) {
     // Do NOT delete by either the returned ID or the requested UUID. An invalid
     // response (or overwrite:false collision) cannot prove we created that asset.
     // destroyImage is public-delivery/name based, not a safe rollback capability.
-    console.warn("[payment-evidence] Remote upload validation failed; safe cleanup unavailable; an orphan may remain");
+    reportPaymentEvidenceUploadFailure(attemptId, "metadata");
     throw new PaymentEvidenceError();
   }
   // Do not return result.secure_url, signatures, or SDK response metadata.
-  return { url: reference, publicId: result.public_id, provider: "cloudinary" as const, bytes: result.bytes, format: result.format };
+  return { url: String(reference), publicId: result.public_id, provider: "cloudinary" as const, bytes: result.bytes, format: result.format };
 }
