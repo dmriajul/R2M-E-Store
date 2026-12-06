@@ -8,6 +8,8 @@
  * generic message so internal details never reach the browser.
  */
 
+import { randomUUID } from "node:crypto";
+
 /** An expected failure whose `message` may be shown in the console verbatim. */
 export class AdminDataError extends Error {
   constructor(message: string) {
@@ -37,6 +39,9 @@ export function describeAdminError(error: unknown, fallback: string): string {
   const code = prismaCode(error);
   if (code && PRISMA_MESSAGES[code]) return PRISMA_MESSAGES[code];
 
-  console.error("[admin] Unexpected data-layer failure", error);
+  // Fixed diagnostics only; never inspect or serialize the unexpected error.
+  console.error("[admin] Unexpected data-layer failure", {
+    event: "admin_data_layer_failure", correlationId: randomUUID(),
+  });
   return fallback;
 }
