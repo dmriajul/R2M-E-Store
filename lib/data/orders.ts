@@ -6,6 +6,7 @@
  * `DatabaseUnavailableError` and the API answers 503.
  */
 
+import { setTimeout as retryDelay } from "node:timers/promises";
 import { PaymentEvidenceSubmissionError, verifyPaymentEvidenceUpload } from "@/lib/payment-evidence-authorization";
 import { AdminDataError } from "@/lib/data/admin-errors";
 import { CATEGORY_META } from "@/lib/site";
@@ -44,6 +45,19 @@ export class DuplicateTransactionIdError extends Error {
     this.name = "DuplicateTransactionIdError";
   }
 }
+
+/** No provider/driver details escape this controlled checkout failure. */
+export class OrderTransactionRetryExhaustedError extends Error {
+  readonly code = "ORDER_TRANSACTION_RETRY_EXHAUSTED";
+  constructor() {
+    super("Your order could not be completed right now. Please try again.");
+    this.name = "OrderTransactionRetryExhaustedError";
+  }
+}
+
+// Only the transaction catch may issue this marker. Preparation/read errors,
+// unknown commit outcomes and unrelated errors must never trigger a retry.
+class RetryableOrderTransactionAbort extends Error {}
 
 /**
  * True ONLY when `error` is a Prisma `P2002` unique violation specifically on
@@ -141,7 +155,31 @@ export async function createOrder(
   input: CreateOrderInput,
   user: { id?: string; name: string; email: string },
 ): Promise<PlaceOrderResult> {
+  // Snapshot caller-owned input once. Every aborted attempt repeats all of the
+  // preparation below, including fresh pricing/coupon policy and HMAC checks.
+  const snapshot = structuredClone(input);
+  const shopper = { ...user };
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await createOrderAttempt(snapshot, shopper);
+    } catch (error) {
+      if (!(error instanceof RetryableOrderTransactionAbort)) throw error;
+      if (attempt === 2) throw new OrderTransactionRetryExhaustedError();
+      const base = 50 * 2 ** attempt;
+      // 50–100 ms, then 100–200 ms; never sleep with a transaction open.
+      await retryDelay(base + Math.floor(Math.random() * (base + 1)));
+    }
+  }
+  throw new OrderTransactionRetryExhaustedError();
+}
+
+async function createOrderAttempt(
+  input: CreateOrderInput,
+  user: { id?: string; name: string; email: string },
+): Promise<PlaceOrderResult> {
   const method = input.payment?.method ?? "COD";
+  if (!user.id) throw new Error("Sign in before placing an order");
+  if (!getPaymentMethod(method).active) throw new Error("Payment method is unavailable");
 
   const catalogue = await findProductsByIds(input.items.map((line) => line.productId));
   const productsById = new Map(catalogue.products.map((product) => [product.id, product]));
@@ -372,7 +410,14 @@ export async function createOrder(
         })) as { id: string };
 
         return row;
-      }, manualWallet ? { isolationLevel: "Serializable" } : undefined);
+      }, manualWallet ? { isolationLevel: "Serializable" } : undefined).catch((error: unknown) => {
+        // Prisma P2034 is a known aborted transaction (write conflict/deadlock).
+        // In particular, do not retry P2002, validation, receipt or network errors.
+        if (manualWallet && getPrismaErrorCode(error) === "P2034") {
+          throw new RetryableOrderTransactionAbort();
+        }
+        throw error;
+      });
     });
   } catch (error) {
     if (isPaymentTransactionIdP2002(error)) {

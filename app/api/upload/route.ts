@@ -16,7 +16,7 @@
  * categories, banners) go through `POST /api/admin/upload` instead.
  */
 
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { lstat, mkdir, open, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse, type NextRequest } from "next/server";
@@ -26,7 +26,7 @@ import {
   requireRole,
 } from "@/lib/auth";
 import { uploadToCloudinary } from "@/lib/cloudinary";
-import { paymentEvidenceUsesCloudinary, uploadPrivatePaymentEvidence } from "@/lib/payment-evidence-server";
+import { paymentEvidenceUsesCloudinary, uploadPrivatePaymentEvidence, reportPaymentEvidenceUploadFailure } from "@/lib/payment-evidence-server";
 import { assertPaymentEvidenceAuthorizationConfigured, authorizePaymentEvidenceUpload } from "@/lib/payment-evidence-authorization";
 import { PRIVATE_EVIDENCE_HEADERS } from "@/lib/payment-evidence";
 import { MediaError, deleteManagedImage } from "@/lib/data/media";
@@ -210,7 +210,8 @@ async function saveLocally(
   originalName: string,
 ): Promise<{ url: string; publicId: string; bytes: number; cleanupPaymentUpload?: () => Promise<void> }> {
   const target = path.join(UPLOAD_ROOT, bucket);
-  await mkdir(target, { recursive: true });
+  // mode affects only newly created directories, never chmods existing storage.
+  await mkdir(target, { recursive: true, ...(bucket === UPLOAD_BUCKETS.payments ? { mode: 0o700 } : {}) });
 
   const safeName = originalName
     .replace(/\.[^.]+$/, "")
@@ -227,7 +228,7 @@ async function saveLocally(
       const file = path.join(target, candidate);
       // Split allocation from writing: a rejected open owns nothing, whereas a
       // rejected write may have left a partial file that THIS request created.
-      const handle = await open(file, "wx").catch((error: unknown) => {
+      const handle = await open(file, "wx", 0o600).catch((error: unknown) => {
         if (error && typeof error === "object" && "code" in error && error.code === "EEXIST") return null;
         throw error;
       });
@@ -402,6 +403,8 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
   // disk that may be read-only); local disk otherwise so uploads still work.
   let asset: Record<string, unknown>;
   let cleanupPaymentUpload: (() => Promise<void>) | undefined;
+  // Generated here, not copied from attacker-controlled request headers.
+  const paymentUploadAttemptId = target.purpose === "payment" ? randomBytes(16).toString("hex") : undefined;
   let useCloudinary = isCloudinaryConfigured();
   if (target.purpose === "payment") {
     try {
@@ -414,7 +417,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
   if (useCloudinary) {
     if (target.purpose === "payment") {
       try {
-        asset = { ...await uploadPrivatePaymentEvidence(buffer) };
+        asset = { ...await uploadPrivatePaymentEvidence(buffer, paymentUploadAttemptId) };
       } catch {
         return NextResponse.json({ data: null, error: "Private payment evidence storage is unavailable", success: false }, { status: 503, headers: PRIVATE_EVIDENCE_HEADERS });
       }
@@ -456,7 +459,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
       else if (useCloudinary) {
         // The existing SDK helper deletes public assets by name; it cannot
         // establish ownership for a safe authenticated-asset rollback.
-        console.warn("[api/upload] Remote payment evidence cleanup unavailable; an orphan may remain");
+        reportPaymentEvidenceUploadFailure(paymentUploadAttemptId ?? "unavailable", "authorization");
       }
       return NextResponse.json({ data: null, error: "Private payment evidence authorization is unavailable", success: false }, { status: 503, headers: PRIVATE_EVIDENCE_HEADERS });
     }

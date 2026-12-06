@@ -22,6 +22,7 @@ import {
   resolveManualPayment,
   markCashCollected,
   PaymentDecisionConflictError,
+  OrderTransactionRetryExhaustedError,
   DUPLICATE_TRANSACTION_ID_MESSAGE,
   DuplicateTransactionIdError,
   findOrderByNumber,
@@ -665,6 +666,7 @@ test("ISSUE-01 P2002 disambiguation: orderNumber P2002 is never misclassified as
   context.mock.module("../lib/data/orders", {
     namedExports: {
       DUPLICATE_TRANSACTION_ID_MESSAGE,
+      OrderTransactionRetryExhaustedError,
       DuplicateTransactionIdError,
       isPaymentTransactionIdP2002,
       listOrdersForEmail,
@@ -752,14 +754,12 @@ test("ISSUE-01 migration & schema: additive SQL preserves existing rows and enfo
   const sql = readFileSync("prisma/changes/20261204_order_payment_evidence.sql", "utf8");
   assert.match(sql, /BEGIN;/);
   assert.match(sql, /COMMIT;/);
-  assert.match(sql, /ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "paymentTransactionId" TEXT;/);
-  assert.match(sql, /ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "paymentSenderNumber" TEXT;/);
-  assert.match(sql, /RAISE EXCEPTION 'Duplicate non-null Order\.paymentTransactionId values exist/);
-  assert.match(sql, /ADD CONSTRAINT "Order_paymentTransactionId_normalized_chk"/);
-  assert.match(
-    sql,
-    /CREATE UNIQUE INDEX IF NOT EXISTS "Order_paymentTransactionId_key"\s+ON "Order"\("paymentTransactionId"\);/,
-  );
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS %I TEXT/);
+  assert.match(sql, /Duplicate non-null transaction IDs exist/);
+  assert.match(sql, /Order_paymentTransactionId_normalized_chk/);
+  assert.match(sql, /CREATE UNIQUE INDEX %I ON %I\.%I/);
+  assert.match(sql, /mukra\.payment_evidence_schema/);
+  assert.match(sql, /Incompatible existing transaction-ID index definition/);
   assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM|UPDATE "Order"/i);
 });
 
@@ -940,7 +940,8 @@ test("ISSUE-01 checkout UI: displays exact merchant numbers, fixes raw <span> st
     assert.match(confirmView.container.textContent ?? "", /LL-2026-99001/);
     assert.match(confirmView.container.textContent ?? "", /9988776655/);
     assert.match(confirmView.container.textContent ?? "", /\+8801711223344/);
-    assert.match(confirmView.container.textContent ?? "", /\+8801954447017/);
+    assert.doesNotMatch(confirmView.container.textContent ?? "", /\+8801954447017|Complete your payment/);
+    assert.match(confirmView.container.textContent ?? "", /do not send the payment again/);
   } finally {
     await confirmView.unmount();
   }
@@ -1666,4 +1667,109 @@ test("F-01/F-02 server runtime resolution: authoritative env values and configur
     setHydratedPaymentNumbers(null);
     keys.forEach((key, index) => { if (previous[index] === undefined) delete process.env[key]; else process.env[key] = previous[index]; });
   }
+});
+
+// PR #54: dependency-backed UI tests. Deferred fetch deliberately ignores abort.
+for (const scenario of ["remove", "replace", "out-of-order", "failure-after-remove", "unmount"] as const) {
+  test(`M3 UI: ${scenario} invalidates stale upload completions`, async () => {
+    useCheckoutStoreRef.setState({ payment: { method: "BKASH", senderNumber: "01711223344", transactionId: "RACE12345", confirmed: true }, order: null });
+    const oldFetch = globalThis.fetch;
+    const oldCreate = URL.createObjectURL;
+    const oldRevoke = URL.revokeObjectURL;
+    const revoked: string[] = [];
+    let serial = 0;
+    URL.createObjectURL = () => `blob:race-${++serial}`;
+    URL.revokeObjectURL = (url) => { revoked.push(url); };
+    const pending: Array<{ resolve: (response: Response) => void; reject: (error: Error) => void; signal?: AbortSignal | null }> = [];
+    globalThis.fetch = async (_url, init) => new Promise<Response>((resolve, reject) => {
+      pending.push({ resolve, reject, signal: init?.signal });
+    });
+    const view = await mount(StepPaymentComponent);
+    let unmounted = false;
+    const select = async () => {
+      const input = view.container.querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(input, "files", { configurable: true, value: [new File(["png"], "proof.png", { type: "image/png" })] });
+      await act(async () => { input.dispatchEvent(new dom.window.Event("change", { bubbles: true })); });
+    };
+    const finish = async (index: number) => {
+      await act(async () => {
+        pending[index]!.resolve(new Response(JSON.stringify({ data: { url: paymentAuthorizationFixture(`/uploads/mukra/payments/race-${index}.png`), provider: "local" } }), { status: 201 }));
+      });
+    };
+    try {
+      await select(); assert.equal(pending.length, 1);
+      if (scenario === "unmount") {
+        await view.unmount(); unmounted = true;
+        assert.equal(pending[0]!.signal?.aborted, true);
+        await finish(0); assert.ok(revoked.includes("blob:race-1"));
+      } else if (scenario === "remove" || scenario === "failure-after-remove") {
+        await clickElement(view.container.querySelector('button[aria-label="Remove screenshot"]'), "Remove screenshot");
+        assert.equal(pending[0]!.signal?.aborted, true);
+        if (scenario === "remove") await finish(0);
+        else await act(async () => { pending[0]!.reject(new Error("late failure")); });
+        assert.equal(view.container.querySelector('img[alt="Payment screenshot preview"]'), null);
+        assert.doesNotMatch(view.container.textContent ?? "", /Payment evidence uploaded/);
+      } else {
+        await select(); assert.equal(pending.length, 2);
+        assert.equal(pending[0]!.signal?.aborted, true);
+        if (scenario === "replace") {
+          await finish(0);
+          assert.match(view.container.textContent ?? "", /Replace screenshot/);
+          await finish(1);
+        } else { await finish(1); await finish(0); }
+        const img = view.container.querySelector<HTMLImageElement>('img[alt="Payment screenshot preview"]');
+        assert.equal(img?.getAttribute("src"), "blob:race-2");
+        assert.ok(revoked.includes("blob:race-1"));
+      }
+    } finally {
+      if (!unmounted) await view.unmount();
+      globalThis.fetch = oldFetch; URL.createObjectURL = oldCreate; URL.revokeObjectURL = oldRevoke;
+    }
+  });
+}
+
+for (const method of ["BKASH", "NAGAD", "ROCKET", "COD"] as const) {
+  for (const status of ["UNPAID", "PENDING", "PAID", "FAILED", "REFUNDED"] as const) {
+    for (const evidence of [false, true]) {
+      test(`M4 confirmation: ${method}/${status}/evidence=${evidence}`, async () => {
+        const existing = {
+          number: "LL-2026-54321", email: "test@example.invalid", placedAt: "2026-12-04T00:00:00.000Z",
+          estimatedDelivery: "2026-12-09T00:00:00.000Z", items: [],
+          totals: { subtotal: 450, shipping: 80, giftWrap: 0, discount: 0, total: 530 },
+        };
+        const secret = "payment-evidence:v1.PRIVATE-STORAGE-REFERENCE";
+        useCheckoutStoreRef.setState({ order: { ...existing, payment: { method, status, reference: existing.number, ...(evidence ? { screenshotUrl: secret } : {}) } } });
+        const view = await mount(StepConfirmationComponent);
+        try {
+          const text = view.container.textContent ?? "";
+          assert.doesNotMatch(text, /PRIVATE-STORAGE-REFERENCE/);
+          assert.equal(view.container.querySelector("img"), null);
+          if (method === "COD") assert.match(text, /cash on delivery only/);
+          else if (status === "UNPAID" && !evidence) assert.match(text, /Complete your payment/);
+          else {
+            assert.doesNotMatch(text, /Complete your payment|Include this in the wallet's reference field/);
+            if (status === "PAID" || evidence && status !== "FAILED" && status !== "REFUNDED") assert.match(text, /do not send the payment again/);
+          }
+        } finally { await view.unmount(); }
+      });
+    }
+  }
+}
+
+test("M1 API: exhaustion returns sanitized 503 and does not send confirmation", async (context) => {
+  context.mock.module("../lib/auth", { namedExports: { auth: async () => ({ user: reviewUser }) } });
+  seedCatalogueFixture();
+  let emails = 0;
+  context.mock.module("../lib/order-email", { namedExports: { sendOrderConfirmationEmail: async () => { emails++; } } });
+  context.mock.module("../lib/data/orders", { namedExports: {
+    createOrder: async () => { throw new OrderTransactionRetryExhaustedError(); },
+    OrderTransactionRetryExhaustedError, DuplicateTransactionIdError, DUPLICATE_TRANSACTION_ID_MESSAGE,
+    isPaymentTransactionIdP2002, listOrdersForEmail,
+  } });
+  const route = await loadOrdersRoute();
+  const response = await route.POST(new NextRequest("http://localhost/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(walletPayload("EXHAUST123")) }));
+  assert.equal(response.status, 503);
+  const body = await response.json() as { code: string; error: string };
+  assert.equal(body.code, "ORDER_TRANSACTION_RETRY_EXHAUSTED");
+  assert.doesNotMatch(body.error, /P2034|Prisma|postgres/i); assert.equal(emails, 0);
 });

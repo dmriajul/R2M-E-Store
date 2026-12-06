@@ -2,7 +2,7 @@
 
 import type { OrderRecord } from "@/types";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -77,6 +77,25 @@ export function StepPayment({ merchantNumbers: merchantNumbersProp }: StepPaymen
   const [submitError, setSubmitError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
+  const uploadGeneration = useRef(0);
+  const uploadingRef = useRef(false);
+  const acceptedAuthorization = useRef(payment?.screenshotUrl?.trim() ?? "");
+  const uploadController = useRef<AbortController | null>(null);
+  const previewUrl = useRef<string | null>(null);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      uploadGeneration.current += 1;
+      uploadingRef.current = false;
+      uploadController.current?.abort();
+      uploadController.current = null;
+      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+      previewUrl.current = null;
+    };
+  }, []);
 
   const totals = computeTotals(items, {
     method: shipping?.method ?? "standard",
@@ -110,10 +129,34 @@ export function StepPayment({ merchantNumbers: merchantNumbersProp }: StepPaymen
   const config = PAYMENT_METHODS[method] ?? PAYMENT_METHODS.COD;
   const manual = isManualPayment(method);
 
-  /** Uploads the proof-of-payment screenshot and stores its URL on the form. */
-  const handleScreenshot = async (file: File | undefined) => {
-    if (!file) return;
+  // Update only evidence in the latest saved draft, never a render-captured
+  // draft snapshot. Failed submissions may already have saved an authorization.
+  const setEvidenceAuthorization = (authorization: string) => {
+    acceptedAuthorization.current = authorization;
+    setValue("screenshotUrl", authorization, { shouldValidate: true });
+    const checkout = useCheckoutStore.getState();
+    if (checkout.payment) {
+      checkout.setPayment({ ...checkout.payment, screenshotUrl: authorization });
+    }
+  };
 
+  const removeScreenshot = () => {
+    // Invalidate BEFORE aborting: transports may ignore AbortSignal or may
+    // already have delivered a response. Cancellation is not remote deletion.
+    uploadGeneration.current += 1;
+    uploadingRef.current = false;
+    uploadController.current?.abort();
+    uploadController.current = null;
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = null;
+    setEvidenceAuthorization("");
+    setLocalPreview(null);
+    setUploading(false);
+  };
+
+  /** Preview and authorization always belong to the same current upload. */
+  const handleScreenshot = async (file: File | undefined) => {
+    if (!file || !mounted.current || submittingRef.current) return;
     if (!file.type.startsWith("image/")) {
       toast.error(t("common.error", language));
       return;
@@ -123,47 +166,71 @@ export function StepPayment({ merchantNumbers: merchantNumbersProp }: StepPaymen
       return;
     }
 
-    setLocalPreview(URL.createObjectURL(file));
+    const generation = ++uploadGeneration.current;
+    uploadingRef.current = true;
+    uploadController.current?.abort();
+    const controller = new AbortController();
+    uploadController.current = controller;
+    const isCurrent = () => mounted.current && uploadGeneration.current === generation;
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = null;
+    setEvidenceAuthorization("");
+    setLocalPreview(null);
     setUploading(true);
 
     try {
+      previewUrl.current = URL.createObjectURL(file);
+      setLocalPreview(previewUrl.current);
       const body = new FormData();
       body.append("file", file);
       body.append("folder", "mukra/payments");
-
-      const response = await fetch("/api/upload?purpose=payment", { method: "POST", body });
-      const payload = (await response.json()) as {
-        data?: UploadResult;
-        error?: string;
-      };
-
-      if (!response.ok || !payload.data) {
-        throw new Error(payload.error ?? "Upload failed");
-      }
-
-      setValue("screenshotUrl", payload.data.url, { shouldValidate: true });
+      const response = await fetch("/api/upload?purpose=payment", {
+        method: "POST", body, signal: controller.signal,
+      });
+      if (!isCurrent()) return;
+      const payload = (await response.json()) as { data?: UploadResult; error?: string };
+      if (!isCurrent()) return;
+      if (!response.ok || !payload.data) throw new Error(payload.error ?? "Upload failed");
+      setEvidenceAuthorization(payload.data.url);
       toast.success("Screenshot uploaded 📎", {
         description: `Stored via ${payload.data.provider === "cloudinary" ? "Cloudinary" : "local file storage"}.`,
       });
     } catch (error) {
-      setValue("screenshotUrl", "", { shouldValidate: true });
+      if (!isCurrent()) return;
+      setEvidenceAuthorization("");
+      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+      previewUrl.current = null;
       setLocalPreview(null);
       toast.error("Couldn't upload that screenshot", {
         description: error instanceof Error ? error.message : t("common.error", language),
       });
     } finally {
-      setUploading(false);
+      if (isCurrent()) {
+        uploadController.current = null;
+        uploadingRef.current = false;
+        setUploading(false);
+      }
     }
   };
 
-  const onSubmit = async (values: PaymentValues) => {
-    if (submittingRef.current || uploading) return;
+  // Capture at validation START, not at render or after async validation. This
+  // also survives Strict Mode's setup/cleanup replay before the first event.
+  const prepareSubmission = () => {
+    const generation = uploadGeneration.current;
+    return (values: PaymentValues) => onSubmit(values, generation);
+  };
+  const onSubmit = async (values: PaymentValues, generation: number) => {
+    const manualMethod = isManualPayment(values.method);
+    const ownsEvidence = () => mounted.current && !uploadingRef.current &&
+      generation === uploadGeneration.current && (!manualMethod ||
+        Boolean(acceptedAuthorization.current &&
+          values.screenshotUrl?.trim() === acceptedAuthorization.current));
+    if (submittingRef.current || !ownsEvidence()) return;
     submittingRef.current = true;
     setSubmitError(null);
     setPlacing(true);
 
     try {
-      const manualMethod = isManualPayment(values.method);
       const cleanedValues: PaymentValues = manualMethod
         ? {
             ...values,
@@ -186,6 +253,9 @@ export function StepPayment({ merchantNumbers: merchantNumbersProp }: StepPaymen
 
       /* Persist the order — the API answers from Postgres. */
       try {
+        // The draft write above can notify subscribers. Check ownership again
+        // immediately before dispatch; never post a removed/replaced receipt.
+        if (!ownsEvidence()) return;
         const response = await fetch("/api/orders", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -322,11 +392,11 @@ export function StepPayment({ merchantNumbers: merchantNumbersProp }: StepPaymen
   return (
     <form
       onSubmit={(event) => {
-        if (submittingRef.current || uploading) {
+        if (!mounted.current || submittingRef.current || uploadingRef.current) {
           event.preventDefault();
           return;
         }
-        void handleSubmit(onSubmit)(event);
+        void handleSubmit(prepareSubmission())(event);
       }}
       className="flex flex-col gap-6"
       noValidate
@@ -473,6 +543,7 @@ export function StepPayment({ merchantNumbers: merchantNumbersProp }: StepPaymen
               <input
                 ref={fileInput}
                 type="file"
+                disabled={placing}
                 accept="image/png,image/jpeg,image/webp"
                 className="sr-only"
                 onChange={(event) => {
@@ -484,13 +555,13 @@ export function StepPayment({ merchantNumbers: merchantNumbersProp }: StepPaymen
                 type="button"
                 variant="outline"
                 onClick={() => fileInput.current?.click()}
-                disabled={uploading}
+                disabled={placing}
                 className="h-12 w-full gap-2 rounded-full border-glass-border bg-glass text-xs font-semibold tracking-[0.16em] uppercase transition-colors duration-300 hover:border-primary/50 hover:text-primary sm:w-auto"
               >
                 {uploading ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    {language === "bn" ? "আপলোড হচ্ছে…" : "Uploading…"}
+                    {language === "bn" ? "অন্য স্ক্রিনশট বাছুন" : "Replace screenshot"}
                   </>
                 ) : (
                   <>
@@ -520,10 +591,8 @@ export function StepPayment({ merchantNumbers: merchantNumbersProp }: StepPaymen
                 />
                 <button
                   type="button"
-                  onClick={() => {
-                    setValue("screenshotUrl", "", { shouldValidate: true });
-                    setLocalPreview(null);
-                  }}
+                  onClick={removeScreenshot}
+                  disabled={placing}
                   aria-label={language === "bn" ? "স্ক্রিনশট সরান" : "Remove screenshot"}
                   className="absolute top-1.5 right-1.5 inline-flex size-7 items-center justify-center rounded-full border border-glass-border bg-[#0A0A0A]/85 text-muted-foreground transition-colors duration-300 hover:text-rose focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AdminDataHydrator } from "@/components/admin/AdminDataHydrator";
@@ -46,8 +47,10 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
       console.error("[admin] Could not load products", error);
       return null;
     }),
-    loadAdminOrderHydration(user.role).catch((error: unknown) => {
-      console.error("[admin] Could not load orders", error);
+    loadAdminOrderHydration(user.role).catch(() => {
+      console.error("[admin] Could not load orders", {
+        event: "admin_order_hydration_failure", correlationId: randomUUID(),
+      });
       return null;
     }),
     getAdminCategories().catch((error: unknown) => {
