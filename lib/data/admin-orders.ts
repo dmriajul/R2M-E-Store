@@ -10,6 +10,7 @@
  * console layout catches that and renders its empty tables with a notice.
  */
 
+import { randomUUID } from "node:crypto";
 import { paymentDecisionWhere, PaymentDecisionConflictError } from "@/lib/data/orders";
 import { parsePaymentEvidenceReference, paymentEvidenceEndpoint } from "@/lib/payment-evidence";
 import { AdminDataError } from "@/lib/data/admin-errors";
@@ -233,10 +234,12 @@ export async function getAdminOrders(): Promise<AdminOrder[]> {
     })) as unknown as OrderRow[];
 
     return rows.map(toAdminOrder);
-  } catch (error) {
+  } catch {
     // Never leak a driver/database message to the console UI; the layout
     // renders its empty tables with this operator-safe explanation.
-    console.error("[admin/orders] Could not load orders", error);
+    console.error("[admin/orders] Could not load orders", {
+      event: "admin_orders_read_failure", correlationId: randomUUID(),
+    });
     throw new AdminDataError(
       "Could not load live orders. Check the database connection and retry.",
     );
