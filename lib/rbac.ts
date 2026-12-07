@@ -92,7 +92,9 @@ export type AdminPermission =
   | "media:upload"
   | "analytics:read"
   /** Staff & Roles: listing accounts and moving them between roles. */
-  | "users:manage";
+  | "users:manage"
+  /** System Health & Alerts: reading and resolving operational alerts. */
+  | "system:read";
 
 /** The single source of truth: which roles may exercise each permission. */
 export const PERMISSION_ROLES: Readonly<Record<AdminPermission, readonly AdminRole[]>> = {
@@ -116,6 +118,8 @@ export const PERMISSION_ROLES: Readonly<Record<AdminPermission, readonly AdminRo
   "analytics:read": ["SUPER_ADMIN"],
   /** Role management is super-admin only — no manager can grant roles. */
   "users:manage": ["SUPER_ADMIN"],
+  /** Operational alerts can reveal infrastructure state — super-admin only. */
+  "system:read": ["SUPER_ADMIN"],
 };
 
 /** Roles allowed to exercise `permission`. */
@@ -159,7 +163,8 @@ export type AdminSection =
   | "categories"
   | "settings"
   | "analytics"
-  | "staff";
+  | "staff"
+  | "alerts";
 
 /**
  * Route guards. The dashboard belongs to every console role (it is the home the
@@ -177,6 +182,7 @@ export const SECTION_ROLES: Readonly<Record<AdminSection, readonly AdminRole[]>>
   settings: PERMISSION_ROLES["settings:write"],
   analytics: PERMISSION_ROLES["analytics:read"],
   staff: PERMISSION_ROLES["users:manage"],
+  alerts: PERMISSION_ROLES["system:read"],
 };
 
 const SECTION_PATHS: Readonly<Record<Exclude<AdminSection, "dashboard">, string>> = {
@@ -189,6 +195,7 @@ const SECTION_PATHS: Readonly<Record<Exclude<AdminSection, "dashboard">, string>
   settings: "/admin/settings",
   analytics: "/admin/analytics",
   staff: "/admin/staff",
+  alerts: "/admin/alerts",
 };
 
 /** `"/admin/products"` → `"products"`. Unknown/`/admin` paths → the dashboard. */

@@ -1,6 +1,7 @@
 import { SECTION_ROLES, type AdminSection } from "@/lib/rbac";
 import type { AdminRole } from "@/types";
 import {
+  Activity,
   FolderTree,
   LayoutDashboard,
   LineChart,
@@ -68,6 +69,7 @@ export const ADMIN_NAV: readonly AdminNavSection[] = [
     items: [
       { href: "/admin/settings", label: "Settings", icon: Settings, emoji: "⚙️", section: "settings" },
       { href: "/admin/analytics", label: "Analytics", icon: LineChart, emoji: "📈", section: "analytics" },
+      { href: "/admin/alerts", label: "System Health", icon: Activity, emoji: "🩺", section: "alerts" },
     ],
   },
 ] as const;
@@ -106,6 +108,7 @@ export const ADMIN_PAGE_META: Readonly<Record<string, { title: string; subtitle:
   "/admin/categories": { title: "Categories", subtitle: "How the catalogue is grouped" },
   "/admin/settings": { title: "Settings", subtitle: "Store, homepage, shipping, payments and alerts" },
   "/admin/analytics": { title: "Analytics", subtitle: "Revenue, demand and traffic" },
+  "/admin/alerts": { title: "System Health", subtitle: "Operational alerts and configuration checks" },
 };
 
 export function adminPageMeta(pathname: string): { title: string; subtitle: string } {
