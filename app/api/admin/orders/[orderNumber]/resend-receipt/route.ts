@@ -23,7 +23,8 @@ interface ReceiptOrder {
   orderNumber: string;
   shippingName: string;
   shippingEmail: string;
-  shippingPhone: string;
+  /** Optional delivery phone: NULL (after the optional-delivery-phone SQL) or "" when not provided. */
+  shippingPhone: string | null;
   shippingAddress: string;
   shippingCity: string;
   shippingZip: string;
@@ -50,6 +51,11 @@ function escapeHtml(value: string): string {
 }
 
 function receiptHtml(order: ReceiptOrder): string {
+  // The delivery phone is optional: show it only when present, never "null".
+  const phone = order.shippingPhone?.trim() ?? "";
+  const contactLine = phone
+    ? `${escapeHtml(order.shippingEmail)} · ${escapeHtml(phone)}`
+    : escapeHtml(order.shippingEmail);
   const rows = order.items
     .map(
       (item) => `<tr>
@@ -82,7 +88,7 @@ function receiptHtml(order: ReceiptOrder): string {
       <section style="margin-top:24px">
         <strong>Order ${escapeHtml(order.orderNumber)}</strong>
         <span style="float:right;color:#6b7280">${date}</span>
-        <p style="margin:8px 0;color:#6b7280">${escapeHtml(order.shippingEmail)} · ${escapeHtml(order.shippingPhone)}</p>
+        <p style="margin:8px 0;color:#6b7280">${contactLine}</p>
         <p style="margin:0;color:#6b7280">${escapeHtml(order.shippingAddress)}, ${escapeHtml(order.shippingCity)} ${escapeHtml(order.shippingZip)}</p>
       </section>
       <table style="width:100%;margin-top:24px;border-collapse:collapse">

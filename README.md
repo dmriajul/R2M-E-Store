@@ -149,7 +149,7 @@ Every value is optional; each integration switches on independently.
 
 | Variable | Required | Default | What it does |
 | --- | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Production | `https://mukra.com` | Canonical origin for metadata, sitemap, robots, OG images |
+| `NEXT_PUBLIC_SITE_URL` | Production | `https://mukra.shop` | Canonical origin for metadata, sitemap, robots, OG images |
 | `DATABASE_URL` | for real data | — | Supabase **pooled** Postgres URI (`?pgbouncer=true`) |
 | `DIRECT_URL` | for migrations | — | Supabase direct URI used by `prisma db push` |
 | `NEXTAUTH_SECRET` | Production | dev-only fallback | JWT signing key — `openssl rand -base64 32` |

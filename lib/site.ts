@@ -18,7 +18,7 @@ export const SITE = {
    * Canonical origin: metadataBase, canonicals, sitemap, robots and OG images
    * all derive from this. Override with NEXT_PUBLIC_SITE_URL on previews.
    */
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://mukra.com",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://mukra.shop",
 } as const;
 
 export interface NavLink {

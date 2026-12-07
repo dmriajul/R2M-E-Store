@@ -281,8 +281,8 @@ function isIpLiteral(hostname: string): boolean {
 }
 
 /**
- * For custom root domains derived from site URL configuration (`mukra.com` or
- * `www.mukra.com`), accept both apex and `www.` so visitors on either canonical
+ * For custom root domains derived from site URL configuration (`mukra.shop` or
+ * `www.mukra.shop`), accept both apex and `www.` so visitors on either canonical
  * entrypoint verify cleanly. Never expand multi-tenant platform suffixes or
  * arbitrary 3+-label subdomains (`shop.example.com`).
  */

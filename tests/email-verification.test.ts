@@ -426,8 +426,8 @@ test("production verification link falls back to the canonical site URL when no 
   delete process.env.NEXT_PUBLIC_SITE_URL;
   delete process.env.VERCEL_URL;
   const link = verificationEmailLink(newVerificationToken("v3@example.com").token);
-  // SITE.url defaults to https://mukra.com when NEXT_PUBLIC_SITE_URL is unset.
-  assert.ok(link.startsWith("https://mukra.com/api/auth/verify-email?token="));
+  // SITE.url defaults to https://mukra.shop (production canonical) when NEXT_PUBLIC_SITE_URL is unset.
+  assert.ok(link.startsWith("https://mukra.shop/api/auth/verify-email?token="));
 });
 
 test("verification email is delivered via Mailjet when the origin resolves through VERCEL_URL", async () => {

@@ -101,7 +101,7 @@ when signed out. `"database":"unconfigured"` means step 6 is still to do.
 ## 5. Connect your domain
 
 1. Vercel → **Project → Settings → Domains → Add**.
-2. Enter `mukra.com` and `www.mukra.com`.
+2. Enter `mukra.shop` and `www.mukra.shop`.
 3. At your registrar (Namecheap / GoDaddy / Cloudflare DNS):
 
    | Type | Name | Value |
@@ -111,7 +111,7 @@ when signed out. `"database":"unconfigured"` means step 6 is still to do.
 
 4. Wait for the certificate (usually under a minute), then set the primary
    domain in Vercel and make sure `www` redirects to it.
-5. Update `NEXTAUTH_URL` and `NEXT_PUBLIC_SITE_URL` to `https://mukra.com`
+5. Update `NEXTAUTH_URL` and `NEXT_PUBLIC_SITE_URL` to `https://mukra.shop`
    and redeploy — otherwise canonicals and auth callbacks still point at the
    `.vercel.app` host.
 
@@ -171,7 +171,7 @@ openssl rand -base64 32
    401 is visible in Vercel → Deployments → Cron Jobs. Confirm by hand:
 
 ```bash
-curl -i -H "Authorization: Bearer $CRON_SECRET" https://mukra.com/api/cron/purge-trash
+curl -i -H "Authorization: Bearer $CRON_SECRET" https://mukra.shop/api/cron/purge-trash
 ```
 
    A healthy run answers `200` with `{ "ok": true, "purged": …, "skipped": … }`;
@@ -237,11 +237,11 @@ Final checklist before announcing:
 - [ ] `CRON_SECRET` set in Vercel and the cron answers `200` — without it
       `/api/cron/purge-trash` returns `401` on every run and the Trash never
       empties on its own:
-      `curl -i -H "Authorization: Bearer $CRON_SECRET" https://mukra.com/api/cron/purge-trash`
+      `curl -i -H "Authorization: Bearer $CRON_SECRET" https://mukra.shop/api/cron/purge-trash`
 - [ ] Cloudinary keys set; one test upload round-trips through the admin console
 - [ ] Wallet numbers in `PAYMENT_*` match the accounts you actually check
-- [ ] `mukra.com` + `www` resolve with a valid certificate
-- [ ] `https://mukra.com/sitemap.xml` and `/robots.txt` respond, and the
+- [ ] `mukra.shop` + `www` resolve with a valid certificate
+- [ ] `https://mukra.shop/sitemap.xml` and `/robots.txt` respond, and the
       sitemap is submitted in Google Search Console
 - [ ] Share a product link in WhatsApp — the OG card should show the gold "LL"
       artwork
