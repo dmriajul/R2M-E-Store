@@ -16,11 +16,14 @@ import { Input } from "@/components/ui/input";
  * Step 1 — contact details. Values are written to the checkout store on submit
  * so they survive navigating forwards and back (and the payment step can read
  * the email for the order).
+ *
+ * The delivery phone is **optional**: a shopper can continue (and place the
+ * order) without one. It is delivery contact data only — never an account
+ * identifier — so it is not prefilled from the account.
  */
 export function StepInformation() {
   const { data: session, status } = useSession();
   const profileEmail = session?.user?.email ?? "";
-  const profilePhone = session?.user?.phone ?? "";
   const contact = useCheckoutStore((state) => state.contact);
   const setContact = useCheckoutStore((state) => state.setContact);
   const goNext = useCheckoutStore((state) => state.goNext);
@@ -47,10 +50,7 @@ export function StepInformation() {
     if (profileEmail && !getValues("email").trim()) {
       setValue("email", profileEmail, { shouldValidate: true });
     }
-    if (profilePhone && !getValues("phone").trim()) {
-      setValue("phone", profilePhone, { shouldValidate: true });
-    }
-  }, [getValues, profileEmail, profilePhone, setValue, status]);
+  }, [getValues, profileEmail, setValue, status]);
 
   const onSubmit = (values: ContactValues) => {
     setContact(values);
@@ -84,7 +84,12 @@ export function StepInformation() {
         </div>
       </Field>
 
-      <Field label="Phone" htmlFor="checkout-phone" error={errors.phone?.message}>
+      <Field
+        label="Phone (optional)"
+        htmlFor="checkout-phone"
+        error={errors.phone?.message}
+        hint="Optional — lets the courier call you about delivery."
+      >
         <div className="relative">
           <Phone
             aria-hidden

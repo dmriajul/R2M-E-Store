@@ -10,7 +10,6 @@ import {
   KeyRound,
   Loader2,
   Mail,
-  Phone,
   ShieldAlert,
   Trash2,
   Undo2,
@@ -230,10 +229,6 @@ export function UserDetailSheet({
                     <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
                       <Mail aria-hidden className="size-3 shrink-0" />
                       {account.email}
-                    </p>
-                    <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground tabular-nums">
-                      <Phone aria-hidden className="size-3 shrink-0" />
-                      {account.phone || "No phone on file"}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1.5">

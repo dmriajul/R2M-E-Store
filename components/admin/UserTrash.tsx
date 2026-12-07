@@ -77,8 +77,7 @@ export function UserTrash({ rows, pending = false, onRestore, onPurge }: UserTra
     return rows.filter(
       (account) =>
         account.name.toLowerCase().includes(term) ||
-        account.email.toLowerCase().includes(term) ||
-        account.phone.toLowerCase().includes(term),
+        account.email.toLowerCase().includes(term),
     );
   }, [rows, search]);
 

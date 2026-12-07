@@ -562,7 +562,9 @@ function hydrate(row: Record<string, unknown>): OrderRecord {
     })),
     customerName: String(row.shippingName),
     email: String(row.shippingEmail),
-    phone: String(row.shippingPhone),
+    // Optional delivery phone (`String?`): NULL/missing → "" so displays and
+    // emails never show the literal "null"; a stored value is kept as-is.
+    phone: typeof row.shippingPhone === "string" ? row.shippingPhone : "",
     address: String(row.shippingAddress),
     city: String(row.shippingCity),
     zip: String(row.shippingZip),

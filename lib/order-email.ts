@@ -48,7 +48,7 @@ function receiptHtml(order: OrderRecord): string {
       <section style="margin-top:24px">
         <strong>Order ${escapeHtml(order.orderNumber)}</strong>
         <span style="float:right;color:#6b7280">${date}</span>
-        <p style="margin:8px 0;color:#6b7280">${escapeHtml(order.email)} · ${escapeHtml(order.phone)}</p>
+        <p style="margin:8px 0;color:#6b7280">${escapeHtml(order.email)}${order.phone ? ` · ${escapeHtml(order.phone)}` : ""}</p>
         <p style="margin:0;color:#6b7280">${escapeHtml(order.address)}, ${escapeHtml(order.city)} ${escapeHtml(order.zip)}</p>
       </section>
       <table style="width:100%;margin-top:24px;border-collapse:collapse">

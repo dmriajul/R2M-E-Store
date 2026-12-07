@@ -28,7 +28,7 @@ export default async function DashboardLayout({
     redirect("/login?callbackUrl=%2Fdashboard");
   }
 
-  const { id, name, phone, role } = session.user;
+  const { id, name, role } = session.user;
   /* Auth.js types `email` as optional; a credentialed session always has one. */
   const email = session.user.email ?? "";
 
@@ -38,7 +38,6 @@ export default async function DashboardLayout({
         id,
         name: name?.trim() || email.split("@")[0] || "Shopper",
         email,
-        phone: phone ?? "",
         role,
       }}
     >

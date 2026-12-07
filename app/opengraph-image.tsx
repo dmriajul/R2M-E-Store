@@ -97,7 +97,7 @@ export default function OpengraphImage() {
               MUKRA
             </div>
             <div style={{ color: "#A1A1AA", fontSize: 20, letterSpacing: 2 }}>
-              mukra.com
+              mukra.shop
             </div>
           </div>
         </div>

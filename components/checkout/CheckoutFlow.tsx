@@ -82,22 +82,10 @@ export function CheckoutFlow({ merchantNumbers }: CheckoutFlowProps = {}) {
 
   return (
     <div className="flex flex-col gap-10">
-      {/* One banner at most: phone-verified shoppers are done (never nagged
-          about email), phone-only accounts are pointed at the OTP flow, and
-          email accounts keep the original guidance. */}
-      {session?.user && !session.user.emailVerified && !session.user.phoneVerified && (
+      {session?.user && !session.user.emailVerified && (
         <aside role="status" className="rounded-2xl border border-primary/25 bg-primary/5 px-5 py-4 text-sm leading-6 text-muted-foreground">
-          {session.user.email ? (
-            <>
-              Please verify your email to receive order updates seamlessly.{" "}
-              <Link href="/auth/verify-email-pending" className="text-primary underline underline-offset-4">Verify your email</Link>
-            </>
-          ) : (
-            <>
-              Please verify your phone number to receive order updates seamlessly.{" "}
-              <Link href="/auth/verify-phone-pending" className="text-primary underline underline-offset-4">Verify your phone</Link>
-            </>
-          )}
+          Please verify your email to receive order updates seamlessly.{" "}
+          <Link href="/auth/verify-email-pending" className="text-primary underline underline-offset-4">Verify your email</Link>
           <span className="block text-xs">You can continue checkout while you wait.</span>
         </aside>
       )}

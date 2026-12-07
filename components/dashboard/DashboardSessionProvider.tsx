@@ -32,7 +32,7 @@ export function DashboardSessionProvider({
   children: React.ReactNode;
 }) {
   const applyIdentity = useDashboardStore((state) => state.applyIdentity);
-  const { id, name, email, phone, role } = user;
+  const { id, name, email, role } = user;
 
   /* Identifies the account, so the sync only runs when it actually changes. */
   const identityKey = `${id}::${email.trim().toLowerCase()}`;
@@ -43,14 +43,14 @@ export function DashboardSessionProvider({
     if (previousKey.current === identityKey) return;
     previousKey.current = identityKey;
 
-    applyIdentity({ id, name, email, phone });
+    applyIdentity({ id, name, email });
     /* Saved favourites belong to the previous identity's device session. */
     useWishlistStore.getState().clear();
-  }, [identityKey, id, name, email, phone, applyIdentity]);
+  }, [identityKey, id, name, email, applyIdentity]);
 
   const value = useMemo<DashboardSessionValue>(
-    () => ({ user: { id, name, email, phone, role } }),
-    [id, name, email, phone, role],
+    () => ({ user: { id, name, email, role } }),
+    [id, name, email, role],
   );
 
   return (

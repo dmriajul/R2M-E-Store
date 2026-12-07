@@ -8,6 +8,7 @@ import {
   type GoogleIdentityInput,
 } from "../lib/data/google-oauth";
 import type { PrismaLikeClient } from "../lib/prisma";
+import { AUTH_MESSAGES, isAuthWarning, loginErrorCode, loginErrorMessage } from "../lib/auth-messages";
 
 const env = { ...process.env };
 const scope = globalThis as typeof globalThis & {
@@ -38,7 +39,6 @@ async function seedUser(
     data: {
       name: "Existing",
       email: "existing@example.com",
-      phone: null,
       password: "$2b$10$abcdefghijklmnopqrstuv",
       role: "CUSTOMER",
       avatar: null,
@@ -113,6 +113,20 @@ test("an identity pointing at a soft-deleted account is refused, never reactivat
 
   const result = await resolveGoogleIdentity(baseInput());
   assert.deepEqual(result, { ok: false, errorType: "OAuthAccountNotLinked" });
+});
+
+test("the unlinked-account refusal maps to a clear, non-leaking message", () => {
+  // \`OAuthAccountNotLinked\` is what Auth.js puts on /login?error=… when
+  // resolveGoogleIdentity refuses an email match. The UI shows fixed copy —
+  // never the provider message, the email, or whether a password exists.
+  assert.equal(loginErrorCode("OAuthAccountNotLinked"), "GOOGLE_ACCOUNT_EXISTS");
+  assert.equal(loginErrorMessage("OAuthAccountNotLinked"), AUTH_MESSAGES.GOOGLE_ACCOUNT_EXISTS);
+  assert.match(AUTH_MESSAGES.GOOGLE_ACCOUNT_EXISTS, /email and password/i);
+  assert.equal(isAuthWarning("GOOGLE_ACCOUNT_EXISTS"), true);
+  // Unknown/raw provider strings collapse to the generic server message.
+  for (const raw of ["invalid_grant", "access_denied: client secret mismatch", "<script>"]) {
+    assert.equal(loginErrorMessage(raw), AUTH_MESSAGES.SERVER_ERROR);
+  }
 });
 
 test("an email already owned by a live user is never auto-linked", async () => {
@@ -196,7 +210,6 @@ test("a concurrent sign-in race (P2002) re-resolves once against the committed i
         data: {
           name: "Race Winner",
           email: "race@example.com",
-          phone: null,
           password: "$2b$10$abcdefghijklmnopqrstuv",
           role: "CUSTOMER",
           avatar: null,

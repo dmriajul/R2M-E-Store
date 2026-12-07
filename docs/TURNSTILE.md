@@ -89,7 +89,7 @@ Create an ignored `.env.local` locally (or set equivalent deployment secrets):
 ```dotenv
 NEXT_PUBLIC_TURNSTILE_SITE_KEY="your-public-site-key"
 TURNSTILE_SECRET_KEY="your-server-only-secret"
-TURNSTILE_ALLOWED_HOSTNAMES="localhost,mukra.com,www.mukra.com"
+TURNSTILE_ALLOWED_HOSTNAMES="localhost,mukra.shop,www.mukra.shop"
 ```
 
 Those placeholders must be replaced through your own environment manager; do not share actual secrets. Prefer a separate staging widget/secret. In production, normally omit `localhost` from the allowlist.

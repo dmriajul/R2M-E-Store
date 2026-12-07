@@ -94,19 +94,12 @@ enum AlertSeverity {
 model User {
   id        String   @id @default(cuid())
   name      String
-  /// Nullable so a customer can register with a **phone number only**
-  /// (20261201_email_phone_auth.sql). Existing rows are unaffected; email
-  /// accounts keep `emailVerified` as their verification gate. Never write an
-  /// empty string here — `NULL` keeps `@unique` allowing many phone-only rows.
-  email     String?  @unique
+  /// Required: every customer account is identified by its email address
+  /// (Email + Password or Google). Matches production, where the column is
+  /// already NOT NULL. Account-level phone authentication was removed by
+  /// prisma/changes/20261207_remove_phone_auth.sql.
+  email     String   @unique
   emailVerified DateTime?
-  /// Normalised E.164-style phone (`+8801…`), unique across all accounts so a
-  /// number can never back two customers — including soft-deleted rows, which
-  /// keep their email reserved the same way.
-  phone     String?  @unique
-  /// Set only by a successful OTP check (`verifyPhoneOtp`). Never set at
-  /// registration: an unverified number must never read as verified.
-  phoneVerified DateTime?
   password  String
   role      Role     @default(CUSTOMER)
   avatar    String?
@@ -170,33 +163,6 @@ model GoogleIdentity {
 
 /// One active verification link per normalized email. Token is SHA-256, never the bearer secret.
 /// Resend counters live here so limits work across serverless instances.
-/// One active phone-OTP challenge per normalised number.
-///
-/// The code itself is stored only as a SHA-256 digest (same rule as
-/// `VerificationToken.token`) — the bearer secret exists in the SMS only.
-/// Expiry, resend cooldown and attempt limits live on the row so they hold
-/// across serverless instances. Written by `lib/phone-verification.ts`.
-model PhoneOtp {
-  id         String   @id @default(cuid())
-  /// Normalised phone the challenge was issued for (`+8801…`). One row per
-  /// number: re-issuing upserts and rotates the digest.
-  phone      String   @unique
-  /// SHA-256 of the 6-digit code — never the code itself.
-  codeHash   String
-  expiresAt  DateTime
-  /// Failed verify attempts against the current code; reset on re-issue.
-  attempts   Int      @default(0)
-  /// Resend throttle: seconds between sends are enforced via `lastSentAt`,
-  /// hourly caps via `resendCount`/`resendWindowStart` (mirrors VerificationToken).
-  lastSentAt     DateTime @default(now())
-  resendCount    Int      @default(0)
-  resendWindowStart DateTime @default(now())
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  @@index([expiresAt])
-}
-
 model VerificationToken {
   id                String   @id @default(cuid())
   identifier        String   @unique
@@ -310,7 +276,10 @@ model Order {
   paymentSenderNumber  String?
   shippingName         String
   shippingEmail        String
-  shippingPhone        String
+  /// Optional delivery contact phone (checkout no longer requires it).
+  /// Delivery data only — never an account/login identifier.
+  /// See prisma/changes/20261207_optional_delivery_phone.sql.
+  shippingPhone        String?
   shippingAddress      String
   shippingCity         String
   shippingZip          String
@@ -370,7 +339,9 @@ model Address {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String
-  phone     String
+  /// Optional delivery contact phone for this saved address (delivery data
+  /// only — never an account/login identifier).
+  phone     String?
   address1  String
   address2  String?
   city      String

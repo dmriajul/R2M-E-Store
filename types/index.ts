@@ -184,7 +184,6 @@ export interface PlacedOrder {
 export interface AuthSession {
   name: string;
   email: string;
-  phone?: string;
 }
 
 export type UserRole = "customer" | "admin";
@@ -314,7 +313,6 @@ export interface KidProfile {
 export interface DashboardUser {
   name: string;
   email: string;
-  phone: string;
   /** ISO date. */
   memberSince: string;
   dateOfBirth: string;
@@ -417,7 +415,6 @@ export interface AdminCustomer {
   id: string;
   name: string;
   email: string;
-  phone: string;
   joinedAt: string;
   active: boolean;
   /** Derived from `ADMIN_ORDERS` so the list always agrees with the orders table. */
@@ -606,13 +603,10 @@ export type SessionRole = "CUSTOMER" | AdminRole;
 /** The signed-in user as the API and the session expose it (never the hash). */
 export interface AuthUser {
   emailVerified?: Date | string | null;
-  /** Phone-OTP verification state — see `lib/phone-verification.ts`. */
-  phoneVerified?: Date | string | null;
   id: string;
   name: string;
-  /** Nullable: a phone-only account has no email (never an empty string). */
-  email: string | null;
-  phone?: string | null;
+  /** Required: every account signs in with its email (password or Google). */
+  email: string;
   role: AuthRole;
   avatar?: string;
   locked?: boolean;
@@ -636,7 +630,6 @@ export interface AdminUserAccount {
   id: string;
   name: string;
   email: string;
-  phone: string;
   /** Always normalised: the legacy `ADMIN` value never reaches the console. */
   role: SessionRole;
   /** ISO date the account was created (or the demo's fixed join date). */

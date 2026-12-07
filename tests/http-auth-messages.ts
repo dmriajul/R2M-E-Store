@@ -24,7 +24,8 @@ async function main() {
   const valid = { name: "Contract Shopper", email: `messages-${crypto.randomUUID()}@example.com`, password: "ChosenContract123!", confirmPassword: "ChosenContract123!", acceptedTerms: true };
   for (const [values, code, field] of [
     [{}, "REQUIRED_FIELDS", "name"],
-    [{ ...valid, email: "" }, "IDENTIFIER_REQUIRED", "email"],
+    [{ ...valid, email: "" }, "REQUIRED_FIELDS", "email"],
+    [{ ...valid, email: "01712345678" }, "INVALID_EMAIL", "email"],
     [{ ...valid, password: "" }, "REQUIRED_FIELDS", "password"],
     [{ ...valid, email: "invalid" }, "INVALID_EMAIL", "email"],
     [{ ...valid, password: "weak", confirmPassword: "weak" }, "WEAK_PASSWORD", "password"],

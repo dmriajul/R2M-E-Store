@@ -26,7 +26,9 @@ export function hydrateReturnRequest(row: ReturnRow): ReturnRequestRecord {
     userId: String(row.userId),
     customerName: String(user.name ?? ""),
     customerEmail: String(user.email ?? ""),
-    customerPhone: String(user.phone ?? ""),
+    // Delivery contact phone from the order (optional; may be blank). The
+    // account-level `User.phone` column was removed with phone auth.
+    customerPhone: String(order.shippingPhone ?? ""),
     orderItemId: String(row.orderItemId),
     itemName: String(item.name ?? ""),
     itemSize: String(item.size ?? ""),
@@ -46,7 +48,7 @@ export function hydrateReturnRequest(row: ReturnRow): ReturnRequestRecord {
 }
 
 export const returnRequestInclude = {
-  order: { select: { orderNumber: true } },
-  user: { select: { name: true, email: true, phone: true } },
+  order: { select: { orderNumber: true, shippingPhone: true } },
+  user: { select: { name: true, email: true } },
   orderItem: { select: { name: true, size: true, color: true, quantity: true } },
 };

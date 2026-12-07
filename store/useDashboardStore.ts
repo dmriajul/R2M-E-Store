@@ -27,7 +27,6 @@ export interface DashboardSessionUser {
   id: string;
   name: string;
   email: string;
-  phone: string;
 }
 
 interface DashboardState {
@@ -105,7 +104,6 @@ export const useDashboardStore = create<DashboardState>()((set) => ({
         ...EMPTY_DASHBOARD_PROFILE,
         name: user.name,
         email: user.email,
-        phone: user.phone,
       },
       /* Wipe everything the previous identity left behind. */
       addresses: [],

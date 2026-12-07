@@ -3,12 +3,11 @@
  *
  * - A session with an id looks up by owner id **and** email (email remains in
  *   the predicate so orders created before an id existed still resolve).
- * - A legacy session with only an email falls back to the email path alone —
- *   phone-only accounts always carry their id once signed in.
+ * - A legacy session with only an email falls back to the email path alone.
  * - No id and no email → null (the caller answers 401).
  */
 export function ordersLookupFromSession(session: {
-  user?: { id?: string; email?: string | null; phoneVerified?: boolean };
+  user?: { id?: string; email?: string | null };
 } | null): { userId?: string; email: string } | null {
   const userId = session?.user?.id?.trim() || undefined;
   const email = session?.user?.email ?? undefined;

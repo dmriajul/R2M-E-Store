@@ -18,6 +18,8 @@ import {
   registerApiSchema,
   createOrderSchema,
   shippingSchema,
+  contactSchema,
+  addressSchema,
 } from "../lib/validations";
 import { lookupBangladeshPostcode } from "../lib/bangladesh-locations";
 import { computeTotals, getShippingCost, FREE_SHIPPING_THRESHOLD } from "../lib/cart";
@@ -58,7 +60,6 @@ function database(overrides: Partial<PrismaLikeClient>): PrismaLikeClient {
   const db: PrismaLikeClient = {
     user: delegate(),
     googleIdentity: delegate(),
-    phoneOtp: delegate(),
     verificationToken: delegate(),
     roleChange: delegate(),
     product: delegate(),
@@ -316,6 +317,20 @@ test("callbacks preserve JWT identity, customer role and thirty-day lifetime", a
   assert.equal(authConfig.session.maxAge, 2592000);
 });
 
+test("legacy tokens issued with phone claims lose them; sessions never carry phone fields", async () => {
+  const legacy = { token: { id: "u", sub: "u", role: "CUSTOMER", emailVerified: true, phone: "+8801712345678", phoneVerified: true } } as unknown as Parameters<typeof authConfig.callbacks.jwt>[0];
+  const token = await authConfig.callbacks.jwt(legacy) as Record<string, unknown>;
+  assert.equal("phone" in token, false);
+  assert.equal("phoneVerified" in token, false);
+  const session = await authConfig.callbacks.session({
+    token,
+    session: { user: { name: "Customer", email: "test@example.com" }, expires: new Date(Date.now() + 86400000).toISOString() },
+  } as unknown as Parameters<typeof authConfig.callbacks.session>[0]);
+  assert.equal("phone" in session.user, false);
+  assert.equal("phoneVerified" in session.user, false);
+  assert.equal(session.user.id, "u");
+});
+
 test("middleware redirects guests, denies customers admin, and permits SUPER_ADMIN", async () => {
   const authorize = (path: string, role?: string) =>
     authConfig.callbacks.authorized({
@@ -387,6 +402,30 @@ test("order API schema rejects invalid phones, quantities and incomplete wallet 
     createOrderSchema.safeParse({ ...input, payment: { method: "BKASH" } }).success,
     false,
   );
+});
+
+test("delivery phone is optional at checkout, in the order API and for saved addresses", () => {
+  // Missing, null and blank all parse to "" — the order write path stores the
+  // value unchanged, so a blank phone is never persisted as the string "null".
+  for (const phone of [undefined, null, "", "   "]) {
+    const parsed = createOrderSchema.safeParse({ ...input, contact: { ...input.contact, phone } });
+    assert.equal(parsed.success, true, `order without a phone (${String(phone)}) is accepted`);
+    if (parsed.success) assert.equal(parsed.data.contact.phone, "");
+  }
+  // A provided number is still validated and normalised.
+  const formatted = createOrderSchema.safeParse({ ...input, contact: { ...input.contact, phone: "017 1234-5678" } });
+  assert.equal(formatted.success, true);
+  if (formatted.success) assert.equal(formatted.data.contact.phone, "01712345678");
+  assert.equal(createOrderSchema.safeParse({ ...input, contact: { ...input.contact, phone: "12345" } }).success, false);
+
+  assert.equal(contactSchema.safeParse({ email: "a@example.com", phone: "", marketingOptIn: false }).success, true);
+  assert.equal(contactSchema.safeParse({ email: "a@example.com", phone: "01712345678", marketingOptIn: false }).success, true);
+  assert.equal(contactSchema.safeParse({ email: "a@example.com", phone: "12", marketingOptIn: false }).success, false);
+
+  const address = { label: "Home", fullName: "Shopper", line1: "Road 1", line2: "", city: "Dhaka", state: "", postalCode: "1207", country: "Bangladesh", isDefault: false };
+  assert.equal(addressSchema.safeParse({ ...address, phone: "" }).success, true);
+  assert.equal(addressSchema.safeParse({ ...address, phone: "+880 1712 345678" }).success, true);
+  assert.equal(addressSchema.safeParse({ ...address, phone: "abc" }).success, false);
 });
 
 test("BDT totals use 80/150 delivery and the configured free threshold", () => {

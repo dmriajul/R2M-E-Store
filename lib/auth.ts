@@ -26,12 +26,9 @@ export const JWT_REVALIDATION_INTERVAL_MS = 60_000;
 export interface VerifiedSessionUser {
   id: string;
   name: string;
-  /** Nullable: a phone-only account has no email. */
-  email: string | null;
-  phone?: string;
+  email: string;
   role: SessionRole;
   emailVerified: boolean;
-  phoneVerified: boolean;
 }
 
 export type RevalidateSessionUserResult =
@@ -42,12 +39,10 @@ export type RevalidateSessionUserResult =
 interface RevalidationUserRow {
   id: string;
   name: string;
-  email: string | null;
-  phone: string | null;
+  email: string;
   role: string;
   deletedAt: Date | null;
   emailVerified: Date | null;
-  phoneVerified: Date | null;
 }
 
 /**
@@ -72,11 +67,9 @@ export async function revalidateSessionUser(
           id: true,
           name: true,
           email: true,
-          phone: true,
           role: true,
           deletedAt: true,
           emailVerified: true,
-          phoneVerified: true,
         },
       })) as RevalidationUserRow | null;
 
@@ -89,10 +82,10 @@ export async function revalidateSessionUser(
       }
 
       const role = normalizeRole(row.role);
-      // Preserve the customer verification requirement: one *verified*
-      // identifier (email token or phone OTP) is enough, and neither can be
-      // skipped by an unverified phone. Established staff/admin accounts
-      // (including nullable legacy rows) keep their existing access.
+      // Preserve the customer verification requirement: a customer needs a
+      // verified email (emailed link, or Google's verified email claim).
+      // Established staff/admin accounts (including nullable legacy rows)
+      // keep their existing access.
       if (role === "CUSTOMER" && !isCustomerVerified(row)) {
         return { status: "invalid", reason: "unverified" } as const;
       }
@@ -103,10 +96,8 @@ export async function revalidateSessionUser(
           id: row.id,
           name: row.name,
           email: row.email,
-          phone: row.phone ?? undefined,
           role,
           emailVerified: Boolean(row.emailVerified),
-          phoneVerified: Boolean(row.phoneVerified),
         },
       } as const;
     });
@@ -169,13 +160,7 @@ export async function revalidateJwtToken(
   token.name = check.user.name;
   token.email = check.user.email;
   token.role = check.user.role;
-  if (check.user.phone) {
-    token.phone = check.user.phone;
-  } else {
-    delete token.phone;
-  }
   token.emailVerified = check.user.emailVerified;
-  token.phoneVerified = check.user.phoneVerified;
   token.revalidatedAt = now;
   return token;
 }
@@ -248,13 +233,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
       const local = user as typeof user & {
         role?: AuthRole;
-        phone?: string;
         emailVerified?: Date | boolean | null;
       };
       local.id = resolution.user.id;
       local.name = resolution.user.name;
       local.email = resolution.user.email;
-      local.phone = resolution.user.phone ?? undefined;
       local.role = resolution.user.role;
       local.emailVerified = true;
       local.image = resolution.user.avatar ?? local.image;
@@ -268,8 +251,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Credentials({
       name: "Email and password",
       credentials: {
-        email: { label: "Email or phone number", type: "text" },
-        identifier: { label: "Email or phone number", type: "text" },
+        email: { label: "Email address", type: "email" },
         password: { label: "Password", type: "password" },
         [TURNSTILE_RESPONSE_FIELD]: { label: "Security check", type: "hidden" },
         turnstileToken: { label: "Security check", type: "hidden" },
@@ -295,11 +277,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           );
           throw new LoginError("security-verification-failed");
         }
-        // One identifier field: an email address or a phone number (legacy
-        // clients keep sending `email`). `loginSchema` classifies and
-        // normalises it before any lookup.
+        // Email + password only. `loginSchema` normalises the email and
+        // rejects anything else (including phone numbers) before any lookup.
         const parsed = loginSchema.safeParse({
-          email: raw?.identifier ?? raw?.email,
+          email: raw?.email,
           password: raw?.password,
           remember: true,
         });
@@ -315,21 +296,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const { user, failure } = result;
         if (!user) throw new LoginError(failure ?? "invalid-credentials");
         // Existence/status is disclosed only after a successful password check.
-        // One verified identifier is enough (email token or phone OTP); an
-        // unverified phone never bypasses verification. Preserve established
-        // staff/admin access, including nullable legacy records.
+        // Customers need a verified email. Preserve established staff/admin
+        // access, including nullable legacy records.
         if (normalizeRole(user.role) === "CUSTOMER" && !isCustomerVerified(user)) {
-          throw new LoginError(user.email ? "email-not-verified" : "phone-not-verified");
+          throw new LoginError("email-not-verified");
         }
 
         return {
           id: user.id,
           name: user.name,
           email: user.email,
-          phone: user.phone ?? undefined,
           role: normalizeRole(user.role),
           emailVerified: Boolean(user.emailVerified),
-          phoneVerified: Boolean(user.phoneVerified),
           image: user.avatar ?? null,
         };
       },
@@ -532,8 +510,8 @@ export async function requireAdminSection(section: AdminSection): Promise<AdminU
 
   return {
     id: verified.id,
-    name: verified.name.trim() || verified.email?.split("@")[0] || verified.phone || "Operator",
-    email: verified.email ?? "",
+    name: verified.name.trim() || verified.email.split("@")[0] || "Operator",
+    email: verified.email,
     role,
   };
 }

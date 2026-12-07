@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { clearIdentityCaches } from "@/lib/session-cache";
 import { queueAuthSuccess } from "@/lib/auth-flash";
 import { safeCallbackPath } from "@/lib/auth-redirect";
-import { loginErrorCode, loginErrorMessage } from "@/lib/auth-messages";
+import { AUTH_MESSAGES, loginErrorCode, loginErrorMessage } from "@/lib/auth-messages";
 
 /**
  * Brand marks as inline SVG (lucide-react v1 dropped brand icons).
@@ -36,19 +36,6 @@ function GoogleMark() {
   );
 }
 
-function AppleMark() {
-  return (
-    <svg
-      viewBox="0 0 17 20"
-      aria-hidden
-      className="size-4 fill-current"
-      focusable="false"
-    >
-      <path d="M14.16 10.63c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.18-1.54 2.67-.39 6.63 1.11 8.8.73 1.06 1.6 2.25 2.74 2.21 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.67-2.14.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.32-.89-2.34-3.53ZM12 4.47c.61-.74 1.02-1.76.9-2.79-.87.04-1.93.58-2.56 1.31-.56.65-1.05 1.7-.92 2.7.97.08 1.97-.49 2.58-1.22Z" />
-    </svg>
-  );
-}
-
 /**
  * Where to land after a successful social sign-in (middleware adds ?callbackUrl=).
  * Same origin-guarded source the Credentials form uses.
@@ -63,10 +50,14 @@ function currentCallbackUrl(): string {
 }
 
 /**
- * Social sign-in buttons.
+ * "Continue with Google" — the only social sign-in method.
  *
- * Google runs the real Auth.js OAuth flow (redirect-less, then a hard navigate
- * to the callback URL on success). Apple remains an unwired placeholder.
+ * Runs the real Auth.js OAuth flow (Auth.js keeps its CSRF, `state` and PKCE
+ * checks), then hard-navigates to the origin-guarded callback URL on success.
+ * The same button signs existing Google customers in and creates a new
+ * customer account on first use; account-linking rules live server-side in
+ * `lib/data/google-oauth.ts`. When Google is not configured on a deployment
+ * the button stays visible but explains that Google sign-in is unavailable.
  */
 export function SocialButtons() {
   const [googlePending, setGooglePending] = useState(false);
@@ -80,7 +71,9 @@ export function SocialButtons() {
          server without Google configured shows one clear message instead. */
       const providers = await getProviders();
       if (!providers?.google) {
-        toast.warning(loginErrorMessage("GOOGLE_UNAVAILABLE"));
+        // AUTH_MESSAGES key, not an Auth.js error type: loginErrorMessage()
+        // would fall back to the generic server error for this code.
+        toast.warning(AUTH_MESSAGES.GOOGLE_UNAVAILABLE);
         return;
       }
 
@@ -123,32 +116,16 @@ export function SocialButtons() {
   };
 
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onGoogleSignIn}
-        disabled={googlePending}
-        className="h-12 gap-2.5 rounded-full border-glass-border bg-glass text-sm font-medium transition-all duration-400 ease-[var(--ease-luxe)] hover:border-primary/40 hover:bg-white/8 hover:text-foreground"
-      >
-        {GoogleMark()}
-        Google
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() =>
-          toast.warning("Apple sign-in is currently unavailable", {
-            description: "Please sign in with your email and password.",
-            duration: Infinity,
-            closeButton: true,
-          })
-        }
-        className="h-12 gap-2.5 rounded-full border-glass-border bg-glass text-sm font-medium transition-all duration-400 ease-[var(--ease-luxe)] hover:border-primary/40 hover:bg-white/8 hover:text-foreground"
-      >
-        {AppleMark()}
-        Apple
-      </Button>
-    </div>
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onGoogleSignIn}
+      disabled={googlePending}
+      aria-busy={googlePending}
+      className="h-12 w-full gap-2.5 rounded-full border-glass-border bg-glass text-sm font-medium transition-all duration-400 ease-[var(--ease-luxe)] hover:border-primary/40 hover:bg-white/8 hover:text-foreground"
+    >
+      {GoogleMark()}
+      {googlePending ? "Connecting to Google…" : "Continue with Google"}
+    </Button>
   );
 }
