@@ -61,11 +61,11 @@ function Panel({
   );
 }
 
-/** Name, email, phone, birthday and gender. */
+/** Name, email, birthday and gender. */
 export function ProfileDetailsForm() {
   const profile = useDashboardStore((state) => state.profile);
   const updateProfile = useDashboardStore((state) => state.updateProfile);
-  /* The name/email/phone a real account must edit come from the session, so the
+  /* The name/email a real account must edit come from the session, so the
      form is never blank just because the store has not hydrated yet. */
   const { user } = useDashboardSession();
 
@@ -79,7 +79,6 @@ export function ProfileDetailsForm() {
     defaultValues: {
       fullName: user.name,
       email: user.email,
-      phone: user.phone,
       dateOfBirth: profile.dateOfBirth,
       gender: profile.gender,
     },
@@ -90,18 +89,16 @@ export function ProfileDetailsForm() {
     reset({
       fullName: user.name,
       email: user.email,
-      phone: user.phone,
       dateOfBirth: profile.dateOfBirth,
       gender: profile.gender,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- identity key only
-  }, [user.id, user.name, user.email, user.phone]);
+  }, [user.id, user.name, user.email]);
 
   const onSubmit = (values: ProfileValues) => {
     updateProfile({
       name: values.fullName,
       email: values.email,
-      phone: values.phone,
       dateOfBirth: values.dateOfBirth,
       gender: values.gender,
     });
@@ -137,16 +134,6 @@ export function ProfileDetailsForm() {
             disabled
             className={cn(checkoutInputClass, "cursor-not-allowed px-3 opacity-60")}
             {...register("email")}
-          />
-        </Field>
-
-        <Field label="Phone" htmlFor="profile-phone" error={errors.phone?.message}>
-          <input
-            id="profile-phone"
-            autoComplete="tel"
-            className={cn(checkoutInputClass, "px-3")}
-            aria-invalid={Boolean(errors.phone)}
-            {...register("phone")}
           />
         </Field>
 

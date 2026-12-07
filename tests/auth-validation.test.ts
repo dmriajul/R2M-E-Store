@@ -6,12 +6,13 @@ import { AUTH_MESSAGES, authErrorMessage, isAuthWarning, loginErrorMessage } fro
 import { authValidationErrors, loginSchema, registerSchema, registerApiSchema, scorePassword, PASSWORD_RULES } from "../lib/validations/auth";
 import { installTestDatabase } from "./support/test-database";
 
-const valid = { fullName: "Professional Shopper", email: "shopper@example.com", phone: "", password: "ChosenStrong123!", confirmPassword: "ChosenStrong123!", acceptedTerms: true };
+const valid = { fullName: "Professional Shopper", email: "shopper@example.com", password: "ChosenStrong123!", confirmPassword: "ChosenStrong123!", acceptedTerms: true };
 for (const [label, values, message, field] of [
-  ["empty identifier", { email: "" }, AUTH_MESSAGES.IDENTIFIER_REQUIRED, "email"],
-  ["whitespace identifier", { email: "   " }, AUTH_MESSAGES.IDENTIFIER_REQUIRED, "email"],
+  ["empty email", { email: "" }, AUTH_MESSAGES.EMAIL_REQUIRED, "email"],
+  ["whitespace email", { email: "   " }, AUTH_MESSAGES.EMAIL_REQUIRED, "email"],
   ["invalid email", { email: "invalid@" }, AUTH_MESSAGES.INVALID_EMAIL, "email"],
-  ["invalid phone", { email: "12" }, AUTH_MESSAGES.INVALID_PHONE, "email"],
+  ["phone number instead of email", { email: "01712345678" }, AUTH_MESSAGES.INVALID_EMAIL, "email"],
+  ["international phone number instead of email", { email: "+8801712345678" }, AUTH_MESSAGES.INVALID_EMAIL, "email"],
   ["empty password", { password: "" }, AUTH_MESSAGES.PASSWORD_REQUIRED, "password"],
 ] as const) {
   test(`login validation: ${label}`, () => {
@@ -44,7 +45,8 @@ for (const [label, values, message, field] of [
   ["mismatch", { confirmPassword: "Different123!" }, AUTH_MESSAGES.PASSWORD_MISMATCH, "confirmPassword"],
   ["confirmation required", { confirmPassword: "" }, AUTH_MESSAGES.CONFIRM_PASSWORD_REQUIRED, "confirmPassword"],
   ["terms required", { acceptedTerms: false }, AUTH_MESSAGES.TERMS_REQUIRED, "acceptedTerms"],
-  ["invalid phone", { phone: "<phone>" }, AUTH_MESSAGES.INVALID_PHONE, "phone"],
+  ["email required", { email: "" }, AUTH_MESSAGES.EMAIL_REQUIRED, "email"],
+  ["phone number is not an email", { email: "+8801712345678" }, AUTH_MESSAGES.INVALID_EMAIL, "email"],
 ] as const) {
   test(`registration validation: ${label}`, () => {
     const result = registerSchema.safeParse({ ...valid, ...values });
@@ -55,19 +57,18 @@ for (const [label, values, message, field] of [
 test("UI/API share safe normalization, five rules, 72-byte boundary and exact passwords", () => {
   const password = `  Aa1!${"x".repeat(64)}  `;
   assert.equal(new TextEncoder().encode(password).length, 72);
-  const input = { ...valid, fullName: "  Shopper Name  ", email: " Shopper@Example.COM ", phone: " +880 1700 000000 ", password, confirmPassword: password };
+  const input = { ...valid, fullName: "  Shopper Name  ", email: " Shopper@Example.COM ", password, confirmPassword: password };
   const ui = registerSchema.parse(input);
   const api = registerApiSchema.parse({ ...input, name: input.fullName, fullName: undefined, role: "SUPER_ADMIN" });
   assert.equal(api.name, ui.fullName);
   assert.equal(api.email, ui.email);
-  assert.equal(api.phone, ui.phone);
   assert.equal(api.password, password);
   assert.equal(ui.password, password);
   assert.equal("role" in api, false);
   assert.equal(PASSWORD_RULES.length, 5);
   assert.equal(scorePassword(""), 0);
   assert.equal(scorePassword(valid.password), 5);
-  assert.ok(registerSchema.safeParse(valid).success, "Phone is optional on both sides");
+  assert.ok(registerSchema.safeParse(valid).success, "Name + email + password registers");
   assert.ok(registerApiSchema.safeParse({ name: valid.fullName, email: valid.email, password: valid.password }).success, "Legacy API clients need not send confirmation/terms");
 });
 test("fixed mappings handle unknown/prototype values safely; login never suggests a fixture account", () => {
@@ -89,38 +90,31 @@ test("empty registration emits required codes, not Zod data or supplied values",
   const result = registerApiSchema.safeParse({});
   assert.equal(result.success, false);
   if (!result.success) {
-    // No identifiers means the email key is absent from form errors too —
-    // the identifier requirement surfaces only once name+password are valid.
-    assert.deepEqual(authValidationErrors(result.error), { code: "REQUIRED_FIELDS", fieldErrors: { name: "REQUIRED_FIELDS", password: "PASSWORD_REQUIRED" } });
+    // Email is required again (no phone-only accounts), so it is reported
+    // alongside name and password.
+    assert.deepEqual(authValidationErrors(result.error), { code: "REQUIRED_FIELDS", fieldErrors: { name: "REQUIRED_FIELDS", email: "EMAIL_REQUIRED", password: "PASSWORD_REQUIRED" } });
   }
 });
-test("registration requires at least one identifier once name and password are valid", () => {
+test("registration requires an email once name and password are valid (no phone-only accounts)", () => {
   const result = registerApiSchema.safeParse({ name: "ABC", password: "SecretPass123!", confirmPassword: "SecretPass123!", acceptedTerms: true });
   assert.equal(result.success, false);
   if (!result.success) {
-    assert.deepEqual(authValidationErrors(result.error), { code: "IDENTIFIER_REQUIRED", fieldErrors: { email: "IDENTIFIER_REQUIRED" } });
+    assert.deepEqual(authValidationErrors(result.error), { code: "REQUIRED_FIELDS", fieldErrors: { email: "EMAIL_REQUIRED" } });
   }
 });
-test("registration accepts a phone-only account and normalizes the number", () => {
+test("registration with only a phone number is rejected and the phone value is never accepted", () => {
   const result = registerApiSchema.safeParse({ name: "ABC", password: "SecretPass123!", confirmPassword: "SecretPass123!", acceptedTerms: true, phone: " +880 1712-345678 " });
-  assert.equal(result.success, true);
-  if (result.success) {
-    assert.equal(result.data.email, undefined, "phone mode must not send an empty email");
-    assert.equal(result.data.phone, "+8801712345678");
-  }
+  assert.equal(result.success, false, "a phone number can no longer create an account");
+  const withEmail = registerApiSchema.safeParse({ name: "ABC", email: "abc@example.com", password: "SecretPass123!", phone: "+8801712345678" });
+  assert.equal(withEmail.success, true);
+  if (withEmail.success) assert.equal("phone" in withEmail.data, false, "unknown phone keys are stripped, never stored");
 });
-test("registration rejects malformed phone identifiers with INVALID_PHONE", () => {
-  const result = registerApiSchema.safeParse({ name: "ABC", password: "SecretPass123!", confirmPassword: "SecretPass123!", acceptedTerms: true, phone: "<phone>" });
-  assert.equal(result.success, false);
-  if (!result.success) {
-    assert.equal(result.error.issues[0]?.path[0], "phone");
-    assert.equal(result.error.issues[0]?.message, AUTH_MESSAGES.INVALID_PHONE);
+test("login rejects phone-number identifiers before any lookup", () => {
+  for (const identifier of [" 01712-345678 ", "+8801712345678", "008801712345678"]) {
+    const result = loginSchema.safeParse({ email: identifier, password: "password123", remember: true });
+    assert.equal(result.success, false, identifier);
+    if (!result.success) assert.equal(result.error.issues[0]?.message, AUTH_MESSAGES.INVALID_EMAIL);
   }
-});
-test("login accepts a phone identifier and normalizes it", () => {
-  const result = loginSchema.safeParse({ email: " 01712-345678 ", password: "password123", remember: true });
-  assert.equal(result.success, true);
-  if (result.success) assert.equal(result.data.email, "+8801712345678");
 });
 
 const env = { ...process.env };

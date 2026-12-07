@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { TurnstileCaptcha } from "@/components/TurnstileCaptcha";
 import { CaptchaBypassNotice } from "@/components/auth/CaptchaBypassNotice";
@@ -15,7 +15,7 @@ import { AuthFeedback } from "@/components/auth/AuthFeedback";
 import { useAuthFeedback } from "@/hooks/useAuthFeedback";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Mail, Phone, Sparkles, User } from "lucide-react";
+import { Loader2, Mail, Sparkles, User } from "lucide-react";
 import { queueAuthSuccess } from "@/lib/auth-flash";
 import { registerSchema, type RegisterValues } from "@/lib/validations";
 import { AuthCard } from "@/components/auth/AuthCard";
@@ -38,15 +38,11 @@ export default function RegisterPage() {
   const submissionInFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const [captchaAttempted, setCaptchaAttempted] = useState(false);
-  /* Which identifier the customer is registering with — exactly one is shown
-     and required; the other is cleared so stale values never validate. */
-  const [identifierMode, setIdentifierMode] = useState<"email" | "phone">("email");
 
   const {
     register,
     handleSubmit,
     watch,
-    setValue,
     setError,
     clearErrors,
     formState: { errors, isValid, isSubmitting },
@@ -55,7 +51,6 @@ export default function RegisterPage() {
     defaultValues: {
       fullName: "",
       email: "",
-      phone: "",
       password: "",
       confirmPassword: "",
       acceptedTerms: false,
@@ -64,26 +59,6 @@ export default function RegisterPage() {
   });
 
   const password = watch("password");
-
-  const switchIdentifierMode = (next: "email" | "phone") => {
-    if (next === identifierMode) return;
-    setIdentifierMode(next);
-    setValue(next === "email" ? "phone" : "email", "", { shouldDirty: true });
-    clearErrors(["email", "phone"]);
-    feedback.clear();
-  };
-
-  /* The schema reports "provide an email or phone" on the email field; when
-     the phone tab is active that field is hidden, so mirror the message onto
-     the visible identifier field instead of leaving the form silently invalid. */
-  useEffect(() => {
-    if (identifierMode !== "phone") return;
-    const emailError = errors.email;
-    if (emailError && !errors.phone) {
-      setError("phone", { type: emailError.type, message: emailError.message });
-      clearErrors("email");
-    }
-  }, [errors, identifierMode, setError, clearErrors]);
 
   const onSubmit = async (values: RegisterValues) => {
     if (submissionInFlight.current) return;
@@ -104,10 +79,7 @@ export default function RegisterPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: values.fullName,
-          /* The inactive identifier was cleared on tab switch — at most one
-             is sent, and the API requires at least one. */
-          email: values.email || undefined,
-          phone: values.phone || undefined,
+          email: values.email,
           password: values.password,
           confirmPassword: values.confirmPassword,
           acceptedTerms: values.acceptedTerms,
@@ -124,7 +96,7 @@ export default function RegisterPage() {
 
       if (!response.ok) {
         const code: AuthErrorCode = isAuthErrorCode(payload.code) ? payload.code : "SERVER_ERROR";
-        const fields = { name: "fullName", email: "email", phone: "phone", password: "password", confirmPassword: "confirmPassword", acceptedTerms: "acceptedTerms" } as const;
+        const fields = { name: "fullName", email: "email", password: "password", confirmPassword: "confirmPassword", acceptedTerms: "acceptedTerms" } as const;
         let focus = true;
         for (const [apiField, formField] of Object.entries(fields)) {
           const fieldCode = payload.fieldErrors?.[apiField];
@@ -137,11 +109,10 @@ export default function RegisterPage() {
         return;
       }
 
-      queueAuthSuccess(identifierMode === "phone" ? "PHONE_ACCOUNT_CREATED" : "ACCOUNT_CREATED");
-      // Customer sign-in requires verification. The server picks the right
-      // pending page for the identifier it actually stored (email link vs
-      // phone OTP) — including the generic duplicate response, which points
-      // at the same page for this mode.
+      queueAuthSuccess("ACCOUNT_CREATED");
+      // Customer sign-in requires email verification. The server returns the
+      // pending page — including for the generic duplicate response, which
+      // is indistinguishable from a real registration.
       const redirectTo =
         typeof payload.data?.redirectTo === "string"
           ? payload.data.redirectTo
@@ -211,33 +182,7 @@ export default function RegisterPage() {
             )}
           </div>
 
-          {/* Identifier: Email OR Phone number — exactly one */}
-          <div className="flex flex-col gap-2">
-            <span id="register-identifier-label" className="text-[11px] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-              Sign up with
-            </span>
-            <div role="tablist" aria-labelledby="register-identifier-label" className="grid grid-cols-2 gap-1 rounded-full border border-glass-border bg-glass p-1">
-              {([["email", "Email"], ["phone", "Phone number"]] as const).map(([mode, label]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  role="tab"
-                  aria-selected={identifierMode === mode}
-                  onClick={() => switchIdentifierMode(mode)}
-                  className={`rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-widest transition-colors duration-300 ${
-                    identifierMode === mode
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Email */}
-          {identifierMode === "email" && (
+          {/* Email (required — the account identifier) */}
           <div className="flex flex-col gap-2">
             <label htmlFor="register-email" className="text-[11px] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
               Email
@@ -261,34 +206,6 @@ export default function RegisterPage() {
               </p>
             )}
           </div>
-          )}
-
-          {/* Phone */}
-          {identifierMode === "phone" && (
-          <div className="flex flex-col gap-2">
-            <label htmlFor="register-phone" className="text-[11px] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-              Phone Number
-            </label>
-            <div className="relative">
-              <Phone aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="register-phone"
-                aria-describedby={errors.phone ? "register-phone-error" : undefined}
-                type="tel"
-                autoComplete="tel"
-                placeholder="+880 1700 000000"
-                aria-invalid={Boolean(errors.phone)}
-                className={FIELD_CLASS}
-                {...register("phone")}
-              />
-            </div>
-            {errors.phone && (
-              <p id="register-phone-error" role="alert" className="text-xs text-rose">
-                {errors.phone.message}
-              </p>
-            )}
-          </div>
-          )}
 
           {/* Password */}
           <div className="flex flex-col gap-2">
@@ -415,7 +332,7 @@ export default function RegisterPage() {
         <div className="my-6 flex items-center gap-4">
           <Separator className="flex-1 bg-glass-border" />
           <span className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
-            or continue with
+            or
           </span>
           <Separator className="flex-1 bg-glass-border" />
         </div>

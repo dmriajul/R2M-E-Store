@@ -49,7 +49,6 @@ test("successful new customer registration creates a CUSTOMER, hashes the passwo
     {
       name: "Buyer One",
       email: "Buyer@Example.com",
-      phone: "+8801711111111",
       password: "SecretPass123!",
     },
     issued.record,

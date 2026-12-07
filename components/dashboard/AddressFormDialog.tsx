@@ -210,7 +210,7 @@ export function AddressFormDialog({
           </Field>
 
           <Field
-            label="Phone"
+            label="Phone (optional)"
             htmlFor="address-phone"
             error={errors.phone?.message}
             className="sm:col-span-2"

@@ -16,27 +16,21 @@ const PASSWORD = "ChosenPass123!";
 const env = { ...process.env };
 const originalFetch = globalThis.fetch;
 const scope = globalThis as typeof globalThis & { prisma?: unknown; prismaUnavailable?: boolean };
-let smsDeliveries = 0;
 
 afterEach(() => {
   process.env = { ...env };
   globalThis.fetch = originalFetch;
   delete scope.prisma;
   delete scope.prismaUnavailable;
-  smsDeliveries = 0;
 });
 
-function setup({ sms = false } = {}) {
+function setup() {
   const fixture = installTestDatabase();
   process.env.TURNSTILE_SECRET_KEY = "unit-only-secret";
   process.env.TURNSTILE_ALLOWED_HOSTNAMES = "localhost";
   // fixtureToken() refuses to mint a token without the isolated provider flag
   // (each test file runs in its own process — set it here, not globally).
   process.env.TURNSTILE_TEST_PROVIDER = "isolated";
-  if (sms) {
-    process.env.SMS_PROVIDER = "generic";
-    process.env.SMS_WEBHOOK_URL = "https://sms.test/send";
-  }
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.includes("/siteverify")) {
@@ -44,10 +38,6 @@ function setup({ sms = false } = {}) {
       const token = (body.get("response") ?? "").split(":");
       const action = token[0] === "fixture" && token[1] ? token[1] : undefined;
       return Response.json({ success: true, ...(action ? { action } : {}), hostname: "localhost" });
-    }
-    if (url.includes("sms.test")) {
-      smsDeliveries += 1;
-      return new Response("ok", { status: 200 });
     }
     throw new Error(`unexpected fetch: ${url}`);
   }) as typeof fetch;
@@ -79,8 +69,6 @@ type Body = {
       name: string;
       email: string | null;
       emailVerified: Date | null;
-      phone: string | null;
-      phoneVerified: Date | null;
       role: string;
       avatar: string | null;
       deletedAt: Date | null;
@@ -152,10 +140,13 @@ test("email duplicate registration is indistinguishable from a real success", as
   // the duplicate from the real response (the original F1 defect).
   assert.equal(real.body.data.email, "parity@example.com");
   assert.equal(fake.body.data.email, "parity@example.com");
-  assert.equal(fake.body.data.phone, null);
   assert.equal(fake.body.data.emailVerified, null);
-  assert.equal(fake.body.data.phoneVerified, null);
   assert.equal(fake.body.data.redirectTo, "/auth/verify-email-pending");
+  // No account-level phone fields exist on either response.
+  for (const body of [real.body.data, fake.body.data]) {
+    assert.equal("phone" in body, false);
+    assert.equal("phoneVerified" in body, false);
+  }
 
   // A duplicate submitted under a DIFFERENT name echoes that name (the
   // caller's own input) — never the stored account's name.
@@ -175,26 +166,18 @@ test("email duplicate parity holds for case/whitespace variants (normalised iden
   assert.equal(fake.body.data.email, "case@example.com");
 });
 
-test("phone duplicate registration is indistinguishable from a real success", async () => {
-  setup({ sms: true });
-  const real = await registerOnce({ name: "Parity Shopper", phone: "+8801712345678" });
-  // Same number in a different legacy format — must normalise identically.
-  const fake = await registerOnce({ name: "Parity Shopper", phone: "01712-345678" });
+test("phone-only registration is rejected with a field error and creates nothing", async () => {
+  const fixture = setup();
+  const response = await registerOnce({ name: "Phone Shopper", phone: "+8801712345678" });
+  assert.equal(response.status, 422);
+  const body = response.body as unknown as { success: boolean; code: string; fieldErrors: Record<string, string> };
+  assert.equal(body.success, false);
+  assert.equal(body.fieldErrors.email, "EMAIL_REQUIRED");
+  assert.equal(fixture.rows("user").length, 0, "no account without an email");
 
-  assertParity(real, fake, "phone");
-  assert.equal(real.body.data.phone, "+8801712345678");
-  assert.equal(fake.body.data.phone, "+8801712345678");
-  assert.equal(fake.body.data.email, null);
-  assert.equal(fake.body.data.phoneVerified, null, "never pre-verified");
-  assert.equal(fake.body.data.redirectTo, "/auth/verify-phone-pending");
-
-  const renamed = await registerOnce({ name: "Someone Else", phone: "01712345678" });
-  assert.equal(renamed.status, 201);
-  assert.equal(renamed.body.data.name, "Someone Else");
-  assert.equal(renamed.body.data.phone, "+8801712345678");
-
-  // Nothing is created or sent for duplicates: exactly one account and the
-  // single dispatch from the first (real) registration.
-  await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.equal(smsDeliveries, 1, "only the real registration sends an SMS");
+  // A phone number typed into the email field is not an email either.
+  const typedIntoEmail = await registerOnce({ name: "Phone Shopper", email: "01712345678" });
+  assert.equal(typedIntoEmail.status, 422);
+  assert.equal((typedIntoEmail.body as unknown as { code: string }).code, "INVALID_EMAIL");
+  assert.equal(fixture.rows("user").length, 0);
 });

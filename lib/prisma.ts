@@ -28,8 +28,6 @@ export interface PrismaLikeClient {
   user: PrismaDelegate;
   /** OAuth identity links (`GoogleIdentity`) — see lib/data/google-oauth.ts. */
   googleIdentity: PrismaDelegate;
-  /** Phone-OTP challenges (`PhoneOtp`) — see lib/phone-verification.ts. */
-  phoneOtp: PrismaDelegate;
   verificationToken: PrismaDelegate;
   /** Role-change audit trail (`RoleChange`) — see lib/data/admin-users.ts. */
   roleChange: PrismaDelegate;

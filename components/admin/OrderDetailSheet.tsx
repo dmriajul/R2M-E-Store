@@ -313,7 +313,7 @@ export function OrderDetailSheet({ orderId, onOpenChange }: OrderDetailSheetProp
                     <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
                       <Detail label="Name" value={order.customer.name} />
                       <Detail label="Email" value={order.customer.email} />
-                      <Detail label="Phone" value={order.customer.phone} />
+                      <Detail label="Phone" value={order.customer.phone || "Not provided"} />
                       <Detail label="Payment" value={order.paymentMethod} />
                     </dl>
                   </section>

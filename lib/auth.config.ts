@@ -68,24 +68,24 @@ export const authConfig = {
         /* Legacy `ADMIN` rows normalise to `SUPER_ADMIN` for the whole app. */
         token.role = normalizeRole(user.role);
         token.name = user.name ?? token.name;
-        token.phone = user.phone;
         token.emailVerified = Boolean(user.emailVerified);
-        token.phoneVerified = Boolean(user.phoneVerified);
       }
+      // Account-level phone auth was removed: drop phone claims carried by
+      // tokens issued before this release so they never reach the session.
+      delete (token as Record<string, unknown>).phone;
+      delete (token as Record<string, unknown>).phoneVerified;
       return token;
     },
     session({ session, token }) {
       if (session.user) {
         session.user.id = typeof token.id === "string" ? token.id : (token.sub ?? "");
         session.user.role = normalizeRole(typeof token.role === "string" ? token.role : null);
-        session.user.phone = typeof token.phone === "string" ? token.phone : undefined;
       }
       return {
         ...session,
         user: {
           ...session.user,
           emailVerified: token.emailVerified === true,
-          phoneVerified: token.phoneVerified === true,
         },
       };
     },

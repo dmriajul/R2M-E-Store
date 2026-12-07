@@ -79,15 +79,6 @@ export default function AdminCustomersPage() {
       ),
     },
     {
-      key: "phone",
-      label: "Phone",
-      render: (customer) => (
-        <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-          {customer.phone}
-        </span>
-      ),
-    },
-    {
       key: "orders",
       label: "Orders",
       align: "center",

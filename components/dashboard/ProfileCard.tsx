@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Cake, Gift, Mail, Phone, Wallet } from "lucide-react";
+import { Camera, Cake, Gift, Mail, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { cn, formatMonthYear, formatPrice, initials } from "@/lib/utils";
 import { useDashboardSession } from "@/components/dashboard/DashboardSessionProvider";
@@ -13,9 +13,7 @@ export function ProfileCard() {
   const profile = useDashboardStore((state) => state.profile);
 
   const chips = [
-    // Phone-only accounts have no email — show the number once, not a blank chip.
-    ...(user.email ? [{ icon: Mail, label: user.email }] : []),
-    { icon: Phone, label: user.phone || profile.phone },
+    { icon: Mail, label: user.email },
     ...(profile.memberSince
       ? [{ icon: Wallet, label: `Member since ${formatMonthYear(profile.memberSince)}` }]
       : []),

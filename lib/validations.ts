@@ -15,7 +15,6 @@ export {
   LOGIN_ERROR_MESSAGES,
   PASSWORD_MIN_LENGTH,
   PASSWORD_RULES,
-  PHONE_REGEX,
   REGISTER_ERROR_MESSAGES,
   checkPasswordStrength,
   constantTimeCompare,
@@ -28,7 +27,6 @@ export {
   registerSchema,
   sanitizeEmail,
   sanitizeInput,
-  sanitizePhone,
   scorePassword,
   validateEmail,
   validateLoginServerInput,
@@ -53,19 +51,31 @@ const requiredString = (field: string, min = 2) =>
   z.string().trim().min(min, `${field} must be at least ${min} characters`);
 
 /* -------------------------------------------------------------------------- */
+/*  Optional delivery phone                                                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Delivery contact phone — **optional** everywhere (checkout, saved
+ * addresses, order API). It is delivery data only, never an account or login
+ * identifier. Absent/blank is stored as `""` (the existing order write path
+ * passes the value through unchanged); a value that *is* provided must still
+ * be a valid Bangladesh mobile number so couriers can actually reach it.
+ */
+export const BD_MOBILE_REGEX = /^(?:\+?88)?01[3-9]\d{8}$/;
+export const BD_MOBILE_MESSAGE = "Enter a Bangladesh mobile number (01XXXXXXXXX)";
+const stripPhonePunctuation = (value: string): string => value.replace(/[\s()-]/g, "");
+
+/* -------------------------------------------------------------------------- */
 /*  Checkout                                                                  */
 /* -------------------------------------------------------------------------- */
 
 export const contactSchema = z.object({
   email: z.string().trim().min(1, "Email is required").email("Enter a valid email address"),
+  /** Optional delivery contact phone — checkout never requires it. */
   phone: z
     .string()
     .trim()
-    .min(1, "Phone number is required")
-    .refine(
-      (value) => /^(?:\+?88)?01[3-9]\d{8}$/.test(value.replace(/[\s()-]/g, "")),
-      "Enter a Bangladesh mobile number (01XXXXXXXXX)",
-    ),
+    .refine((value) => value === "" || BD_MOBILE_REGEX.test(stripPhonePunctuation(value)), BD_MOBILE_MESSAGE),
   marketingOptIn: z.boolean(),
 });
 
@@ -312,15 +322,18 @@ export const createOrderSchema = z.object({
   contact: z.object({
     name: z.string().trim().min(2, "Enter your name"),
     email: z.string().trim().email("Enter a valid email"),
-    phone: z
-      .string()
-      .trim()
-      .transform((value) => value.replace(/[\s()-]/g, ""))
-      .pipe(
-        z
-          .string()
-          .regex(/^(?:\+?88)?01[3-9]\d{8}$/, "Enter a Bangladesh mobile number (01XXXXXXXXX)"),
-      ),
+    /**
+     * Optional delivery phone: missing/null/blank → `""`; a provided value is
+     * normalised (punctuation stripped) and must be a Bangladesh mobile.
+     */
+    phone: z.preprocess(
+      (value) => (value === undefined || value === null ? "" : value),
+      z
+        .string()
+        .trim()
+        .transform(stripPhonePunctuation)
+        .refine((value) => value === "" || BD_MOBILE_REGEX.test(value), BD_MOBILE_MESSAGE),
+    ),
   }),
   shipping: z
     .object({
@@ -427,11 +440,11 @@ export const addressSchema = z.object({
   state: z.string().trim().optional(),
   postalCode: requiredString("Postal code", 3),
   country: z.string().min(1, "Select a country"),
+  /** Optional delivery contact phone for this address. */
   phone: z
     .string()
     .trim()
-    .min(1, "Phone number is required")
-    .regex(/^[+()\-\s0-9]{7,20}$/, "Enter a valid phone number"),
+    .refine((value) => value === "" || /^[+()\-\s0-9]{7,20}$/.test(value), "Enter a valid phone number"),
   isDefault: z.boolean(),
 });
 
@@ -443,11 +456,6 @@ export const GENDER_OPTIONS = ["Female", "Male", "Non-binary", "Prefer not to sa
 export const profileSchema = z.object({
   fullName: requiredString("Full name", 3),
   email: z.string().trim().min(1, "Email is required").email("Enter a valid email"),
-  phone: z
-    .string()
-    .trim()
-    .min(1, "Phone number is required")
-    .regex(/^[+()\-\s0-9]{7,20}$/, "Enter a valid phone number"),
   dateOfBirth: z
     .string()
     .trim()

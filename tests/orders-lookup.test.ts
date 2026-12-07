@@ -1,19 +1,18 @@
 /**
- * F3 — order-history access for phone-only sessions.
+ * Order-history ownership for signed-in sessions.
  *
- * `GET /api/orders` used to 401 whenever `session.user.email` was null,
- * even for a fully authenticated phone-verified customer whose orders are
- * keyed by user id. The lookup helper is the exact logic the route uses.
+ * `GET /api/orders` resolves the shopper through `ordersLookupFromSession`
+ * (the exact logic the route uses): ownership is the signed-in user id
+ * whenever the session carries one, with the email path kept for legacy
+ * sessions that only expose an email.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ordersLookupFromSession } from "../lib/orders-lookup";
 
-test("phone-only session (id, no email) resolves to its own orders by user id", () => {
-  const lookup = ordersLookupFromSession({
-    user: { id: "user-phone-1", email: null, phoneVerified: true },
-  });
-  assert.deepEqual(lookup, { userId: "user-phone-1", email: "" });
+test("a session with an id but no email still resolves to its own orders by user id", () => {
+  const lookup = ordersLookupFromSession({ user: { id: "user-1", email: null } });
+  assert.deepEqual(lookup, { userId: "user-1", email: "" });
   assert.ok(lookup?.userId, "ownership is the signed-in user id");
 });
 
@@ -35,11 +34,4 @@ test("anonymous and empty sessions are rejected", () => {
   assert.equal(ordersLookupFromSession({ user: {} }), null);
   assert.equal(ordersLookupFromSession({ user: { email: null } }), null);
   assert.equal(ordersLookupFromSession({ user: { id: "   ", email: null } }), null);
-});
-
-test("a phone-only session never yields the rejected-null-email shape", () => {
-  // Regression: the old guard was `if (!session?.user?.email) → 401`.
-  const lookup = ordersLookupFromSession({ user: { id: "u1", email: null } });
-  assert.notEqual(lookup, null);
-  assert.equal(lookup?.userId, "u1");
 });

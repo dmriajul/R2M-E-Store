@@ -35,7 +35,6 @@ interface UserRow {
   id: string;
   name: string;
   email: string;
-  phone: string | null;
   role: string;
   createdAt: Date | string;
   deletedAt?: Date | string | null;
@@ -57,9 +56,7 @@ function toAdminUserAccount(
   return {
     id: row.id,
     name: row.name,
-    // Phone-only accounts store NULL email — the console shows the number.
     email: row.email ?? "",
-    phone: row.phone ?? "",
     role: normalizeRole(row.role),
     joinedAt: toIso(row.createdAt) ?? String(row.createdAt ?? ""),
     deletedAt: toIso(row.deletedAt),
@@ -92,7 +89,6 @@ const USER_SELECT = {
   id: true,
   name: true,
   email: true,
-  phone: true,
   role: true,
   createdAt: true,
   deletedAt: true,

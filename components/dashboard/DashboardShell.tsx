@@ -246,7 +246,7 @@ function SidebarIdentity() {
       <Avatar />
       <div className="hidden min-w-0 lg:block">
         <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
-        <p className="truncate text-xs text-muted-foreground">{user.email || user.phone}</p>
+        <p className="truncate text-xs text-muted-foreground">{user.email}</p>
       </div>
     </div>
   );
@@ -374,7 +374,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   <Avatar />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{user.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{user.email || user.phone}</p>
+                    <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                   </div>
                 </div>
 

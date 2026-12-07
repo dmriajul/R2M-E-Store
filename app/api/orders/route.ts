@@ -287,11 +287,9 @@ export async function POST(
 
 /**
  * Serves the signed-in shopper's orders through `ordersLookupFromSession`
- * (`lib/orders-lookup.ts`, covered by tests/orders-lookup.test.ts): a
- * phone-only session has `email: null` but a valid id and must not be
- * rejected (review finding F3) — ownership stays the signed-in user id
- * whenever the session carries one, with the email path kept for sessions
- * that only expose an email.
+ * (`lib/orders-lookup.ts`, covered by tests/orders-lookup.test.ts):
+ * ownership stays the signed-in user id whenever the session carries one,
+ * with the email path kept for sessions that only expose an email.
  */
 export async function GET(): Promise<NextResponse<ApiResponse<OrderRecord[]>>> {
   const lookup = ordersLookupFromSession(await auth());

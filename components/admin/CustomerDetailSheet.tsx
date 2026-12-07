@@ -90,7 +90,6 @@ export function CustomerDetailSheet({ customerId, onOpenChange }: CustomerDetail
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-foreground">{customer.name}</p>
                     <p className="truncate text-xs text-muted-foreground">{customer.email}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{customer.phone}</p>
                   </div>
                   <ActiveBadge active={customer.active} />
                 </section>
@@ -168,7 +167,8 @@ export function CustomerDetailSheet({ customerId, onOpenChange }: CustomerDetail
                         {address.city}
                         {address.state ? `, ${address.state}` : ""} {address.postalCode}
                         <br />
-                        {address.country} · {address.phone}
+                        {address.country}
+                        {address.phone ? ` · ${address.phone}` : ""}
                       </li>
                     ))}
                   </ul>

@@ -122,7 +122,6 @@ test("EP-1: Dashboard LogoutButton waits for Auth.js signOut to complete before 
     id: "shopper-1",
     name: "Shopper",
     email: "shopper@example.com",
-    phone: "01700000000",
   });
   useWishlistStore.getState().add("prod-1");
 

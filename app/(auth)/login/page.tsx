@@ -17,7 +17,7 @@ import { useAuthFeedback } from "@/hooks/useAuthFeedback";
 import { signIn, type SignInResponse } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Loader2, Mail, Phone, ShieldCheck } from "lucide-react";
+import { ArrowRight, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { loginSchema, type LoginValues } from "@/lib/validations";
 import { clearIdentityCaches } from "@/lib/session-cache";
@@ -63,18 +63,12 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
-    watch,
     formState: { errors, isSubmitting, isValid },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "", remember: true },
     mode: "all",
   });
-
-  /* One identifier field: email address or phone number. The icon follows the
-     shape of what is being typed (`@` → email, digits → phone). */
-  const identifier = watch("email");
-  const identifierIsEmail = (identifier ?? "").includes("@");
 
   const onSubmit = async (values: LoginValues) => {
     // React state updates are asynchronous. Consume from the hook's ref so one
@@ -167,42 +161,35 @@ export default function LoginPage() {
 
         <form ref={formRef} onChangeCapture={feedback.clear} onSubmit={handleSubmit(onSubmit)} className="mt-7 flex flex-col gap-5" noValidate>
           <AuthFeedback message={feedback.message} warning={feedback.warning} onDismiss={feedback.clear} />
-          {/* Email or phone number — one identifier field */}
+          {/* Email address — the only login identifier */}
           <div className="flex flex-col gap-2">
             <label
-              htmlFor="login-identifier"
+              htmlFor="login-email"
               className="text-[11px] font-semibold tracking-[0.2em] text-muted-foreground uppercase"
             >
-              Email or Phone Number
+              Email
             </label>
             <div className="relative">
-              {identifierIsEmail ? (
-                <Mail
-                  aria-hidden
-                  className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-              ) : (
-                <Phone
-                  aria-hidden
-                  className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-              )}
+              <Mail
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+              />
               <Input
-                id="login-identifier"
-                aria-describedby={errors.email ? "login-identifier-error" : undefined}
-                type="text"
-                autoComplete="username"
+                id="login-email"
+                aria-describedby={errors.email ? "login-email-error" : undefined}
+                type="email"
+                autoComplete="email"
                 autoCapitalize="none"
                 spellCheck={false}
-                inputMode="text"
-                placeholder="you@example.com or 01700 000000"
+                inputMode="email"
+                placeholder="you@example.com"
                 aria-invalid={Boolean(errors.email)}
                 className="h-12 rounded-xl border-glass-border bg-[#1A1A1A] pl-10 text-sm transition-colors duration-300 focus-visible:border-primary/60 focus-visible:ring-primary/25 aria-[invalid=true]:border-rose/60"
                 {...register("email")}
               />
             </div>
             {errors.email && (
-              <p id="login-identifier-error" role="alert" className="text-xs text-rose">
+              <p id="login-email-error" role="alert" className="text-xs text-rose">
                 {errors.email.message}
               </p>
             )}
@@ -280,7 +267,7 @@ export default function LoginPage() {
         <div className="my-6 flex items-center gap-4">
           <Separator className="flex-1 bg-glass-border" />
           <span className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
-            or continue with
+            or
           </span>
           <Separator className="flex-1 bg-glass-border" />
         </div>

@@ -55,18 +55,22 @@ async function solve() {
   await act(async () => widget.callback("isolated-token"));
 }
 
-test("login form: accessible inline validation of the email-or-phone identifier plus captcha gating preserve legacy passwords", async () => {
+test("login form: accessible inline email validation, phone numbers rejected, captcha gating preserves legacy passwords", async () => {
   const view = await mount(LoginPage);
   try {
     const submit = view.element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     assert.equal(submit.disabled, true);
     await solve();
     assert.equal(submit.disabled, true, "Captcha alone cannot enable submit");
-    await change(view.element, "#login-identifier", "not-an-email@");
-    assert.equal(view.element.querySelector("#login-identifier-error")?.textContent, AUTH_MESSAGES.INVALID_EMAIL);
-    assert.equal(view.element.querySelector("#login-identifier")?.getAttribute("aria-invalid"), "true");
-    assert.equal(view.element.querySelector("#login-identifier")?.getAttribute("aria-describedby"), "login-identifier-error");
-    await change(view.element, "#login-identifier", "customer@example.com");
+    await change(view.element, "#login-email", "not-an-email@");
+    assert.equal(view.element.querySelector("#login-email-error")?.textContent, AUTH_MESSAGES.INVALID_EMAIL);
+    assert.equal(view.element.querySelector("#login-email")?.getAttribute("aria-invalid"), "true");
+    assert.equal(view.element.querySelector("#login-email")?.getAttribute("aria-describedby"), "login-email-error");
+    // Phone numbers are no longer a login identifier.
+    await change(view.element, "#login-email", "01712345678");
+    assert.equal(view.element.querySelector("#login-email-error")?.textContent, AUTH_MESSAGES.INVALID_EMAIL);
+    assert.equal(view.element.querySelector("#login-email")?.getAttribute("type"), "email");
+    await change(view.element, "#login-email", "customer@example.com");
     await change(view.element, "#login-password", "short");
     assert.equal(submit.disabled, false, "New signup complexity must not lock out legacy accounts");
     await change(view.element, "#login-password", "");
@@ -96,7 +100,7 @@ test("login sends one non-empty Turnstile token to Credentials and remounts afte
 
   const view = await mount(LoginPage);
   try {
-    await change(view.element, "#login-identifier", "customer@example.com");
+    await change(view.element, "#login-email", "customer@example.com");
     await change(view.element, "#login-password", "legacy-password");
     await solve();
     const solvedGeneration = sequence;
@@ -153,7 +157,7 @@ test("local development login: real widget gates submission until a token is iss
 
     const submit = view.element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     assert.equal(submit.disabled, true, "An empty form stays disabled");
-    await change(view.element, "#login-identifier", "super-admin@example.com");
+    await change(view.element, "#login-email", "super-admin@example.com");
     await change(view.element, "#login-password", "CorrectLookingPassword1!");
     assert.equal(submit.disabled, true, "A challenge is required in development too");
     await solve();
@@ -202,10 +206,8 @@ test("registration form: five strength rules, mismatch, terms and captcha gating
         id: crypto.randomUUID(),
         name: "Shopper Name",
         email: "shopper@example.com",
-        phone: null,
         role: "CUSTOMER",
         emailVerified: null,
-        phoneVerified: null,
         avatar: null,
         rewardPoints: 0,
         totalSpent: 0,
@@ -311,4 +313,41 @@ test("feedback: errors persist, warnings are yellow, dismiss/replacement/unmount
     await act(async () => view.element.querySelector<HTMLButtonElement>("#show-error")!.click());
   } finally { await view.unmount(); }
   assert.ok(dismiss.mock.calls.filter((call) => call.arguments[0] === "persistent-error").length >= 2);
+});
+
+test("login and register show Email + Password + Continue with Google only — no phone field, tabs or Apple", async () => {
+  for (const [Page, prefix] of [[LoginPage, "login"], [RegisterPage, "register"]] as const) {
+    const view = await mount(Page);
+    try {
+      const text = view.element.textContent ?? "";
+      assert.ok(view.element.querySelector(`#${prefix}-email[type="email"]`), `${prefix}: email field`);
+      assert.ok(view.element.querySelector(`#${prefix}-password`), `${prefix}: password field`);
+      assert.equal(view.element.querySelector('input[type="tel"], [id*="phone"], [role="tablist"]'), null, `${prefix}: no phone input or email/phone tabs`);
+      const google = [...view.element.querySelectorAll("button")].find((button) => button.textContent?.includes("Continue with Google"));
+      assert.ok(google, `${prefix}: Continue with Google button`);
+      assert.equal(google.getAttribute("type"), "button", `${prefix}: Google never submits the credentials form`);
+      assert.doesNotMatch(text, /Apple|OTP|one-time code|phone number/i, `${prefix}: no other sign-in methods`);
+    } finally { await view.unmount(); }
+  }
+});
+
+test("Continue with Google explains clearly when Google is not configured on this deployment", async (context) => {
+  const originalFetch = globalThis.fetch;
+  const warnings = context.mock.method(toast, "warning", () => "google-unavailable");
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    // Production today: AUTH_GOOGLE_SECRET missing → the provider is not registered.
+    if (url === "/api/auth/providers") return Response.json({ credentials: { id: "credentials", name: "Email", type: "credentials" } });
+    throw new Error(`Unexpected request: ${url}`);
+  };
+  const view = await mount(RegisterPage);
+  try {
+    const google = [...view.element.querySelectorAll("button")].find((button) => button.textContent?.includes("Continue with Google"))!;
+    await act(async () => { google.click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    assert.equal(warnings.mock.callCount(), 1);
+    assert.equal(warnings.mock.calls[0]?.arguments[0], AUTH_MESSAGES.GOOGLE_UNAVAILABLE, "specific copy, not the generic server error");
+  } finally {
+    globalThis.fetch = originalFetch;
+    await view.unmount();
+  }
 });

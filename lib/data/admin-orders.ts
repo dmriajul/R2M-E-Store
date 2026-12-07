@@ -59,7 +59,8 @@ interface OrderRow {
   total: number;
   shippingName: string;
   shippingEmail: string;
-  shippingPhone: string;
+  /** Optional delivery phone (nullable column; the app writes "" when absent). */
+  shippingPhone: string | null;
   shippingAddress: string;
   shippingCity: string;
   shippingZip: string;
@@ -166,7 +167,7 @@ function toShippingAddress(row: OrderRow): Address {
     city: row.shippingCity,
     postalCode: row.shippingZip,
     country: row.shippingCountry,
-    phone: row.shippingPhone,
+    phone: row.shippingPhone ?? "",
     isDefault: true,
   };
 }
@@ -186,7 +187,7 @@ export function toAdminOrder(row: OrderRow): AdminOrder {
     customer: {
       name: row.shippingName,
       email: row.shippingEmail,
-      phone: row.shippingPhone,
+      phone: row.shippingPhone ?? "",
     },
     items: row.items.map((line) => toCartItem(line, placedAt)),
     totals: {

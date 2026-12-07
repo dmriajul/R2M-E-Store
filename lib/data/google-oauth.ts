@@ -51,11 +51,23 @@ interface UserRow {
   id: string;
   name: string;
   email: string;
-  phone: string | null;
   role: string;
   avatar: string | null;
   emailVerified: Date | null;
 }
+
+/**
+ * Only columns that exist in production — never the removed account-level
+ * phone columns (`User.phone`, `User.phoneVerified`).
+ */
+const USER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  avatar: true,
+  emailVerified: true,
+} as const;
 
 function isP2002(error: unknown): boolean {
   return (
@@ -71,7 +83,6 @@ function toAuthUser(row: UserRow): AuthUser {
     id: row.id,
     name: row.name,
     email: row.email,
-    phone: row.phone ?? undefined,
     role: row.role as AuthUser["role"],
     avatar: row.avatar ?? undefined,
     emailVerified: row.emailVerified,
@@ -109,7 +120,7 @@ export async function resolveGoogleIdentity(
       if (identity) {
         const user = (await db.user.findFirst({
           where: { id: identity.userId, deletedAt: null },
-          select: { id: true, name: true, email: true, phone: true, role: true, avatar: true, emailVerified: true },
+          select: USER_SELECT,
         })) as UserRow | null;
         // The identity points at a missing or soft-deleted account: refuse
         // rather than reactivate it.
@@ -137,7 +148,6 @@ export async function resolveGoogleIdentity(
           data: {
             name: input.name?.trim() || email.split("@")[0],
             email,
-            phone: null,
             password: passwordHash,
             role: "CUSTOMER",
             avatar: input.image ?? null,
@@ -145,7 +155,7 @@ export async function resolveGoogleIdentity(
             // without a separate verification round-trip.
             emailVerified: new Date(),
           },
-          select: { id: true, name: true, email: true, phone: true, role: true, avatar: true, emailVerified: true },
+          select: USER_SELECT,
         })) as UserRow;
         await tx.googleIdentity.create({
           data: {

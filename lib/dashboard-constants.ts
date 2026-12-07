@@ -111,7 +111,6 @@ export function getStockStatus(stock: number): StockStatus {
 export const EMPTY_DASHBOARD_PROFILE: DashboardUser = {
   name: "",
   email: "",
-  phone: "",
   memberSince: "",
   dateOfBirth: "",
   gender: "",

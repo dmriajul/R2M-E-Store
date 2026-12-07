@@ -264,15 +264,6 @@ export function StaffDirectory({ rows, currentUserId }: StaffDirectoryProps) {
       ),
     },
     {
-      key: "phone",
-      label: "Phone",
-      render: (account) => (
-        <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-          {account.phone || "—"}
-        </span>
-      ),
-    },
-    {
       key: "role",
       label: "Role",
       sortable: true,

@@ -1,3 +1,13 @@
+-- ===========================================================================
+-- SUPERSEDED — DO NOT APPLY. Kept unchanged below for history only.
+-- Account-level phone authentication was removed; see
+-- prisma/changes/20261207_remove_phone_auth.sql. Applying this file would
+-- re-create phone auth objects AND drop "User"."email" NOT NULL, which the
+-- current app (email + password + Google only) does not support. The files
+-- it references (lib/phone.ts, tests/migration-phone-normalization.test.ts)
+-- no longer exist.
+-- ===========================================================================
+--
 -- Additive change for an EXISTING MUKRA database. Apply with the deployment's
 -- reviewed SQL workflow (never `prisma db push`), BEFORE deploying the app
 -- build that ships the matching Prisma client. Requires your approval — this

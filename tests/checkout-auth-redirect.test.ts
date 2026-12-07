@@ -368,7 +368,7 @@ test("cart persistence + login return + empty-cart preservation: guest cart surv
 });
 
 
-test("F8: checkout banner — phone-verified shoppers are never nagged; neither-verified accounts get their own step", async (context) => {
+test("checkout banner: email-verified shoppers are never nagged; unverified accounts are guided to email verification", async (context) => {
   // createRequire resolves the same copy of next-auth/react that CheckoutFlow
   // gets through tsx's CJS interop — a native import() would create a second
   // SessionContext the component cannot see.
@@ -391,7 +391,6 @@ test("F8: checkout banner — phone-verified shoppers are never nagged; neither-
     email: string | null;
     role: "CUSTOMER";
     emailVerified: boolean;
-    phoneVerified: boolean;
   }) => {
     const session = {
       user,
@@ -418,55 +417,36 @@ test("F8: checkout banner — phone-verified shoppers are never nagged; neither-
     return view;
   };
 
-  // (a) Phone-verified, email not verified → NO banner at all (F8).
-  const phoneVerified = await renderWith({
-    id: "u-phone-ok",
-    name: "Phone Verified",
-    email: null,
+  // (a) Email verified → no banner at all.
+  const verified = await renderWith({
+    id: "u-email-ok",
+    name: "Email Verified",
+    email: "verified@example.com",
     role: "CUSTOMER",
-    emailVerified: false,
-    phoneVerified: true,
+    emailVerified: true,
   });
   try {
-    const text = phoneVerified.container.textContent ?? "";
-    assert.equal(text.includes("Please verify your email"), false, "no email nag for phone-verified");
-    assert.equal(text.includes("Please verify your phone"), false, "already phone-verified");
+    const text = verified.container.textContent ?? "";
+    assert.equal(text.includes("Please verify your email"), false, "no nag for a verified shopper");
     assert.equal(text.includes("Contact Information"), true, "checkout still renders");
   } finally {
-    await phoneVerified.unmount();
+    await verified.unmount();
   }
 
-  // (b) Neither verified, phone-only account → guided to the phone step.
-  const phoneOnly = await renderWith({
-    id: "u-phone-pending",
-    name: "Phone Pending",
-    email: null,
-    role: "CUSTOMER",
-    emailVerified: false,
-    phoneVerified: false,
-  });
-  try {
-    const text = phoneOnly.container.textContent ?? "";
-    assert.equal(text.includes("Please verify your phone"), true, "phone step shown");
-    assert.equal(text.includes("Please verify your email"), false, "never an email prompt without an email");
-    assert.ok(phoneOnly.container.querySelector('a[href="/auth/verify-phone-pending"]'));
-  } finally {
-    await phoneOnly.unmount();
-  }
-
-  // (c) Neither verified, email account → guided to the email step.
+  // (b) Email not verified → guided to the email step; checkout still usable.
   const emailPending = await renderWith({
     id: "u-email-pending",
     name: "Email Pending",
     email: "pending@example.com",
     role: "CUSTOMER",
     emailVerified: false,
-    phoneVerified: false,
   });
   try {
     const text = emailPending.container.textContent ?? "";
     assert.equal(text.includes("Please verify your email"), true, "email step shown");
     assert.ok(emailPending.container.querySelector('a[href="/auth/verify-email-pending"]'));
+    assert.equal(emailPending.container.querySelector('a[href="/auth/verify-phone-pending"]'), null, "no phone verification step exists");
+    assert.equal(text.includes("Contact Information"), true, "checkout still renders");
   } finally {
     await emailPending.unmount();
   }

@@ -56,11 +56,13 @@ CREATE POLICY "user_update_super_admin"
 --  leave the database over PostgREST, even for the account owner or a super
 --  admin. Column-level grants win over `SELECT *`: PostgREST silently narrows
 --  to the granted columns.
+--  (`User.phone` is no longer granted: account-level phone auth was removed —
+--  see prisma/changes/20261207_remove_phone_auth.sql.)
 -- ---------------------------------------------------------------------------
 REVOKE ALL ON public."User" FROM anon, authenticated;
 
 GRANT SELECT (
-  id, name, email, phone, role, avatar,
+  id, name, email, role, avatar,
   "deletedAt", "deletedById", "createdAt", "updatedAt"
 ) ON public."User" TO anon, authenticated;
 
@@ -68,7 +70,7 @@ GRANT SELECT (
 -- password (bcrypt, set only by the app's credential flows), the id and the
 -- timestamps are not updatable over the API.
 GRANT UPDATE (
-  name, email, phone, role, avatar, "deletedAt", "deletedById"
+  name, email, role, avatar, "deletedAt", "deletedById"
 ) ON public."User" TO anon, authenticated;
 
 -- ---------------------------------------------------------------------------

@@ -81,7 +81,7 @@ function AddressCard({
           {address.state ? `, ${address.state}` : ""} {address.postalCode}
         </p>
         <p className="text-muted-foreground">{address.country}</p>
-        <p className="mt-2 text-xs text-muted-foreground">{address.phone}</p>
+        {address.phone && <p className="mt-2 text-xs text-muted-foreground">{address.phone}</p>}
       </div>
 
       {!address.isDefault && (

@@ -115,6 +115,20 @@ test("merged login API uses generic errors for missing/malformed fields with val
     assert.equal((await response.json() as { code: string }).code, "INVALID_CREDENTIALS");
   }
 });
+test("login API rejects phone-number identifiers with the generic error and never queries the user table", async () => {
+  const fixture = setup();
+  let userLookups = 0;
+  const originalFindFirst = fixture.db.user.findFirst;
+  const originalFindUnique = fixture.db.user.findUnique;
+  fixture.db.user.findFirst = async (...args: Parameters<typeof originalFindFirst>) => { userLookups += 1; return originalFindFirst(...args); };
+  fixture.db.user.findUnique = async (...args: Parameters<typeof originalFindUnique>) => { userLookups += 1; return originalFindUnique(...args); };
+  for (const phone of ["01712345678", "+8801712345678", "8801712345678"]) {
+    const response = await POST(request({ email: phone, password: "AnyPassword123!" }));
+    assert.equal(response.status, 401, phone);
+    assert.equal((await response.json() as { code: string }).code, "INVALID_CREDENTIALS");
+  }
+  assert.equal(userLookups, 0, "phone identifiers are rejected by validation before any lookup");
+});
 test("merged login API unknown email and wrong password have identical safe responses", async (context) => {
   setup(); context.mock.method(console, "warn", () => {});
   await createUser({ name: "Merged Shopper", email: "merged@example.com", password });
