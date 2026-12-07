@@ -51,7 +51,12 @@ function ProfitKpiCard({ profit, margin }: { profit: number; margin: number }) {
  * support operator gets the order queue and a merchandiser gets stock — the same
  * matrix that guards the routes and the Server Actions.
  */
-export default function AdminDashboard() {
+export default function AdminDashboard({
+  systemHealth,
+}: {
+  /** Server-rendered System Health card (super admins only), shown under the greeting. */
+  systemHealth?: React.ReactNode;
+} = {}) {
   const { user, can } = useAdminSession();
   /* Starts as "Good morning" on the server, then follows the visitor's clock. */
   const [greeting, setGreeting] = useState("Good morning");
@@ -116,6 +121,8 @@ export default function AdminDashboard() {
           {ADMIN_ROLE_LABEL[user.role]}
         </p>
       </motion.header>
+
+      {systemHealth}
 
       {/* ---------- KPIs: revenue/profit is super-admin only ---------- */}
       {seesRevenue && (

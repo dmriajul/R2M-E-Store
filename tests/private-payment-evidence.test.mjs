@@ -20,7 +20,7 @@ class NextRequest extends Request { get nextUrl() { return new URL(this.url); } 
 
 async function harness() {
   const temp = await mkdtemp(path.join(tmpdir(), "mukra-private-test-"));
-  const state = { user: null, orders: new Map(), uploads: [], downloads: [], remoteRequests: [], cloudUploads: [], stock: 50, localOpens: [], unlinks: [], cloudDeletes: [], warnings: [], errors: [], env: { AUTH_SECRET: "isolated-payment-evidence-signing-secret-2026" } };
+  const state = { user: null, orders: new Map(), uploads: [], downloads: [], remoteRequests: [], cloudUploads: [], stock: 50, localOpens: [], unlinks: [], cloudDeletes: [], warnings: [], errors: [], alerts: [], env: { AUTH_SECRET: "isolated-payment-evidence-signing-secret-2026" } };
   const context = createContext({ URL, Response, Request, Headers, AbortSignal, Uint8Array, Buffer, FormData, File, TextEncoder, Date, structuredClone,
     console: { ...console, warn: (...args) => state.warnings.push(args), error: (...args) => state.errors.push(args) },
     process: { env: state.env, cwd: () => temp, pid: process.pid },
@@ -96,9 +96,12 @@ async function harness() {
       requireRole: (_session, roles) => gate(roles) },
     "@/lib/prisma": { getPrismaErrorCode: (error) => error?.code ?? null, requireDatabase: async (callback) => { state.databaseCalls = (state.databaseCalls ?? 0) + 1; return callback(db); } },
     "@/lib/data/media": { MediaError: class extends Error {}, deleteManagedImage: async () => { throw Error("No deletes in tests"); } },
+    // System alerts are a no-op here; occurrences are only recorded for assertions.
+    "@/lib/alert": { raiseSystemAlert: (code, options) => { state.alerts.push({ code, correlationId: options?.correlationId }); },
+      isDatabaseOutage: (error) => error?.name === "DatabaseUnavailableError" },
     "@/lib/cloudinary": {
       uploadBuffer: async (_bytes, options) => { state.uploads.push(options); if (state.uploadError) throw state.uploadError; state.afterCloudUpload?.(); return state.uploadResult ?? { public_id: `${options.folder}/${options.public_id}`, type: options.type, format: "png", bytes: png.length, secure_url: "https://res.cloudinary.com/approved/image/authenticated/NEVER-EXPOSE.png" }; },
-      uploadToCloudinary: async (_file, folder) => { state.cloudUploads.push(folder); return { url: `https://res.cloudinary.com/approved/image/upload/${folder}/return.png`, provider: "cloudinary" }; },
+      uploadToCloudinary: async (_file, folder) => { state.cloudUploads.push(folder); if (state.cloudUploadFails) return null; return { url: `https://res.cloudinary.com/approved/image/upload/${folder}/return.png`, provider: "cloudinary" }; },
       destroyImage: async (...args) => { state.cloudDeletes.push(args); throw Error("Unexpected remote delete"); },
       cloudinary: { uploader: { destroy: async (...args) => { state.cloudDeletes.push(args); throw Error("Unexpected remote delete"); } },
         api: { delete_resources_by_asset_ids: async (...args) => { state.cloudDeletes.push(args); throw Error("Unexpected remote delete"); } }, utils: { private_download_url: (publicId, format, options) => { state.downloads.push({ publicId, format, options }); return state.signedUrl ?? `https://api.cloudinary.com/v1_1/${options.cloud_name}/image/download?signature=SECRET&expires_at=${options.expires_at}`; } } },
@@ -1045,7 +1048,7 @@ test("M4 follow-up: missing/unknown wallet status has a neutral badge, never an 
 // validation, auth and persistence are doubles: this tests logging/HTTP mapping,
 // not Zod, Prisma, Next runtime, a database, email or network behavior.
 async function orderFailureProbe(error, stage = "persistence") {
-  const logs = [], state = { emails: 0, revalidations: 0 };
+  const logs = [], state = { emails: 0, revalidations: 0, alerts: [] };
   class Exhausted extends Error {
     constructor() { super("Your order could not be completed right now. Please try again."); this.code = "ORDER_TRANSACTION_RETRY_EXHAUSTED"; }
   }
@@ -1056,9 +1059,12 @@ async function orderFailureProbe(error, stage = "persistence") {
     "next/cache": { revalidatePath: () => { state.revalidations++; } },
     "next/server": { NextResponse, after: () => { state.emails++; } },
     "@/lib/auth": { auth: async () => ({ user: { id: "synthetic-shopper" } }) },
+    // No-op system alert double; occurrences are recorded for assertions only.
+    "@/lib/alert": { raiseSystemAlert: (code, options) => { state.alerts.push({ code, correlationId: options?.correlationId }); },
+      isDatabaseOutage: (error) => error?.name === "DatabaseUnavailableError" },
     "@/lib/orders-lookup": { ordersLookupFromSession: () => ({}) },
     "@/lib/data/orders": {
-      createOrder: async () => { throw error === "exhausted" ? new Exhausted() : error; },
+      createOrder: async () => { throw error === "exhausted" ? new Exhausted() : error === "duplicate" ? new Duplicate() : error === "evidence" ? new EvidenceError("Upload the screenshot again.") : error; },
       OrderTransactionRetryExhaustedError: Exhausted, DuplicateTransactionIdError: Duplicate,
       DUPLICATE_TRANSACTION_ID_MESSAGE: "Duplicate transaction", isPaymentTransactionIdP2002: () => false, listOrdersForEmail: async () => ({}),
     },
@@ -1133,4 +1139,153 @@ test("M3 follow-up: completed replacement survives return as the new authorizati
   await returned.prepare()(returned.state.draft);
   assert.equal(returned.state.orders.length, 1);
   assert.equal(returned.state.orders[0].payment.screenshotUrl, "receipt-B"); returned.unmount();
+});
+
+/* -------------------------------------------------------------------------- */
+/*  System Health & Alerts call sites (lib/alert.ts is a recording no-op here) */
+/* -------------------------------------------------------------------------- */
+
+const HEX32 = /^[a-f0-9]{32}$/;
+const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+
+test("System alerts: upload rejections (401/403/400) and successful uploads raise no alert", () => withHarness(async (h) => {
+  const route = await h.load("app/api/upload/route.ts");
+  assert.equal((await route.POST(formRequest("payment"))).status, 401);
+  h.staff("CUSTOMER");
+  assert.equal((await route.POST(formRequest("hero"))).status, 403);
+  assert.equal((await route.POST(formRequest("bad"))).status, 403);
+  const empty = new FormData(); empty.append("folder", "mukra/payments");
+  assert.equal((await route.POST(new NextRequest("https://shop.invalid/api/upload?purpose=payment", { method: "POST", body: empty }))).status, 400);
+  assert.equal((await route.POST(formRequest("payment"))).status, 201);
+  h.cloud(); assert.equal((await route.POST(formRequest("payment"))).status, 201);
+  assert.deepEqual(h.state.alerts, []);
+}));
+
+test("System alerts: invalid payment evidence configuration raises PAYMENT_EVIDENCE_CONFIG_INVALID; response unchanged", () => withHarness(async (h) => {
+  h.staff("CUSTOMER"); h.state.env.CLOUDINARY_CLOUD_NAME = "approved"; // partial credentials
+  const route = await h.load("app/api/upload/route.ts");
+  const res = await route.POST(formRequest("payment")); assert.equal(res.status, 503); privateHeaders(res);
+  assert.equal((await res.json()).error, "Private payment evidence storage is unavailable");
+  assert.equal(h.state.alerts.length, 1); assert.equal(h.state.alerts[0].code, "PAYMENT_EVIDENCE_CONFIG_INVALID");
+  assert.match(h.state.alerts[0].correlationId, HEX32);
+}));
+
+test("System alerts: remote payment upload failure raises PAYMENT_EVIDENCE_UPLOAD_FAILED with the upload attempt id", () => withHarness(async (h) => {
+  h.staff("CUSTOMER"); h.cloud();
+  h.state.uploadError = Object.assign(new Error("PRIVATE-PROVIDER-DETAIL"), { httpCode: 500 });
+  const route = await h.load("app/api/upload/route.ts");
+  const res = await route.POST(formRequest("payment")); assert.equal(res.status, 503); privateHeaders(res);
+  assert.deepEqual(h.state.alerts.map((alert) => alert.code), ["PAYMENT_EVIDENCE_UPLOAD_FAILED"]);
+  const logged = h.state.warnings.find((args) => args[1]?.event === "payment_evidence_upload_failure");
+  assert.equal(h.state.alerts[0].correlationId, logged[1].attemptId);
+  assert.doesNotMatch(JSON.stringify(h.state.alerts), /PRIVATE-/);
+}));
+
+test("System alerts: local payment storage failure raises PAYMENT_EVIDENCE_STORAGE_UNAVAILABLE", () => withHarness(async (h) => {
+  h.staff("CUSTOMER"); h.state.writeFailure = Object.assign(new Error("PRIVATE-PATH"), { code: "EROFS" });
+  const route = await h.load("app/api/upload/route.ts");
+  const res = await route.POST(formRequest("payment")); assert.equal(res.status, 503);
+  assert.equal((await res.json()).error, "Uploads are unavailable right now — please try again later");
+  assert.deepEqual(h.state.alerts.map((alert) => alert.code), ["PAYMENT_EVIDENCE_STORAGE_UNAVAILABLE"]);
+  assert.match(h.state.alerts[0].correlationId, HEX32);
+}));
+
+test("System alerts: authorization failure after storage raises PAYMENT_EVIDENCE_AUTHORIZATION_FAILED; cleanup unchanged", () => withHarness(async (h) => {
+  h.staff("CUSTOMER"); await h.local("existing.png");
+  h.state.afterPaymentWrite = () => { delete h.state.env.AUTH_SECRET; };
+  const route = await h.load("app/api/upload/route.ts");
+  const res = await route.POST(formRequest("payment")); assert.equal(res.status, 503);
+  assert.match((await res.json()).error, /authorization is unavailable/);
+  assert.deepEqual(h.state.unlinks, h.state.localOpens);
+  assert.deepEqual(h.state.alerts.map((alert) => alert.code), ["PAYMENT_EVIDENCE_AUTHORIZATION_FAILED"]);
+}));
+
+test("System alerts: non-payment Cloudinary failure raises UPLOAD_PROVIDER_FAILED; 502 unchanged", () => withHarness(async (h) => {
+  h.cloud(); h.staff("CUSTOMER"); h.state.cloudUploadFails = true;
+  h.state.orders.set("LL-2026-12345", { id: "return-order", userId: "staff", status: "DELIVERED" });
+  const route = await h.load("app/api/upload/route.ts");
+  const res = await route.POST(formRequest("return", "return-order")); assert.equal(res.status, 502);
+  assert.equal((await res.json()).error, "The upload to Cloudinary failed — try again");
+  assert.deepEqual(h.state.alerts.map((alert) => alert.code), ["UPLOAD_PROVIDER_FAILED"]);
+}));
+
+test("System alerts: evidence read 404s raise nothing; storage/DB 5xx raise fixed codes", () => withHarness(async (h) => {
+  const route = await h.load("app/api/admin/orders/[orderNumber]/evidence/route.ts"); h.staff();
+  assert.equal((await evidenceRequest(route)).status, 404); // no such order
+  h.state.orders.set("LL-2026-12345", { paymentRef: "https://evil.invalid/a.png", paymentMethod: "BKASH" });
+  assert.equal((await evidenceRequest(route)).status, 404); // unparseable reference
+  assert.deepEqual(h.state.alerts, []);
+  const outage = Object.assign(new Error("PRIVATE"), { name: "DatabaseUnavailableError" });
+  h.state.orders = { get: () => { throw outage; }, values: () => [] };
+  const down = await evidenceRequest(route); assert.equal(down.status, 503);
+  assert.deepEqual(h.state.alerts.map((alert) => alert.code), ["DATABASE_UNAVAILABLE"]);
+}));
+
+test("System alerts: a missing legacy local screenshot is log-only INFO, never CRITICAL; response unchanged", () => withHarness(async (h) => {
+  const route = await h.load("app/api/admin/orders/[orderNumber]/evidence/route.ts"); h.staff();
+  // (a) No local upload root at all — e.g. legacy evidence viewed on Vercel's ephemeral disk.
+  h.state.orders.set("LL-2026-12345", { paymentRef: "/uploads/payments/legacy.png", paymentMethod: "BKASH" });
+  for (let view = 0; view < 3; view += 1) {
+    const res = await evidenceRequest(route); assert.equal(res.status, 503); privateHeaders(res);
+    assert.equal(await res.text(), "Payment evidence unavailable");
+  }
+  // (b) Upload root present, this one file absent.
+  await h.local("other.png");
+  h.state.orders.set("LL-2026-12345", { paymentRef: "/uploads/mukra/payments/legacy.png", paymentMethod: "BKASH" });
+  assert.equal((await evidenceRequest(route)).status, 503);
+  assert.deepEqual(h.state.alerts.map((alert) => alert.code), Array(4).fill("PAYMENT_EVIDENCE_LOCAL_FILE_MISSING"));
+  assert.equal(h.state.alerts.some((alert) => alert.code === "PAYMENT_EVIDENCE_STORAGE_UNAVAILABLE"), false);
+  // Present local evidence is still served.
+  h.state.orders.set("LL-2026-12345", { paymentRef: "/uploads/payments/other.png", paymentMethod: "BKASH" });
+  assert.equal((await evidenceRequest(route)).status, 200);
+  assert.equal(h.state.alerts.length, 4);
+}));
+
+test("System alerts: genuine evidence storage failures still raise CRITICAL PAYMENT_EVIDENCE_STORAGE_UNAVAILABLE", () => withHarness(async (h) => {
+  const route = await h.load("app/api/admin/orders/[orderNumber]/evidence/route.ts"); h.staff();
+  // Local I/O failure other than a missing file (permission denied).
+  await h.local("locked.png");
+  const bucket = path.join(h.temp, ".uploads/payments");
+  await fs.chmod(bucket, 0o000);
+  try {
+    h.state.orders.set("LL-2026-12345", { paymentRef: "/uploads/payments/locked.png", paymentMethod: "BKASH" });
+    const res = await evidenceRequest(route); assert.equal(res.status, 503);
+    assert.equal(await res.text(), "Payment evidence unavailable");
+  } finally { await fs.chmod(bucket, 0o700); }
+  // Cloudinary misconfiguration (policy fails closed with a 503 PaymentEvidenceError).
+  h.state.orders.set("LL-2026-12345", { paymentRef: "cloudinary:authenticated:approved/mukra/payments/private-id.png", paymentMethod: "NAGAD" });
+  assert.equal((await evidenceRequest(route)).status, 503);
+  // Cloudinary delivery/network failure — an ENOENT-coded error on a remote reference is not "local file missing".
+  h.cloud(); h.state.fetch = () => { throw Object.assign(new Error("PRIVATE-NETWORK-DETAIL"), { code: "ENOENT" }); };
+  assert.equal((await evidenceRequest(route)).status, 503);
+  assert.deepEqual(h.state.alerts.map((alert) => alert.code), Array(3).fill("PAYMENT_EVIDENCE_STORAGE_UNAVAILABLE"));
+  assert.doesNotMatch(JSON.stringify(h.state.alerts), /PRIVATE-/);
+}));
+
+test("System alerts: checkout failures raise fixed codes with the route's attempt id", async () => {
+  for (const [stage, code] of [["persistence", "CHECKOUT_ORDER_PERSISTENCE_FAILED"], ["service", "CHECKOUT_SERVICE_FAILED"]]) {
+    const { logs, response, state } = await orderFailureProbe(new Error("PRIVATE-SQL-SENDER-TRX"), stage);
+    assert.equal(response.status, 503); assert.equal(logs.length, 1);
+    assert.deepEqual(state.alerts.map((alert) => alert.code), [code]);
+    assert.equal(state.alerts[0].correlationId, logs[0][1].attemptId); assert.match(state.alerts[0].correlationId, UUID);
+  }
+  const exhausted = await orderFailureProbe("exhausted");
+  assert.equal(exhausted.response.status, 503);
+  assert.deepEqual(exhausted.state.alerts.map((alert) => alert.code), ["CHECKOUT_RETRY_EXHAUSTED"]);
+  assert.deepEqual(exhausted.logs, [["[orders] Wallet transaction retries exhausted"]]);
+  for (const stage of ["persistence", "service"]) {
+    const outage = Object.assign(new Error("PRIVATE"), { name: "DatabaseUnavailableError" });
+    const { response, state } = await orderFailureProbe(outage, stage);
+    assert.equal(response.status, 503);
+    assert.deepEqual(state.alerts.map((alert) => alert.code), ["DATABASE_UNAVAILABLE"]);
+  }
+});
+
+test("System alerts: ordinary customer checkout outcomes (409 stock, 409 duplicate, 422 evidence) raise nothing", async () => {
+  const stock = await orderFailureProbe(new Error("Not enough stock: PRIVATE"));
+  assert.equal(stock.response.status, 409); assert.deepEqual(stock.state.alerts, []);
+  const duplicate = await orderFailureProbe("duplicate");
+  assert.equal(duplicate.response.status, 409); assert.deepEqual(duplicate.state.alerts, []);
+  const evidence = await orderFailureProbe("evidence");
+  assert.equal(evidence.response.status, 422); assert.deepEqual(evidence.state.alerts, []);
 });

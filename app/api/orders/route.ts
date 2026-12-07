@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest, after } from "next/server";
 import { auth } from "@/lib/auth";
+import { isDatabaseOutage, raiseSystemAlert } from "@/lib/alert";
 import { ordersLookupFromSession } from "@/lib/orders-lookup";
 import {
   createOrder,
@@ -172,6 +173,7 @@ export async function POST(
     } catch (error) {
       if (error instanceof OrderTransactionRetryExhaustedError) {
         console.warn("[orders] Wallet transaction retries exhausted");
+        raiseSystemAlert("CHECKOUT_RETRY_EXHAUSTED", { correlationId: attemptId });
         return NextResponse.json(
           { data: null, error: error.message, code: error.code, success: false },
           { status: 503, headers: { "Cache-Control": "no-store" } },
@@ -195,6 +197,11 @@ export async function POST(
       }
 
       reportOrderFailure(attemptId, "persistence");
+      // Alert only on the 503 branch; a 409 stock/availability answer is a
+      // normal customer outcome. Status and body below are unchanged.
+      if (!(error instanceof Error && /^(Not enough stock|Variant not found|Product not found)/.test(error.message))) {
+        raiseSystemAlert(isDatabaseOutage(error) ? "DATABASE_UNAVAILABLE" : "CHECKOUT_ORDER_PERSISTENCE_FAILED", { correlationId: attemptId });
+      }
       return NextResponse.json(
         {
           data: null,
@@ -260,8 +267,9 @@ export async function POST(
       },
       { status: 201 },
     );
-  } catch {
+  } catch (error) {
     reportOrderFailure(attemptId, "service");
+    raiseSystemAlert(isDatabaseOutage(error) ? "DATABASE_UNAVAILABLE" : "CHECKOUT_SERVICE_FAILED", { correlationId: attemptId });
     return NextResponse.json(
       {
         data: null,

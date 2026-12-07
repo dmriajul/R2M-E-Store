@@ -26,6 +26,7 @@
  */
 
 import { NextResponse, type NextRequest } from "next/server";
+import { raiseSystemAlert } from "@/lib/alert";
 import { requireActionRole } from "@/lib/auth";
 import {
   MediaError,
@@ -101,8 +102,29 @@ async function requireMediaRole(
   return { ok: true, user: gate.user };
 }
 
+/** Fixed `MediaError` copy from `lib/data/media.ts` for a Cloudinary 401/403. */
+const CLOUDINARY_CREDENTIALS_REJECTED = /^Cloudinary rejected the API credentials/;
+
+/**
+ * System alert for a server-side upload failure only (5xx). 4xx answers —
+ * bad file, wrong folder, rate limit — are operator mistakes, not incidents.
+ */
+function alertUploadFailure(error: unknown, status: number): void {
+  if (status < 500) return;
+  raiseSystemAlert(
+    error instanceof MediaError && CLOUDINARY_CREDENTIALS_REJECTED.test(error.message)
+      ? "MEDIA_PROVIDER_AUTH_FAILED"
+      : "MEDIA_UPLOAD_FAILED",
+  );
+}
+
 function mediaErrorResponse(error: unknown, action: "upload" | "delete"): NextResponse<AdminUploadErrorBody> {
-  if (error instanceof MediaError) return errorResponse(error.message, error.status);
+  if (error instanceof MediaError) {
+    if (action === "upload") alertUploadFailure(error, error.status);
+    return errorResponse(error.message, error.status);
+  }
+
+  if (action === "upload") alertUploadFailure(error, 500);
 
   console.error(`[api/admin/upload] unexpected ${action} failure:`, error);
   return errorResponse(

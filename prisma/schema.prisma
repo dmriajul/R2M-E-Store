@@ -79,6 +79,14 @@ enum CouponType {
   FREE_SHIPPING
 }
 
+/// System Health & Alerts severity (`SystemAlert.severity`). Set only from the
+/// fixed code registry in lib/alert.ts — never from request or error data.
+enum AlertSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Models                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -468,4 +476,49 @@ model ThemeSettings {
   presets     Json     @default("{}")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+/// System Health & Alerts — one row per fixed alert code (deduplicated).
+///
+/// Written best-effort, after the response, by `raiseSystemAlert()` in
+/// `lib/alert.ts` and read by the SUPER_ADMIN-only `/admin/alerts` console
+/// (`lib/data/system-alerts.ts`). See `prisma/changes/20261206_system_alerts.sql`.
+///
+/// **Data rule:** every column is either a fixed value from the code registry,
+/// a server-generated correlation id, a counter or a timestamp. No request,
+/// customer, payment, provider or exception data is ever stored here.
+///
+/// **Deduplication:** `fingerprint` (`"<module>.<CODE>"`) is unique, so an
+/// occurrence is one atomic upsert (`count` increment) — concurrent identical
+/// failures can never create duplicate rows. A recurrence of a resolved alert
+/// re-opens the same row; resolving is guarded by the displayed `count` and
+/// `lastSeenAt`, so a newer recurrence can never be resolved by accident. The
+/// registry bounds the table to one row per code, so no retention job is required.
+model SystemAlert {
+  id                String        @id @default(cuid())
+  /// `"<module>.<CODE>"`, e.g. `checkout.CHECKOUT_ORDER_PERSISTENCE_FAILED`.
+  fingerprint       String        @unique
+  module            String
+  code              String
+  severity          AlertSeverity
+  /// Fixed operator copy from the registry — never an exception message.
+  message           String
+  /// Cumulative persisted occurrences — one atomic `count + 1` per occurrence.
+  /// Occurrences that could not be written (database unavailable) appear only
+  /// in the sanitized `system_alert` log lines.
+  count             Int           @default(1)
+  firstSeenAt       DateTime      @default(now())
+  lastSeenAt        DateTime      @default(now())
+  /// Server-generated UUID/hex id of the latest occurrence, for searching the
+  /// matching sanitized line in Vercel Runtime Logs.
+  lastCorrelationId String?
+  resolved          Boolean       @default(false)
+  resolvedAt        DateTime?
+  /// Operator who resolved it. Plain column (not a relation), like
+  /// `User.deletedById`, so purging an operator never cascades here.
+  resolvedById      String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([resolved, lastSeenAt])
 }

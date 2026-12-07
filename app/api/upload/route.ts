@@ -25,6 +25,7 @@ import {
   requireActionRole,
   requireRole,
 } from "@/lib/auth";
+import { raiseSystemAlert } from "@/lib/alert";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { paymentEvidenceUsesCloudinary, uploadPrivatePaymentEvidence, reportPaymentEvidenceUploadFailure } from "@/lib/payment-evidence-server";
 import { assertPaymentEvidenceAuthorizationConfigured, authorizePaymentEvidenceUpload } from "@/lib/payment-evidence-authorization";
@@ -411,6 +412,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
       assertPaymentEvidenceAuthorizationConfigured();
       useCloudinary = paymentEvidenceUsesCloudinary();
     } catch {
+      raiseSystemAlert("PAYMENT_EVIDENCE_CONFIG_INVALID", { correlationId: paymentUploadAttemptId });
       return NextResponse.json({ data: null, error: "Private payment evidence storage is unavailable", success: false }, { status: 503, headers: PRIVATE_EVIDENCE_HEADERS });
     }
   }
@@ -419,6 +421,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
       try {
         asset = { ...await uploadPrivatePaymentEvidence(buffer, paymentUploadAttemptId) };
       } catch {
+        raiseSystemAlert("PAYMENT_EVIDENCE_UPLOAD_FAILED", { correlationId: paymentUploadAttemptId });
         return NextResponse.json({ data: null, error: "Private payment evidence storage is unavailable", success: false }, { status: 503, headers: PRIVATE_EVIDENCE_HEADERS });
       }
     } else {
@@ -427,7 +430,10 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
         `mukra/${bucket}`,
         resourceType,
       );
-      if (!remote) return failure("The upload to Cloudinary failed — try again", 502);
+      if (!remote) {
+        raiseSystemAlert("UPLOAD_PROVIDER_FAILED");
+        return failure("The upload to Cloudinary failed — try again", 502);
+      }
       asset = { ...remote };
     }
   } else {
@@ -440,8 +446,10 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
         format: extension,
       };
     } catch (error) {
-      if (target.purpose === "payment") console.error("[api/upload] Payment evidence storage failed");
-      else console.error("[api/upload] local upload failed:", error);
+      if (target.purpose === "payment") {
+        console.error("[api/upload] Payment evidence storage failed");
+        raiseSystemAlert("PAYMENT_EVIDENCE_STORAGE_UNAVAILABLE", { correlationId: paymentUploadAttemptId });
+      } else console.error("[api/upload] local upload failed:", error);
       return failure("Uploads are unavailable right now — please try again later", 503);
     }
   }
@@ -455,6 +463,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
         provider: asset.provider, bytes: asset.bytes, format: asset.format,
       };
     } catch {
+      raiseSystemAlert("PAYMENT_EVIDENCE_AUTHORIZATION_FAILED", { correlationId: paymentUploadAttemptId });
       if (cleanupPaymentUpload) await cleanupPaymentUpload();
       else if (useCloudinary) {
         // The existing SDK helper deletes public assets by name; it cannot

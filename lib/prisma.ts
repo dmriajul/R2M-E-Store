@@ -46,6 +46,12 @@ export interface PrismaLikeClient {
   siteSettings: PrismaDelegate;
   /** Admin-controlled 3-preset theme (`ThemeSettings`) — see lib/data/theme-settings.ts. */
   themeSettings: PrismaDelegate;
+  /**
+   * System Health & Alerts (`SystemAlert`) — see lib/alert.ts and
+   * lib/data/system-alerts.ts. Optional: alerting is best-effort, so a client
+   * (or test double) without it simply skips persistence.
+   */
+  systemAlert?: PrismaDelegate;
   $disconnect?(): Promise<void>;
   $transaction<T>(operation: (transaction: PrismaLikeClient) => Promise<T>, options?: { isolationLevel: "Serializable" }): Promise<T>;
 }
