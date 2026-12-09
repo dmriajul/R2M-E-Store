@@ -128,7 +128,7 @@ export function Navbar() {
     >
       <nav
         aria-label="Main navigation"
-        className="theme-container theme-page-pad flex h-16 w-full items-center justify-between gap-4 lg:h-20"
+        className="theme-container theme-page-pad flex h-16 w-full items-center justify-between gap-2 sm:gap-4 max-[360px]:px-3 lg:h-20"
       >
         {/* ---------- Logo ---------- */}
         <Link
@@ -142,7 +142,7 @@ export function Navbar() {
             width={180}
             height={50}
             priority
-            className="notranslate h-10 w-auto object-contain opacity-95 transition-opacity duration-300 group-hover:opacity-100 md:h-12"
+            className="notranslate h-10 w-auto object-contain opacity-95 transition-opacity duration-300 group-hover:opacity-100 max-[360px]:h-8 md:h-12"
           />
         </Link>
 
