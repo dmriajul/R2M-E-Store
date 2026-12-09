@@ -309,20 +309,16 @@ export function t(key: string, language?: Language): string {
       bn: "সংগ্রহ প্রস্তুত করা হচ্ছে",
     },
     "sections.catalogueEmptyDescription": {
-      en: "Our next release is in its final stitch — new pieces are coming soon. Join the Inner Circle below and we will let you know the moment they land.",
-      bn: "আমাদের পরবর্তী সংগ্রহ শেষ পর্যায়ে — নতুন পোশাক শীঘ্রই আসছে। নিচে ইননার সার্কেলে যোগ দিন, নতুন সংগ্রহ এলেই প্রথম জানবেন।",
-    },
-    "sections.catalogueEmptyCta": {
-      en: "Notify Me",
-      bn: "আমাকে জানান",
+      en: "Our next release is in its final stitch — new pieces are coming soon. Browse categories to explore the collection.",
+      bn: "আমাদের পরবর্তী সংগ্রহ শেষ পর্যায়ে — নতুন পোশাক শীঘ্রই আসছে। সংগ্রহটি দেখতে ক্যাটাগরিগুলো ঘুরে দেখুন।",
     },
     "sections.catalogueEmptySecondaryCta": {
       en: "Browse Categories",
       bn: "ক্যাটাগরি দেখুন",
     },
     "sections.catalogueEmptyPerks": {
-      en: "Early access for members · Free nationwide shipping · 30-day easy returns",
-      bn: "সদস্যদের আগাম অ্যাক্সেস · সারা দেশে ফ্রি ডেলিভারি · ৩০ দিনের সহজ রিটার্ন",
+      en: "Free nationwide shipping · 30-day easy returns",
+      bn: "সারা দেশে ফ্রি ডেলিভারি · ৩০ দিনের সহজ রিটার্ন",
     },
     "sections.filterEmptyEyebrow": {
       en: "No matches",
@@ -622,20 +618,16 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "সংগ্রহ প্রস্তুত করা হচ্ছে",
     },
     "sections.catalogueEmptyDescription": {
-      en: "Our next release is in its final stitch — new pieces are coming soon. Join the Inner Circle below and we will let you know the moment they land.",
-      bn: "আমাদের পরবর্তী সংগ্রহ শেষ পর্যায়ে — নতুন পোশাক শীঘ্রই আসছে। নিচে ইননার সার্কেলে যোগ দিন, নতুন সংগ্রহ এলেই প্রথম জানবেন।",
-    },
-    "sections.catalogueEmptyCta": {
-      en: "Notify Me",
-      bn: "আমাকে জানান",
+      en: "Our next release is in its final stitch — new pieces are coming soon. Browse categories to explore the collection.",
+      bn: "আমাদের পরবর্তী সংগ্রহ শেষ পর্যায়ে — নতুন পোশাক শীঘ্রই আসছে। সংগ্রহটি দেখতে ক্যাটাগরিগুলো ঘুরে দেখুন।",
     },
     "sections.catalogueEmptySecondaryCta": {
       en: "Browse Categories",
       bn: "ক্যাটাগরি দেখুন",
     },
     "sections.catalogueEmptyPerks": {
-      en: "Early access for members · Free nationwide shipping · 30-day easy returns",
-      bn: "সদস্যদের আগাম অ্যাক্সেস · সারা দেশে ফ্রি ডেলিভারি · ৩০ দিনের সহজ রিটার্ন",
+      en: "Free nationwide shipping · 30-day easy returns",
+      bn: "সারা দেশে ফ্রি ডেলিভারি · ৩০ দিনের সহজ রিটার্ন",
     },
     "sections.filterEmptyEyebrow": {
       en: "No matches",

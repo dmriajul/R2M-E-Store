@@ -1,10 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Bell, Check, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { cn, t } from "@/lib/utils";
 import { useLanguageStore } from "@/store/useLanguageStore";
 
@@ -14,8 +12,8 @@ interface CatalogueEmptyStateProps {
   /**
    * `default` — the full premium panel used by the shop grid and product rails.
    * `compact` — the same voice in the space of a headless section.
-   * `filter`  — no *products* match, but the catalogue is not empty; the CTA is
-   *             "Clear filters" instead of the notify form.
+   * `filter`  — no *products* match, but the catalogue is not empty; the
+   *             primary action clears the filters.
    */
   variant?: Variant;
   /**
@@ -40,13 +38,8 @@ interface CatalogueEmptyStateProps {
  * Rendered whenever the database answered and there is simply nothing to show —
  * never for a connection failure (that is `<CatalogueUnavailable />`). The
  * layout keeps the dark/gold language of the storefront: a glass panel, a gold
- * halo, a hairline rule and a purposeful call to action, so an unstocked store
+ * halo, a hairline rule and a purposeful browse action, so an unstocked store
  * still reads as intentional rather than broken.
- *
- * "Notify Me" is a real, self-contained capture: the storefront's newsletter
- * endpoint has not landed yet, so the form acknowledges the request locally and
- * explains what happens next. It never navigates away from the page the shopper
- * was browsing, and it works without JavaScript for the link-based actions.
  */
 export function CatalogueEmptyState({
   variant = "default",
@@ -55,8 +48,6 @@ export function CatalogueEmptyState({
   className,
 }: CatalogueEmptyStateProps) {
   const language = useLanguageStore((state) => state.language);
-  const [email, setEmail] = useState("");
-  const [notified, setNotified] = useState(false);
 
   const isFilter = variant === "filter";
   const isCompact = variant === "compact";
@@ -77,13 +68,6 @@ export function CatalogueEmptyState({
     : isSetup
       ? "sections.databaseUnconfiguredDescription"
       : "sections.catalogueEmptyDescription";
-
-  const handleNotify = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!email.trim()) return;
-    setNotified(true);
-    setEmail("");
-  };
 
   return (
     <div
@@ -154,46 +138,7 @@ export function CatalogueEmptyState({
               <Link href="/">{t("sections.backToHome", language)}</Link>
             </Button>
           </div>
-        ) : notified ? (
-          <div
-            role="status"
-            className="mt-8 inline-flex items-center gap-2.5 rounded-full border border-primary/35 bg-primary/10 px-5 py-3 text-sm text-foreground"
-          >
-            <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-              <Check aria-hidden className="size-3.5" />
-            </span>
-            You&apos;re on the list — we&apos;ll write the moment the collection lands.
-          </div>
-        ) : (
-          <form
-            onSubmit={handleNotify}
-            className="mt-8 w-full max-w-md"
-            aria-label="Get notified when the collection arrives"
-          >
-            <div className="flex flex-col gap-2.5 sm:flex-row">
-              <label htmlFor="catalogue-empty-email" className="sr-only">
-                Email address
-              </label>
-              <Input
-                id="catalogue-empty-email"
-                type="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="your@email.com"
-                autoComplete="email"
-                className="h-11 flex-1 border-glass-border bg-black/30 text-sm backdrop-blur-md transition-colors duration-300 focus-visible:border-primary/60 focus-visible:ring-primary/30"
-              />
-              <Button
-                type="submit"
-                className="h-11 shrink-0 gap-2 rounded-full bg-primary px-6 text-xs font-semibold tracking-[0.14em] text-primary-foreground uppercase transition-all duration-500 ease-[var(--ease-luxe)] hover:shadow-[0_0_34px_-10px_rgba(212,175,55,0.95)]"
-              >
-                <Bell aria-hidden className="size-4" />
-                {t("sections.catalogueEmptyCta", language)}
-              </Button>
-            </div>
-          </form>
-        )}
+        ) : null}
 
         {!isFilter && (
           <Link
