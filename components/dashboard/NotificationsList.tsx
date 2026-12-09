@@ -19,7 +19,7 @@ export function NotificationsList() {
         </span>
         <h2 className="text-lg font-bold">All caught up! 🎉</h2>
         <p className="prose-kids max-w-sm text-sm text-muted-foreground">
-          No new updates — we&apos;ll ping you the moment something ships or a sale starts.
+          No new updates. We&apos;ll ping you the moment something ships or a sale starts.
         </p>
       </div>
     );

@@ -15,7 +15,7 @@ export default function DashboardProfilePage() {
       <title>My Profile | MUKRA</title>
       <meta
         name="description"
-        content="Your Mukra profile — contact details, password, notification preferences and more."
+        content="Your Mukra profile, including contact details, password, notification preferences and more."
       />
       <meta name="robots" content="noindex" />
 

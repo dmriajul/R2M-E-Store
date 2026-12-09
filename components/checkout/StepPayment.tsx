@@ -468,8 +468,8 @@ export function StepPayment({ merchantNumbers: merchantNumbersProp }: StepPaymen
                   hint={
                     index === 0
                       ? language === "bn"
-                        ? "পছন্দের — দ্রুত যাচাইকরণ"
-                        : "Preferred — verified fastest"
+                        ? "পছন্দের পদ্ধতি, দ্রুত যাচাইকরণ"
+                        : "Preferred method, verified fastest"
                       : undefined
                   }
                 />
@@ -751,8 +751,8 @@ export function StepPayment({ merchantNumbers: merchantNumbersProp }: StepPaymen
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <ClipboardCopy className="size-3.5" aria-hidden />
           {language === "bn"
-            ? "টিপস: সঠিক পরিমাণ পাঠান এবং রেফারেন্স ধরে রাখুন — যাচাইকরণ ম্যানুয়াল।"
-            : "Tip: send the exact amount and keep the reference handy — verification is manual."}
+            ? "টিপস: সঠিক পরিমাণ পাঠান এবং রেফারেন্স ধরে রাখুন। যাচাইকরণ ম্যানুয়াল।"
+            : "Tip: send the exact amount and keep the reference handy. Verification is manual."}
         </p>
       )}
     </form>

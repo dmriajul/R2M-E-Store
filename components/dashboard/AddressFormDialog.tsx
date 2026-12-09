@@ -105,7 +105,7 @@ export function AddressFormDialog({
             {address ? "Edit address 📍" : "Add a new address 📍"}
           </DialogTitle>
           <DialogDescription className="prose-kids">
-            We only share this with the courier — never with anyone else.
+            We only share this with the courier, never with anyone else.
           </DialogDescription>
         </DialogHeader>
 

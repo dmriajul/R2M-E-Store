@@ -103,7 +103,7 @@ export function ProductAccordion({ product }: ProductAccordionProps) {
             </table>
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
-            Not sure? Order two sizes — returns are free for 30 days.
+            Not sure? Order two sizes. Returns are free for 30 days.
           </p>
         </AccordionContent>
       </AccordionItem>

@@ -1,12 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { FOOTER_LINKS, SITE } from "@/lib/site";
+import { FOOTER_LINKS, SITE, SOCIAL_LINKS } from "@/lib/site";
 import { Separator } from "@/components/ui/separator";
 import {
+  FacebookIcon,
   InstagramIcon,
   LinkedInIcon,
-  XIcon,
-  YouTubeIcon,
 } from "@/components/layout/SocialIcons";
 
 /**
@@ -16,12 +15,11 @@ import {
  * "Returns & Refunds", "Privacy Policy" and "Terms & Conditions" in Legal).
  */
 
-const SOCIALS = [
-  { label: "Instagram", href: "https://instagram.com", icon: InstagramIcon },
-  { label: "X", href: "https://x.com", icon: XIcon },
-  { label: "YouTube", href: "https://youtube.com", icon: YouTubeIcon },
-  { label: "LinkedIn", href: "https://linkedin.com", icon: LinkedInIcon },
-] as const;
+const SOCIAL_ICONS = {
+  Facebook: FacebookIcon,
+  Instagram: InstagramIcon,
+  LinkedIn: LinkedInIcon,
+} as const;
 
 /**
  * Footer text colour — derived entirely from Theme Settings tokens.
@@ -51,9 +49,7 @@ export function Footer() {
     <footer
       className={`theme-footer relative z-10 border-t ${FOOTER_TEXT_COLOR}`}
     >
-      <span aria-hidden className="theme-footer-hairline block h-px w-full" />
-
-      <div className="theme-container theme-page-pad">
+      <div className="theme-container theme-page-pad pt-px">
         <div className="grid grid-cols-2 gap-10 lg:grid-cols-4 lg:gap-8">
           {/* ---------- Brand column ---------- */}
           <div className="col-span-2 lg:col-span-1">
@@ -77,19 +73,22 @@ export function Footer() {
             </p>
 
             <ul className="mt-6 flex items-center gap-2">
-              {SOCIALS.map(({ label, href, icon: Icon }) => (
-                <li key={label}>
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={label}
-                    className="inline-flex size-9 items-center justify-center rounded-full border border-glass-border bg-glass text-muted-foreground transition-all duration-300 ease-[var(--ease-luxe)] hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                  >
-                    <Icon className="size-4" />
-                  </a>
-                </li>
-              ))}
+              {SOCIAL_LINKS.map(({ label, href }) => {
+                const Icon = SOCIAL_ICONS[label];
+                return (
+                  <li key={label}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={label}
+                      className="inline-flex size-9 items-center justify-center rounded-full border border-glass-border bg-glass text-muted-foreground transition-all duration-300 ease-[var(--ease-luxe)] hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <Icon className="size-4" />
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 

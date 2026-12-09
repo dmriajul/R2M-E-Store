@@ -752,15 +752,6 @@
     border-top: var(--border-width) var(--border-style) var(--border);
   }
 
-  .theme-footer-hairline {
-    background-image: linear-gradient(
-      90deg,
-      transparent,
-      var(--border),
-      transparent
-    );
-  }
-
   /* Frosted glass surface used by the navbar, sheets and floating cards. */
   .glass {
     background-color: var(--glass);

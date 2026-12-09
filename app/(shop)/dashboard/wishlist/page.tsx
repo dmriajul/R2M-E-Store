@@ -12,7 +12,7 @@ export default function DashboardWishlistPage() {
       <title>My Wishlist | MUKRA</title>
       <meta
         name="description"
-        content="Your saved Mukra pieces — move them to the bag whenever you're ready."
+        content="Your saved Mukra pieces are ready to move to the bag whenever you are."
       />
       <meta name="robots" content="noindex" />
 

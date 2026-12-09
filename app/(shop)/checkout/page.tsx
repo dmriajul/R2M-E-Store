@@ -9,7 +9,7 @@ import { CheckoutFlow } from "@/components/checkout/CheckoutFlow";
 export const metadata: Metadata = {
   title: { absolute: "Checkout | MUKRA" },
   description:
-    `Secure checkout for MUKRA kids fashion — COD, bKash, Nagad or Rocket. Free shipping over ${formatPrice(FREE_SHIPPING_THRESHOLD)}.`,
+    `Secure checkout for MUKRA kids fashion with COD, bKash, Nagad or Rocket. Free shipping over ${formatPrice(FREE_SHIPPING_THRESHOLD)}.`,
   // Transactional screen: keep it out of search results.
   robots: { index: false, follow: false },
 };

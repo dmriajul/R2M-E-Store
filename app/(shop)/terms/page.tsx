@@ -6,7 +6,7 @@ import { SITE } from "@/lib/site";
 export const metadata: Metadata = {
   title: { absolute: "Terms & Conditions | MUKRA" },
   description:
-    "The simple terms behind shopping at MUKRA — payments, delivery, returns and how we look after your information. Available in English and বাংলা.",
+    "The simple terms behind shopping at MUKRA, including payments, delivery, returns and how we look after your information. Available in English and বাংলা.",
   keywords: ["terms and conditions", "mukra terms", "kids store policy"],
   openGraph: {
     title: "Terms & Conditions | MUKRA",

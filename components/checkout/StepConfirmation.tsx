@@ -106,7 +106,7 @@ export function StepConfirmation({ merchantNumbers }: StepConfirmationProps = {}
 
               <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground">
                 <li>⏱️ Usually verified within 1–2 hours (10am–10pm).</li>
-                <li>🧾 We&apos;ll email you the moment it clears — then your parcel ships.</li>
+                <li>🧾 We&apos;ll email you once it clears. Then your parcel ships.</li>
                 <li>❓Paid already? Reply to the confirmation email with your screenshot.</li>
               </ul>
             </>
@@ -147,7 +147,7 @@ export function StepConfirmation({ merchantNumbers }: StepConfirmationProps = {}
         <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
           <li>
             💵 Keep <span className="font-semibold text-foreground">exact change</span> ready for the
-            courier — cash on delivery only.
+            courier. Cash on delivery only.
           </li>
           <li>🚚 We&apos;ll call {order.email ? "the number on your order" : "you"} before delivery.</li>
           <li>🧾 You&apos;ll get a printed receipt with your parcel.</li>
@@ -161,7 +161,7 @@ export function StepConfirmation({ merchantNumbers }: StepConfirmationProps = {}
       await navigator.clipboard.writeText(order.number);
       toast.success("Order number copied 📋");
     } catch {
-      toast.error("Couldn't copy — please copy it manually");
+      toast.error("Couldn't copy. Please copy it manually");
     }
   };
 

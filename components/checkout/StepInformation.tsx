@@ -88,7 +88,7 @@ export function StepInformation() {
         label="Phone (optional)"
         htmlFor="checkout-phone"
         error={errors.phone?.message}
-        hint="Optional — lets the courier call you about delivery."
+        hint="Optional. This lets the courier call you about delivery."
       >
         <div className="relative">
           <Phone

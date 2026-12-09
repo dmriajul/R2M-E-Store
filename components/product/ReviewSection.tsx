@@ -141,7 +141,7 @@ export function ReviewSection({ product, reviews }: ReviewSectionProps) {
             </span>
             <p className="text-sm font-semibold">No reviews yet</p>
             <p className="max-w-sm text-sm text-muted-foreground">
-              Be the first to tell other parents about this piece — your review
+              Be the first to tell other parents about this piece. Your review
               appears here once it&apos;s posted.
             </p>
           </li>

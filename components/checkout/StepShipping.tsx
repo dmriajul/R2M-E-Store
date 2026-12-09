@@ -410,7 +410,7 @@ export function StepShipping() {
 
         {standardCost === 0 && (
           <p className="text-xs text-emerald-400">
-            Free shipping unlocked — your order is over{" "}
+            Free shipping unlocked. Your order is over{" "}
             {formatPrice(FREE_SHIPPING_THRESHOLD)} 🚚
           </p>
         )}

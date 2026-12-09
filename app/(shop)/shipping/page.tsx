@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: "Shipping Information | MUKRA",
-    description: "Free delivery over ৳500 — 1–2 days in Dhaka, 3–5 days across Bangladesh.",
+    description: "Free delivery over ৳500. Delivery takes 1–2 days in Dhaka and 3–5 days across Bangladesh.",
     type: "website",
     url: `${SITE.url}/shipping`,
     siteName: SITE.kidsBrand,

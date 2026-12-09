@@ -100,7 +100,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
           ) : results.length === 0 ? (
             <p className="px-3 py-8 text-center text-sm text-muted-foreground">
               {catalogue.length === 0
-                ? "The collection is being restocked — check back soon."
+                ? "The collection is being restocked. Check back soon."
                 : `No pieces match “${query}”.`}
             </p>
           ) : (

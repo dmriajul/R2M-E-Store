@@ -26,7 +26,7 @@ export default function DashboardNotificationsPage() {
         description={
           unread > 0
             ? `${unread} unread ${unread === 1 ? "update" : "updates"} waiting for you.`
-            : "You're all caught up — deliveries, sales and birthday nudges land here."
+            : "You're all caught up. Delivery updates, sales and birthday nudges will appear here."
         }
         actions={
           <Button

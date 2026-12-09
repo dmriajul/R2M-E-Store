@@ -206,7 +206,7 @@ export function LogoutButton({
 
       clearIdentityCaches();
       onDone?.();
-      toast.success("Signed out — see you soon! 👋", {
+      toast.success("Signed out. See you soon! 👋", {
         description: "You can browse the collection any time.",
       });
       router.replace("/");

@@ -80,8 +80,8 @@ export function CampaignBanner() {
 
             <Reveal delay={TEXT_STAGGER_S * 2} distance={TEXT_DISTANCE_PX}>
               <p className="mt-6 max-w-md text-sm leading-relaxed text-white/75 sm:text-base">
-                Layered knits, brushed cottons and quietly luxurious outerwear —
-                cut for playgrounds, built for the cold.
+                Layered knits, brushed cottons and quietly luxurious outerwear,
+                cut for playgrounds and built for the cold.
               </p>
             </Reveal>
 
