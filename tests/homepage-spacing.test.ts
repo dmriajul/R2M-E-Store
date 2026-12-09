@@ -10,8 +10,7 @@
  *
  *   • `min-h-screen` on a section, which stretches a short band to a full
  *     viewport even when it only has a heading and a paragraph;
- *   • a second `<NewsletterSection />` on the home page — the shop layout owns
- *     the single capture, directly above the footer.
+ *   • duplicated page-level captures around the shared shop chrome.
  *
  * The hero's `min-h-[100svh]` is deliberate (it owns the viewport), and the
  * campaign banner's bounded `min-h-[20rem]`/`28rem` is allowed, so this test
@@ -32,7 +31,6 @@ const HOMEPAGE_SOURCES = [
   "components/sections/CampaignBanner.tsx",
   "components/sections/FeaturedCarousel.tsx",
   "components/sections/FeaturesSection.tsx",
-  "components/sections/NewsletterSection.tsx",
 ] as const;
 
 /** Classes that previously produced the void. */
@@ -79,7 +77,6 @@ test("every storefront section that owns padding uses py-16 lg:py-20", async () 
     "components/sections/NewArrivalsGrid.tsx",
     "components/sections/CampaignBanner.tsx",
     "components/sections/FeaturesSection.tsx",
-    "components/sections/NewsletterSection.tsx",
   ] as const;
 
   for (const file of padded) {
@@ -88,18 +85,18 @@ test("every storefront section that owns padding uses py-16 lg:py-20", async () 
   }
 });
 
-test("the newsletter capture is rendered once, by the shop layout", async () => {
+test("newsletter UI is absent from the shared storefront layout and empty states", async () => {
   const layout = await readFile("app/(shop)/layout.tsx", "utf8");
-  const home = await readFile("app/(shop)/page.tsx", "utf8");
+  const emptyState = await readFile("components/shop/CatalogueEmptyState.tsx", "utf8");
 
-  assert.equal(
-    layout.match(/<NewsletterSection\s*\/>/g)?.length,
-    1,
-    "the shop layout must render exactly one newsletter capture",
-  );
-  assert.doesNotMatch(
-    home,
-    /<NewsletterSection\b/,
-    "the home page must not render a second newsletter capture",
-  );
+  assert.doesNotMatch(layout, /NewsletterSection|newsletter/i);
+  assert.doesNotMatch(emptyState, /newsletter|notify me|type="email"|catalogueEmptyCta/i);
+});
+
+test("footer copyright is exact, centered, and allowed to wrap", async () => {
+  const footer = await readFile("components/layout/Footer.tsx", "utf8");
+
+  assert.match(footer, /© 2026 MUKRA SHOP\. All rights reserved by Riajul Khandokar/);
+  assert.match(footer, /className="flex justify-center text-center text-xs"/);
+  assert.match(footer, /className="max-w-full leading-relaxed"/);
 });

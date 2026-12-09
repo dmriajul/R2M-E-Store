@@ -47,8 +47,6 @@ const FOOTER_LINK =
   "transition-colors duration-300 ease-[var(--ease-luxe)] hover:text-primary focus-visible:text-primary focus-visible:underline focus-visible:underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 export function Footer() {
-  const year = new Date().getFullYear();
-
   return (
     <footer
       className={`theme-footer relative z-10 border-t ${FOOTER_TEXT_COLOR}`}
@@ -121,9 +119,9 @@ export function Footer() {
 
         <Separator className="my-12 bg-glass-border" />
 
-        <div className="flex flex-col items-center justify-between gap-4 text-xs sm:flex-row">
-          <p>
-            © {year} {SITE.name}. All rights reserved.
+        <div className="flex justify-center text-center text-xs">
+          <p className="max-w-full leading-relaxed">
+            © 2026 MUKRA SHOP. All rights reserved by Riajul Khandokar
           </p>
         </div>
       </div>

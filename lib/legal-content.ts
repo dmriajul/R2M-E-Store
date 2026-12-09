@@ -596,7 +596,7 @@ const shipping: LegalContent = {
         icon: "✈️",
         paragraphs: [
           "We do not ship outside Bangladesh yet, but it is next on our list — many of our customers order for family back home.",
-          "Join the newsletter at the bottom of this page and you will be the first to know when international shipping opens.",
+          "We will share updates when international shipping becomes available.",
         ],
       },
     ],
