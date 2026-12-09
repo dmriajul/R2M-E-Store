@@ -6,11 +6,9 @@ import { SITE } from "@/lib/site";
 import { FEATURES } from "@/lib/config";
 import { getCatalogue } from "@/lib/data/products";
 import { getCategoryImageMap } from "@/lib/data/categories";
-import { getHeroSettings } from "@/lib/data/hero-settings";
 import { CatalogueUnavailable } from "@/components/shop/CatalogueUnavailable";
 /* Section imports below are kept in render order (top → bottom) so the import
    block doubles as a table of contents for the page. */
-import { HeroSection } from "@/components/sections/HeroSection";
 import { VirtualBoutique } from "@/components/sections/VirtualBoutique";
 import { BrandMarquee } from "@/components/sections/BrandMarquee";
 import { ShopByCategory } from "@/components/sections/ShopByCategory";
@@ -37,26 +35,26 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 /**
- * Home page. The hero owns the viewport; every section below is staged into
- * view by <Reveal />. Section ids double as in-page scroll anchors
- * (`#featured` and `#collections`), and `scroll-padding-top` in globals.css
+ * Home page. Sections are staged into view by <Reveal />. Section ids double
+ * as in-page scroll anchors (`#featured` and `#collections`), and
+ * `scroll-padding-top` in globals.css
  * keeps the sticky navbar from covering them on jump.
  *
  * Render order (top → bottom):
- *   1. <HeroSection />      — owns the viewport; always rendered (CSS entrance)
- *   2. <BrandMarquee />     — "Brand values" ticker
- *   3. <ShopByCategory />   — #collections carousel (static tiles + photos)
- *   4. <NewArrivalsGrid />  — #new-arrivals, 8 latest products (2/3/4-up grid)
+ *   1. <BrandMarquee />     — "Brand values" ticker
+ *   2. <ShopByCategory />   — #collections carousel (static tiles + photos)
+ *   3. <NewArrivalsGrid />  — #new-arrivals, 8 latest products (2/3/4-up grid)
  *                             or the premium "being curated" panel
- *   5. <CampaignBanner />   — full-bleed "The Winter Edit" campaign
- *   6. <FeaturedCarousel /> — #featured, Embla rail (only when featured rows
+ *   4. <CampaignBanner />   — full-bleed "The Winter Edit" campaign
+ *   5. <FeaturedCarousel /> — #featured, Embla rail (only when featured rows
  *                             exist — an empty rail would repeat the panel above)
- *   7. <FeaturesSection />  — #features, the always-rendered trust band
+ *   6. <FeaturesSection />  — #features, the always-rendered trust band
+ *   7. Customer Reviews     — static sample testimonials
  *   …then <Footer /> from the shop layout.
  *
  * Empty-catalogue contract (0 products in the database):
- *   • Hero, brand marquee, category tiles, campaign banner and the features
- *     band ALWAYS render their full layout — none of them is data-driven.
+ *   • Brand marquee, category tiles, campaign banner, features and sample
+ *     reviews ALWAYS render their full layout — none of them is data-driven.
  *   • <NewArrivalsGrid /> keeps its heading and swaps the grid for a premium
  *     empty state; the featured rail stays out of the way.
  *   • Only an *unreachable* database (configured but failing) shows the
@@ -72,13 +70,11 @@ export const dynamic = "force-dynamic";
  * Two surfaces are parked behind flags in `FEATURES` (lib/config.ts) and are
  * therefore not rendered right now:
  *   • <WelcomeOverlay />  — the session intro overlay
- *   • <VirtualBoutique /> — the scroll-driven showcase that used to sit
- *                           between the hero and the brand marquee
+ *   • <VirtualBoutique /> — the scroll-driven showcase
  */
 export default async function HomePage() {
-  const [heroSettings, virtualBoutique, featured, categoryImages, catalogue] =
+  const [virtualBoutique, featured, categoryImages, catalogue] =
     await Promise.all([
-      getHeroSettings(),
       // Skip the query entirely while the Virtual Boutique is hidden — there is
       // no point paying for a round-trip whose results nothing renders.
       FEATURES.virtualBoutique
@@ -129,8 +125,6 @@ export default async function HomePage() {
       {/* The shop layout already owns <main id="main-content">; this is the
           page's own clipping wrapper (overflow-x-clip contains the marquee). */}
       <div className="w-full overflow-x-clip">
-        <HeroSection settings={heroSettings} />
-
         {/* Virtual Boutique showcase — hidden, see FEATURES.virtualBoutique. */}
         {FEATURES.virtualBoutique ? (
           <VirtualBoutique products={virtualBoutique.products} />
