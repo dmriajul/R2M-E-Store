@@ -136,7 +136,7 @@ export function ProductActions({ product }: ProductActionsProps) {
         </div>
         {isOneSize && (
           <p className="mt-2 text-xs text-muted-foreground">
-            One size fits most — ages {product.ageRange.replace("Y", "")}.
+            One size fits most, designed for ages {product.ageRange.replace("Y", "")}.
           </p>
         )}
       </div>
@@ -174,7 +174,7 @@ export function ProductActions({ product }: ProductActionsProps) {
           {selectedInStock ? (
             selectedStock <= 3 ? (
               <span className="rounded-full border border-primary/25 bg-primary/8 px-2.5 py-1 text-xs text-primary">
-                Low Stock - Only {selectedStock} left!
+                Low stock. Only {selectedStock} left!
               </span>
             ) : (
               <span className="text-xs text-muted-foreground">In stock</span>
@@ -236,7 +236,7 @@ export function ProductActions({ product }: ProductActionsProps) {
             </DialogTitle>
             <DialogDescription>
               Measurements are of the garment. Between sizes? We recommend sizing
-              up — there is room to grow in every piece.
+              up. There is room to grow in every piece.
             </DialogDescription>
           </DialogHeader>
 

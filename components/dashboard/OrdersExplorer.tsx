@@ -124,7 +124,7 @@ export function OrdersExplorer() {
           <p className="prose-kids max-w-sm text-sm text-muted-foreground">
             {filter === "all"
               ? "Your little one's wardrobe is waiting to be filled."
-              : "Try another filter — the rest of your orders are still here."}
+              : "Try another filter. The rest of your orders are still here."}
           </p>
           {filter === "all" ? (
             <Button

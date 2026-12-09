@@ -64,7 +64,7 @@ export function CheckoutFlow({ merchantNumbers }: CheckoutFlowProps = {}) {
         </span>
         <h1 className="text-2xl font-bold tracking-tight">Your bag is empty</h1>
         <p className="max-w-sm text-sm text-muted-foreground">
-          Add a few adorable pieces before heading to checkout — your little
+          Add a few adorable pieces before heading to checkout. Your little
           one&apos;s wardrobe is waiting.
         </p>
         <Button

@@ -225,7 +225,7 @@ export function FeaturedProducts({
   id = "featured",
   eyebrow = "Featured",
   title = "Curated Selection",
-  description = "A curated selection from the current release — each made in small numbers and finished by hand.",
+  description = "A curated selection from the current release. Each piece is made in small numbers and finished by hand.",
 }: FeaturedProductsProps) {
   const language = useLanguageStore((state) => state.language);
   const reducedMotion = usePrefersReducedMotion();

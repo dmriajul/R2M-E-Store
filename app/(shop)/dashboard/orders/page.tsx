@@ -9,14 +9,14 @@ export default function DashboardOrdersPage() {
       <title>My Orders | MUKRA</title>
       <meta
         name="description"
-        content="Every Mukra order — track parcels, reorder favourites and start a return."
+        content="Manage every Mukra order. Track parcels, reorder favourites and start a return."
       />
       <meta name="robots" content="noindex" />
 
       <DashboardPageHeader
         title="My Orders"
         emoji="📦"
-        description="Track what's on the way, reorder the pieces they loved, or start a return — all in one place."
+        description="Track what's on the way, reorder the pieces they loved or start a return, all in one place."
       />
 
       <OrdersExplorer />

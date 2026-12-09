@@ -45,7 +45,7 @@ export async function generateMetadata({
     return { title: { absolute: "Product not found | Mukra" } };
   }
 
-  const title = `${product.name} — Ages ${product.ageRange.replace("Y", "")} | Mukra`;
+  const title = `${product.name} | Ages ${product.ageRange.replace("Y", "")} | Mukra`;
   const description = `${product.name} for ages ${product.ageRange.replace("Y", "")}. ${product.tagline} ${product.material}. ${formatPrice(product.price, product.currency)} with free shipping over ${formatPrice(FREE_SHIPPING_THRESHOLD)}.`;
 
   return {

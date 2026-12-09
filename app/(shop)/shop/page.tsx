@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: { absolute: "Kids Fashion Collection | Mukra" },
   description:
-    "Shop the Mukra kids collection — organic cotton dresses, tees, bottoms, shoes, outerwear and accessories for ages 0–14. Free shipping over ৳500, cash on delivery and 30-day easy returns.",
+    "Shop the Mukra kids collection of organic cotton dresses, tees, bottoms, shoes, outerwear and accessories for ages 0–14. Enjoy free shipping over ৳500, cash on delivery and 30-day easy returns.",
   keywords: [
     "kids fashion",
     "children's clothing",
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Kids Fashion Collection | Mukra",
     description:
-      "Adorable, hard-wearing kids clothing in organic fabrics — ages 0 to 14.",
+      "Adorable, hard-wearing kids clothing in organic fabrics for ages 0 to 14.",
     type: "website",
     url: `${SITE.url}/shop`,
     siteName: SITE.kidsBrand,

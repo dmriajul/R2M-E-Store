@@ -201,7 +201,7 @@ export function PasswordCard() {
   return (
     <Panel
       title="Change Password"
-      description="Pick something long and memorable — at least 8 characters."
+      description="Pick something long and memorable, with at least 8 characters."
       icon={<KeyRound aria-hidden className="size-4 text-primary" />}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">

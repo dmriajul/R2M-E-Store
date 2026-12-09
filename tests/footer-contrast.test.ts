@@ -145,7 +145,48 @@ test("footer links, tagline and copyright inherit the footer text colour", () =>
     [],
     "no footer text element hard-codes text-muted-foreground",
   );
-  assert.ok(document.body.textContent?.includes("All rights reserved."));
+  assert.ok(
+    document.body.textContent?.includes(
+      "© 2026 MUKRA SHOP. All rights reserved by Riajul Khandokar",
+    ),
+  );
+});
+
+test("footer uses one clean top divider without the extra hairline", () => {
+  const { footer } = renderFooter();
+  assert.ok(classTokens(footer).has("border-t"));
+  assert.ok(classTokens(footer.querySelector(".theme-container")!).has("pt-px"));
+  assert.equal(footer.querySelector(".theme-footer-hairline"), null);
+});
+
+test("footer social links use the retained Facebook, Instagram and LinkedIn profiles", () => {
+  const { footer } = renderFooter();
+  const socialList = footer.querySelector("ul.mt-6");
+  assert.ok(socialList);
+  assert.ok(classTokens(socialList).has("flex"));
+  assert.ok(classTokens(socialList).has("gap-2"));
+  const footerGrid = footer.querySelector(".grid-cols-2");
+  assert.ok(footerGrid);
+  assert.ok(classTokens(footerGrid).has("grid-cols-2"));
+  assert.ok(classTokens(footerGrid).has("lg:grid-cols-4"));
+  const socials = [...socialList.querySelectorAll("a")];
+  assert.deepEqual(
+    socials.map((link) => [link.getAttribute("aria-label"), link.getAttribute("href")]),
+    [
+      ["Facebook", "https://www.facebook.com/MUKRASHOP"],
+      ["Instagram", "https://www.instagram.com/mukra_shop/"],
+      ["LinkedIn", "https://linkedin.com"],
+    ],
+  );
+  for (const link of socials) {
+    assert.equal(link.getAttribute("target"), "_blank");
+    assert.equal(link.getAttribute("rel"), "noopener noreferrer");
+    assert.ok(classTokens(link).has("size-9"));
+    const icon = link.querySelector("svg");
+    assert.ok(icon);
+    assert.ok(classTokens(icon).has("size-4"));
+    assert.equal(link.querySelectorAll("svg").length, 1);
+  }
 });
 
 test("footer links hover/focus to the theme --primary with a visible focus cue", () => {

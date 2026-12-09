@@ -9,7 +9,7 @@ export default function DashboardAddressesPage() {
       <title>My Addresses | MUKRA</title>
       <meta
         name="description"
-        content="Saved delivery addresses for your Mukra orders — add, edit or set a default."
+        content="Manage saved delivery addresses for your Mukra orders. Add, edit or set a default."
       />
       <meta name="robots" content="noindex" />
 

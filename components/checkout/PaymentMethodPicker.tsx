@@ -97,7 +97,7 @@ export function CopyableValue({
       await navigator.clipboard.writeText(value);
       toast.success(`${label} copied 📋`);
     } catch {
-      toast.error("Couldn't copy — please copy it manually");
+      toast.error("Couldn't copy. Please copy it manually");
     }
   };
 

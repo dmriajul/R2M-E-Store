@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   keywords: ["return policy", "refund policy", "kids clothes exchange", "mukra returns"],
   openGraph: {
     title: "Return & Refund Policy | MUKRA",
-    description: "30 days to change your mind — free first exchange and refunds in 5–7 working days.",
+    description: "You have 30 days to change your mind, with a free first exchange and refunds in 5–7 working days.",
     type: "website",
     url: `${SITE.url}/returns`,
     siteName: SITE.kidsBrand,

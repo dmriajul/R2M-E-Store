@@ -76,7 +76,7 @@ function WishlistTile({ product }: { product: Product }) {
           variant="outline"
           onClick={() =>
             toast.info("We'll let you know 🧸", {
-              description: `${product.name} is sold out — we can email you the moment it's back.`,
+              description: `${product.name} is sold out. We can email you the moment it's back.`,
             })
           }
           className="h-11 w-full rounded-full border-glass-border bg-glass text-xs font-semibold tracking-[0.16em] uppercase transition-colors duration-300 hover:border-primary/40 hover:text-primary"
@@ -146,7 +146,7 @@ export function WishlistGrid() {
         </span>
         <h2 className="text-xl font-bold">Your wishlist is empty! 💝</h2>
         <p className="prose-kids max-w-sm text-sm text-muted-foreground">
-          Browse our adorable collection and save your favourites — they&apos;ll wait right here
+          Browse our adorable collection and save your favourites. They&apos;ll wait right here
           for you.
         </p>
         <Button

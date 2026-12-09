@@ -134,7 +134,7 @@ export function Navbar() {
         <Link
           href="/"
           className="group notranslate shrink-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          aria-label={`${SITE.name} — home`}
+          aria-label={`${SITE.name} home`}
         >
           <Image
             src="/logo.png"

@@ -6,7 +6,7 @@ import { SITE } from "@/lib/site";
 export const metadata: Metadata = {
   title: { absolute: "Privacy Policy | MUKRA" },
   description:
-    "What MUKRA collects, why we collect it and how to have it removed — written in plain language. No data selling, no invasive advertising cookies.",
+    "What MUKRA collects, why we collect it and how to have it removed, all explained in plain language. No data selling or invasive advertising cookies.",
   keywords: ["privacy policy", "data protection", "mukra privacy", "cookie policy"],
   openGraph: {
     title: "Privacy Policy | MUKRA",

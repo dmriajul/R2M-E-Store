@@ -73,7 +73,7 @@ export function ProfileCard() {
         {profile.kids.length > 0 && (
           <p className="mt-3 text-xs text-muted-foreground">
             🎂 {profile.kids[0]?.name} turns a year older on{" "}
-            {formatMonthYear(profile.kids[0]?.birthday ?? "")} — we&apos;ll remind you before the
+            {formatMonthYear(profile.kids[0]?.birthday ?? "")}. We&apos;ll remind you before the
             big day.
           </p>
         )}

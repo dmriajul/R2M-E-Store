@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const TITLE = "Collections | Mukra";
 const DESCRIPTION =
-  "Explore every Mukra collection — winter layers, dresses, tees, bottoms and accessories, curated in small numbers for ages 0–14.";
+  "Explore every Mukra collection, from winter layers and dresses to tees, bottoms and accessories. Each is curated in small numbers for ages 0–14.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -111,7 +111,7 @@ export default async function CollectionsPage() {
           className="mt-4 block h-px w-24 bg-gradient-to-r from-primary via-primary/50 to-transparent"
         />
         <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Every piece, grouped the way the atelier organises it — small
+          Every piece, grouped the way the atelier organises it. These are small
           collections, made to be worn hard and handed down.
         </p>
 

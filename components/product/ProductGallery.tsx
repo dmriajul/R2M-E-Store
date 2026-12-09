@@ -133,7 +133,7 @@ export function ProductGallery({ product }: ProductGalleryProps) {
   const renderImage = (size: "detail" | "zoom") => (
     <OptimizedImage
       src={activeSrc}
-      alt={`${product.name} — image ${activeImage + 1}`}
+      alt={`${product.name}, image ${activeImage + 1}`}
       preset={size}
       priority={size === "zoom"}
       objectFit={size === "zoom" ? "contain" : "cover"}

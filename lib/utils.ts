@@ -256,8 +256,8 @@ export function t(key: string, language?: Language): string {
       bn: "পরিবারের পছন্দ",
     },
     "sections.featuredDescription": {
-      en: "A curated selection from the current release — each made in small numbers and finished by hand.",
-      bn: "বর্তমান সংগ্রহ থেকে বাছাই করা বিশেষ পোশাক — প্রতিটি সীমিত সংখ্যায় তৈরি ও যত্নসহকারে সম্পন্ন।",
+      en: "A curated selection from the current release. Each piece is made in small numbers and finished by hand.",
+      bn: "বর্তমান সংগ্রহ থেকে বাছাই করা বিশেষ পোশাক। প্রতিটি সীমিত সংখ্যায় তৈরি ও যত্নসহকারে সম্পন্ন।",
     },
     "sections.newArrivalsDescription": {
       en: "Discover the latest pieces added to the MUKRA collection.",
@@ -273,8 +273,8 @@ export function t(key: string, language?: Language): string {
       bn: "মুকরার মানক",
     },
     "sections.featuresDescription": {
-      en: "Thoughtful details behind every order — the promises we keep, whether the wardrobe is full or just being unpacked.",
-      bn: "প্রতিটি অর্ডারের পেছনে যত্নশীল বিস্তারিত — আমাদের প্রতিশ্রুতি, ওয়ারড্রোব পূর্ণ হোক বা সদ্য খোলা।",
+      en: "Thoughtful details behind every order. These are the promises we keep, whether the wardrobe is full or just being unpacked.",
+      bn: "প্রতিটি অর্ডারের পেছনে রয়েছে যত্নশীল বিস্তারিত ও আমাদের প্রতিশ্রুতি, ওয়ারড্রোব পূর্ণ হোক বা সদ্য খোলা।",
     },
     "sections.featuresCloser": {
       en: "Designed for the few · Built to last",
@@ -285,8 +285,8 @@ export function t(key: string, language?: Language): string {
       bn: "সংগ্রহ প্রস্তুত করা হচ্ছে",
     },
     "sections.emptyDescription": {
-      en: "Our new pieces are almost ready. Check back soon — or browse the full collection meanwhile.",
-      bn: "আমাদের নতুন পোশাক প্রায় তৈরি। শীঘ্রই ফিরে দেখুন — অথবা এর মধ্যে সম্পূর্ণ সংগ্রহ ঘুরে দেখুন।",
+      en: "Our new pieces are almost ready. Check back soon, or browse the full collection meanwhile.",
+      bn: "আমাদের নতুন পোশাক প্রায় তৈরি। শীঘ্রই ফিরে দেখুন, অথবা এর মধ্যে সম্পূর্ণ সংগ্রহ ঘুরে দেখুন।",
     },
     "sections.browseCollection": {
       en: "Browse the Collection",
@@ -309,8 +309,8 @@ export function t(key: string, language?: Language): string {
       bn: "সংগ্রহ প্রস্তুত করা হচ্ছে",
     },
     "sections.catalogueEmptyDescription": {
-      en: "Our next release is in its final stitch — new pieces are coming soon. Browse categories to explore the collection.",
-      bn: "আমাদের পরবর্তী সংগ্রহ শেষ পর্যায়ে — নতুন পোশাক শীঘ্রই আসছে। সংগ্রহটি দেখতে ক্যাটাগরিগুলো ঘুরে দেখুন।",
+      en: "Our next release is in its final stitch. New pieces are coming soon. Browse categories to explore the collection.",
+      bn: "আমাদের পরবর্তী সংগ্রহ শেষ পর্যায়ে। নতুন পোশাক শীঘ্রই আসছে। সংগ্রহটি দেখতে ক্যাটাগরিগুলো ঘুরে দেখুন।",
     },
     "sections.catalogueEmptySecondaryCta": {
       en: "Browse Categories",
@@ -341,8 +341,8 @@ export function t(key: string, language?: Language): string {
       bn: "ক্যাটালগ শীঘ্রই চালু হবে",
     },
     "sections.databaseUnconfiguredDescription": {
-      en: "Products will appear here as soon as the store is connected to its catalogue. Nothing was lost — the shop is simply being set up.",
-      bn: "স্টোরের ক্যাটালগ সংযুক্ত হওয়ামাত্র পণ্যগুলো এখানে দেখা যাবে। কিছুই হারায়নি — দোকানটি এখন সেটআপ করা হচ্ছে।",
+      en: "Products will appear here as soon as the store is connected to its catalogue. Nothing was lost. The shop is simply being set up.",
+      bn: "স্টোরের ক্যাটালগ সংযুক্ত হওয়ামাত্র পণ্যগুলো এখানে দেখা যাবে। কিছুই হারায়নি। দোকানটি এখন সেটআপ করা হচ্ছে।",
     },
     "sections.databaseUnconfiguredCta": {
       en: "Browse Categories",
@@ -353,8 +353,8 @@ export function t(key: string, language?: Language): string {
       bn: "আমরা শীঘ্রই ফিরছি",
     },
     "sections.databaseUnavailableDescription": {
-      en: "The shop is having a moment with its inventory system. Nothing was lost — please refresh in a little while and the collection will be right here.",
-      bn: "দোকানের ইনভেন্টরি সিস্টেমে সাময়িক সমস্যা হচ্ছে। কিছুই হারায়নি — একটু পরে রিফ্রেশ করুন, সংগ্রহ এখানেই থাকবে।",
+      en: "The shop is having a moment with its inventory system. Nothing was lost. Please refresh in a little while and the collection will be right here.",
+      bn: "দোকানের ইনভেন্টরি সিস্টেমে সাময়িক সমস্যা হচ্ছে। কিছুই হারায়নি। একটু পরে রিফ্রেশ করুন, সংগ্রহ এখানেই থাকবে।",
     },
     "sections.databaseUnavailableCta": {
       en: "Try Again",
@@ -365,8 +365,8 @@ export function t(key: string, language?: Language): string {
       bn: "সারা দেশে ফ্রি ডেলিভারি",
     },
     "features.freeShippingBody": {
-      en: "Complimentary delivery across Bangladesh on every order — no minimum, no fine print.",
-      bn: "প্রতিটি অর্ডারে সারা বাংলাদেশে ফ্রি ডেলিভারি — কোনো ন্যূনতম শর্ত নেই।",
+      en: "Complimentary delivery across Bangladesh on every order, with no minimum and no fine print.",
+      bn: "প্রতিটি অর্ডারে সারা বাংলাদেশে ফ্রি ডেলিভারি। কোনো ন্যূনতম শর্ত নেই।",
     },
     "features.easyReturns": {
       en: "30-Day Easy Returns",
@@ -381,8 +381,8 @@ export function t(key: string, language?: Language): string {
       bn: "নিরাপদ চেকআউট",
     },
     "features.secureCheckoutBody": {
-      en: "Encrypted payments with bKash, Nagad, Rocket — or cash on delivery.",
-      bn: "বিকাশ, নগদ, রকেট দিয়ে এনক্রিপ্টেড পেমেন্ট — অথবা ক্যাশ অন ডেলিভারি।",
+      en: "Encrypted payments with bKash, Nagad, Rocket, or cash on delivery.",
+      bn: "বিকাশ, নগদ, রকেট দিয়ে এনক্রিপ্টেড পেমেন্ট, অথবা ক্যাশ অন ডেলিভারি।",
     },
     "features.premiumQuality": {
       en: "Premium Quality",
@@ -565,8 +565,8 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "পরিবারের পছন্দ",
     },
     "sections.featuredDescription": {
-      en: "A curated selection from the current release — each made in small numbers and finished by hand.",
-      bn: "বর্তমান সংগ্রহ থেকে বাছাই করা বিশেষ পোশাক — প্রতিটি সীমিত সংখ্যায় তৈরি ও যত্নসহকারে সম্পন্ন।",
+      en: "A curated selection from the current release. Each piece is made in small numbers and finished by hand.",
+      bn: "বর্তমান সংগ্রহ থেকে বাছাই করা বিশেষ পোশাক। প্রতিটি সীমিত সংখ্যায় তৈরি ও যত্নসহকারে সম্পন্ন।",
     },
     "sections.newArrivalsDescription": {
       en: "Discover the latest pieces added to the MUKRA collection.",
@@ -582,8 +582,8 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "মুকরার মানক",
     },
     "sections.featuresDescription": {
-      en: "Thoughtful details behind every order — the promises we keep, whether the wardrobe is full or just being unpacked.",
-      bn: "প্রতিটি অর্ডারের পেছনে যত্নশীল বিস্তারিত — আমাদের প্রতিশ্রুতি, ওয়ারড্রোব পূর্ণ হোক বা সদ্য খোলা।",
+      en: "Thoughtful details behind every order. These are the promises we keep, whether the wardrobe is full or just being unpacked.",
+      bn: "প্রতিটি অর্ডারের পেছনে রয়েছে যত্নশীল বিস্তারিত ও আমাদের প্রতিশ্রুতি, ওয়ারড্রোব পূর্ণ হোক বা সদ্য খোলা।",
     },
     "sections.featuresCloser": {
       en: "Designed for the few · Built to last",
@@ -594,8 +594,8 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "সংগ্রহ প্রস্তুত করা হচ্ছে",
     },
     "sections.emptyDescription": {
-      en: "Our new pieces are almost ready. Check back soon — or browse the full collection meanwhile.",
-      bn: "আমাদের নতুন পোশাক প্রায় তৈরি। শীঘ্রই ফিরে দেখুন — অথবা এর মধ্যে সম্পূর্ণ সংগ্রহ ঘুরে দেখুন।",
+      en: "Our new pieces are almost ready. Check back soon, or browse the full collection meanwhile.",
+      bn: "আমাদের নতুন পোশাক প্রায় তৈরি। শীঘ্রই ফিরে দেখুন, অথবা এর মধ্যে সম্পূর্ণ সংগ্রহ ঘুরে দেখুন।",
     },
     "sections.browseCollection": {
       en: "Browse the Collection",
@@ -618,8 +618,8 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "সংগ্রহ প্রস্তুত করা হচ্ছে",
     },
     "sections.catalogueEmptyDescription": {
-      en: "Our next release is in its final stitch — new pieces are coming soon. Browse categories to explore the collection.",
-      bn: "আমাদের পরবর্তী সংগ্রহ শেষ পর্যায়ে — নতুন পোশাক শীঘ্রই আসছে। সংগ্রহটি দেখতে ক্যাটাগরিগুলো ঘুরে দেখুন।",
+      en: "Our next release is in its final stitch. New pieces are coming soon. Browse categories to explore the collection.",
+      bn: "আমাদের পরবর্তী সংগ্রহ শেষ পর্যায়ে। নতুন পোশাক শীঘ্রই আসছে। সংগ্রহটি দেখতে ক্যাটাগরিগুলো ঘুরে দেখুন।",
     },
     "sections.catalogueEmptySecondaryCta": {
       en: "Browse Categories",
@@ -650,8 +650,8 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "ক্যাটালগ শীঘ্রই চালু হবে",
     },
     "sections.databaseUnconfiguredDescription": {
-      en: "Products will appear here as soon as the store is connected to its catalogue. Nothing was lost — the shop is simply being set up.",
-      bn: "স্টোরের ক্যাটালগ সংযুক্ত হওয়ামাত্র পণ্যগুলো এখানে দেখা যাবে। কিছুই হারায়নি — দোকানটি এখন সেটআপ করা হচ্ছে।",
+      en: "Products will appear here as soon as the store is connected to its catalogue. Nothing was lost. The shop is simply being set up.",
+      bn: "স্টোরের ক্যাটালগ সংযুক্ত হওয়ামাত্র পণ্যগুলো এখানে দেখা যাবে। কিছুই হারায়নি। দোকানটি এখন সেটআপ করা হচ্ছে।",
     },
     "sections.databaseUnconfiguredCta": {
       en: "Browse Categories",
@@ -662,8 +662,8 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "আমরা শীঘ্রই ফিরছি",
     },
     "sections.databaseUnavailableDescription": {
-      en: "The shop is having a moment with its inventory system. Nothing was lost — please refresh in a little while and the collection will be right here.",
-      bn: "দোকানের ইনভেন্টরি সিস্টেমে সাময়িক সমস্যা হচ্ছে। কিছুই হারায়নি — একটু পরে রিফ্রেশ করুন, সংগ্রহ এখানেই থাকবে।",
+      en: "The shop is having a moment with its inventory system. Nothing was lost. Please refresh in a little while and the collection will be right here.",
+      bn: "দোকানের ইনভেন্টরি সিস্টেমে সাময়িক সমস্যা হচ্ছে। কিছুই হারায়নি। একটু পরে রিফ্রেশ করুন, সংগ্রহ এখানেই থাকবে।",
     },
     "sections.databaseUnavailableCta": {
       en: "Try Again",
@@ -674,8 +674,8 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "সারা দেশে ফ্রি ডেলিভারি",
     },
     "features.freeShippingBody": {
-      en: "Complimentary delivery across Bangladesh on every order — no minimum, no fine print.",
-      bn: "প্রতিটি অর্ডারে সারা বাংলাদেশে ফ্রি ডেলিভারি — কোনো ন্যূনতম শর্ত নেই।",
+      en: "Complimentary delivery across Bangladesh on every order, with no minimum and no fine print.",
+      bn: "প্রতিটি অর্ডারে সারা বাংলাদেশে ফ্রি ডেলিভারি। কোনো ন্যূনতম শর্ত নেই।",
     },
     "features.easyReturns": {
       en: "30-Day Easy Returns",
@@ -690,8 +690,8 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "নিরাপদ চেকআউট",
     },
     "features.secureCheckoutBody": {
-      en: "Encrypted payments with bKash, Nagad, Rocket — or cash on delivery.",
-      bn: "বিকাশ, নগদ, রকেট দিয়ে এনক্রিপ্টেড পেমেন্ট — অথবা ক্যাশ অন ডেলিভারি।",
+      en: "Encrypted payments with bKash, Nagad, Rocket, or cash on delivery.",
+      bn: "বিকাশ, নগদ, রকেট দিয়ে এনক্রিপ্টেড পেমেন্ট, অথবা ক্যাশ অন ডেলিভারি।",
     },
     "features.premiumQuality": {
       en: "Premium Quality",

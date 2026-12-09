@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import localFont from "next/font/local";
-import { SITE } from "@/lib/site";
+import { SITE, SOCIAL_LINKS } from "@/lib/site";
 import { CookieConsent } from "@/components/CookieConsent";
 import { AppToaster } from "@/components/providers/AppToaster";
 import { AuthProvider } from "@/components/providers/AuthProvider";
@@ -89,13 +89,6 @@ export const metadata: Metadata = {
     locale: "en_BD",
     alternateLocale: ["bn_BD"],
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "MUKRA — Premium Kids Fashion Bangladesh",
-    description: SITE.description,
-    site: "@mukra",
-    creator: "@mukra",
-  },
   // ---------- Crawling ----------
   robots: {
     index: true,
@@ -131,11 +124,7 @@ const organizationSchema = {
     contactType: "customer service",
     availableLanguage: ["English", "Bengali"],
   },
-  sameAs: [
-    "https://www.facebook.com/mukra",
-    "https://www.instagram.com/mukra",
-    "https://www.twitter.com/mukra",
-  ],
+  sameAs: SOCIAL_LINKS.map(({ href }) => href),
 };
 
 /**

@@ -23,11 +23,11 @@ import { WelcomeOverlay } from "@/components/ui/WelcomeOverlay";
 import type { Product } from "@/types";
 
 export const metadata: Metadata = {
-  title: { absolute: "Mukra — Premium Kids Fashion" },
+  title: { absolute: "Mukra | Premium Kids Fashion" },
   description: SITE.description,
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Mukra — Premium Kids Fashion",
+    title: "Mukra | Premium Kids Fashion",
     description: SITE.description,
     url: SITE.url,
     type: "website",
@@ -184,7 +184,7 @@ export default async function HomePage() {
                 Customer Reviews
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                Fictional demo testimonials for layout preview — not customer feedback.
+                Fictional demo testimonials for layout preview. They are not customer feedback.
               </p>
             </div>
 

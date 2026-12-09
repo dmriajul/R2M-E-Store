@@ -13,7 +13,7 @@ export const SITE = {
   tagline: "Where Magic Meets Style",
   kidsTagline: "আপনার স্নিগ্ধ ছোটদের জন্য সুন্দর পোশাক ✨",
   description:
-    "MUKRA brings premium fashion to Bangladesh — Where Magic Meets Style. Discover beautifully crafted outfits for ages 0-12.",
+    "MUKRA brings premium fashion to Bangladesh with beautifully crafted outfits for ages 0-12. Where Magic Meets Style.",
   /**
    * Canonical origin: metadataBase, canonicals, sitemap, robots and OG images
    * all derive from this. Override with NEXT_PUBLIC_SITE_URL on previews.
@@ -33,6 +33,13 @@ export const NAV_LINKS: readonly NavLink[] = [
   { label: "Collections", href: "/collections" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
+] as const;
+
+/** Official social profiles used by the footer and organization metadata. */
+export const SOCIAL_LINKS = [
+  { label: "Facebook", href: "https://www.facebook.com/MUKRASHOP" },
+  { label: "Instagram", href: "https://www.instagram.com/mukra_shop/" },
+  { label: "LinkedIn", href: "https://linkedin.com" },
 ] as const;
 
 /** Outline text rolled in the home-page marquee. */

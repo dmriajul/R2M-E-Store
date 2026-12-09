@@ -37,7 +37,7 @@ export default function ShopError({
           </h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
             The shop is having a moment with its inventory system. Nothing was
-            lost — please try again in a little while.
+            lost. Please try again in a little while.
           </p>
           {error.digest && (
             <p className="mt-3 font-mono text-[11px] tracking-wide text-muted-foreground/80">
@@ -76,7 +76,7 @@ export default function ShopError({
           Something went wrong
         </h1>
         <p className="relative mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-          This page tripped over its shoelaces. Your bag is safe — give it another
+          This page tripped over its shoelaces. Your bag is safe. Give it another
           try, or carry on browsing the collection.
         </p>
         {error.digest && (

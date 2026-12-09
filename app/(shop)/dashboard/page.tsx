@@ -182,7 +182,7 @@ export default function DashboardOverviewPage() {
               label: "Redeem",
               onClick: () =>
                 toast.info("Rewards catalogue is coming soon 🎁", {
-                  description: "Your points are safe — they never expire.",
+                  description: "Your points are safe and never expire.",
                 }),
             }}
             index={2}
@@ -274,7 +274,7 @@ export default function DashboardOverviewPage() {
             variant="outline"
             onClick={() =>
               toast.success("Referral link copied 🎁", {
-                description: "Friends get 10% off — you get 100 points.",
+                description: "Friends get 10% off, and you get 100 points.",
               })
             }
             className="h-14 rounded-full border-glass-border bg-glass text-xs font-semibold tracking-[0.14em] uppercase transition-colors duration-300 hover:border-rose/40 hover:text-rose"
