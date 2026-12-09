@@ -125,9 +125,6 @@ export function Footer() {
           <p>
             © {year} {SITE.name}. All rights reserved.
           </p>
-          <p className="tracking-[0.2em] uppercase">
-            Designed for the few · Built with Next.js
-          </p>
         </div>
       </div>
     </footer>

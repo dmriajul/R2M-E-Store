@@ -1,10 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { animate, useInView } from "framer-motion";
 import { Gem, RotateCcw, ShieldCheck, Truck, type LucideIcon } from "lucide-react";
-import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { Reveal } from "@/components/sections/Reveal";
 import { t } from "@/lib/utils";
@@ -43,93 +39,13 @@ const FEATURES: readonly Feature[] = [
   },
 ] as const;
 
-interface Stat {
-  value: number;
-  suffix: string;
-  labelKey: string;
-}
-
-const STATS: readonly Stat[] = [
-  { value: 10, suffix: "K+", labelKey: "stats.happyCustomers" },
-  { value: 500, suffix: "+", labelKey: "stats.premiumProducts" },
-  { value: 50, suffix: "+", labelKey: "stats.countries" },
-] as const;
-
 /**
- * Progressive-enhancement count-up. The final value is the initial state, so
- * it is server-rendered into the HTML (and shown with JS disabled or before
- * hydration). Once the section scrolls into view, the count-up replays from
- * 0 as an enhancement only — and never for reduced-motion visitors, who keep
- * the final value throughout.
- */
-function useCountUp(to: number, active: boolean, reducedMotion: boolean): number {
-  const [value, setValue] = useState(to);
-
-  useEffect(() => {
-    if (!active || reducedMotion) return;
-
-    const controls = animate(0, to, {
-      duration: 2,
-      ease: [0.22, 1, 0.36, 1],
-      onUpdate: (latest) => setValue(Math.round(latest)),
-    });
-
-    return () => controls.stop();
-  }, [active, to, reducedMotion]);
-
-  return value;
-}
-
-function StatItem({
-  stat,
-  active,
-  reducedMotion,
-}: {
-  stat: Stat;
-  active: boolean;
-  reducedMotion: boolean;
-}) {
-  const value = useCountUp(stat.value, active, reducedMotion);
-  const language = useLanguageStore((state) => state.language);
-
-  return (
-    <div className="group relative flex flex-col items-center px-4 py-6 text-center sm:py-8">
-      <span className="text-5xl font-bold tracking-tight tabular-nums sm:text-6xl">
-        <span className="text-gradient-gold">
-          {value}
-          {stat.suffix}
-        </span>
-      </span>
-      <span className="mt-3 text-xs font-medium tracking-[0.22em] text-muted-foreground uppercase">
-        {t(stat.labelKey, language)}
-      </span>
-      <span
-        aria-hidden
-        className="mt-5 h-px w-10 bg-primary/40 transition-all duration-500 ease-[var(--ease-luxe)] group-hover:w-20 group-hover:bg-primary"
-      />
-    </div>
-  );
-}
-
-/**
- * Features + stats — "The Mukra Standard".
- *
- * The storefront's always-rendered trust band: four benefit cards (free
- * shipping, easy returns, secure checkout, premium quality) above the
- * brand stats row (`#stats`, the in-page anchor). None of it is data-driven,
- * so the section keeps its full layout whether the catalogue has 500 products
- * or zero — it is what stops the bottom of the home page from reading as an
- * empty page with stray numbers on it.
- *
- * Layout: 1-up on phones, 2-up on tablets, 4-up from `lg`. The stats row
- * keeps the glass 1/3-split card from the original design and sits inside
- * the same band so the numbers always arrive with their layout around them.
+ * The Mukra Standard: four benefit cards (free shipping, easy returns,
+ * secure checkout and premium quality). Layout is 1-up on phones, 2-up on
+ * tablets and 4-up from `lg`.
  */
 export function FeaturesSection() {
-  const reducedMotion = usePrefersReducedMotion();
   const language = useLanguageStore((state) => state.language);
-  const statsRef = useRef<HTMLDivElement>(null);
-  const statsInView = useInView(statsRef, { once: true, amount: 0.35 });
 
   return (
     <section id="features" aria-labelledby="features-title" className="relative py-16 lg:py-20">
@@ -177,33 +93,6 @@ export function FeaturesSection() {
           })}
         </div>
 
-        {/* ---------- Stats ---------- */}
-        <div
-          ref={statsRef}
-          id="stats"
-          className="glass mt-10 grid grid-cols-1 divide-y divide-glass-border rounded-3xl sm:grid-cols-3 sm:divide-x sm:divide-y-0"
-        >
-          {STATS.map((stat) => (
-            <StatItem
-              key={stat.labelKey}
-              stat={stat}
-              active={statsInView}
-              reducedMotion={reducedMotion}
-            />
-          ))}
-        </div>
-
-        {/* Quiet closer — keeps the band from ending on raw numbers. */}
-        <Reveal>
-          <p className="mt-8 text-center text-xs tracking-[0.22em] text-muted-foreground/80 uppercase">
-            <Link
-              href="/about"
-              className="transition-colors duration-300 hover:text-primary"
-            >
-              {t("sections.featuresCloser", language)}
-            </Link>
-          </p>
-        </Reveal>
       </div>
     </section>
   );
