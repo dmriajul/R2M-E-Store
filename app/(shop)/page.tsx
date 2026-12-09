@@ -39,8 +39,8 @@ export const dynamic = "force-dynamic";
 /**
  * Home page. The hero owns the viewport; every section below is staged into
  * view by <Reveal />. Section ids double as in-page scroll anchors
- * (`#featured`, `#collections`, `#stats`), and `scroll-padding-top` in
- * globals.css keeps the sticky navbar from covering them on jump.
+ * (`#featured` and `#collections`), and `scroll-padding-top` in globals.css
+ * keeps the sticky navbar from covering them on jump.
  *
  * Render order (top → bottom):
  *   1. <HeroSection />      — owns the viewport; always rendered (CSS entrance)
@@ -51,8 +51,8 @@ export const dynamic = "force-dynamic";
  *   5. <CampaignBanner />   — full-bleed "The Winter Edit" campaign
  *   6. <FeaturedCarousel /> — #featured, Embla rail (only when featured rows
  *                             exist — an empty rail would repeat the panel above)
- *   7. <FeaturesSection />  — #features + #stats, the always-rendered trust band
- *   …then the single newsletter capture and <Footer /> from the shop layout.
+ *   7. <FeaturesSection />  — #features, the always-rendered trust band
+ *   …then <Footer /> from the shop layout (newsletter hidden on this route).
  *
  * Empty-catalogue contract (0 products in the database):
  *   • Hero, brand marquee, category tiles, campaign banner and the features
@@ -97,6 +97,23 @@ export default async function HomePage() {
 
   const catalogueUnavailable = catalogue.status === "unavailable";
   const hasFeatured = featured.status === "ready" && featured.products.length > 0;
+  const sampleReviews = [
+    {
+      name: "Nadia R.",
+      quote:
+        "Soft-feeling fabrics and thoughtful finishing give everyday pieces a polished touch while keeping comfort at the heart of it.",
+    },
+    {
+      name: "Mira S.",
+      quote:
+        "The gentle colors and considered details feel special without being fussy — a lovely balance for little wardrobes.",
+    },
+    {
+      name: "Lina A.",
+      quote:
+        "A refined look with room for play. The textures feel inviting, and the silhouettes have an easy, timeless charm.",
+    },
+  ] as const;
 
   return (
     /* reducedMotion="user" makes framer-motion honour prefers-reduced-motion
@@ -148,8 +165,49 @@ export default async function HomePage() {
           </Reveal>
         )}
 
-        {/* Why-Mukra trust band + stats — always rendered, layout and all. */}
+        {/* Existing Mukra Standard benefits. */}
         <FeaturesSection />
+
+        <section
+          aria-labelledby="customer-reviews-heading"
+          className="relative py-16 lg:py-20"
+        >
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-10 text-center">
+              <p className="text-xs font-semibold tracking-[0.3em] text-primary uppercase">
+                Sample content
+              </p>
+              <h2
+                id="customer-reviews-heading"
+                className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl"
+              >
+                Customer Reviews
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                Fictional demo testimonials for layout preview — not customer feedback.
+              </p>
+            </div>
+
+            <ul className="grid gap-4 md:grid-cols-3">
+              {sampleReviews.map((review) => (
+                <li
+                  key={review.name}
+                  className="glass-soft flex h-full flex-col rounded-3xl border border-glass-border p-6 sm:p-7"
+                >
+                  <span className="w-fit rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-primary uppercase">
+                    Sample Review
+                  </span>
+                  <blockquote className="mt-6 flex-1 text-sm leading-relaxed text-foreground/90">
+                    “{review.quote}”
+                  </blockquote>
+                  <p className="mt-6 border-t border-glass-border pt-4 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                    {review.name}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
       </div>
     </MotionConfig>
   );

@@ -9,7 +9,7 @@ import { t } from "@/lib/utils";
 import { useLanguageStore } from "@/store/useLanguageStore";
 
 /** Transactional routes where the newsletter capture must not compete. */
-const NEWSLETTER_HIDDEN_ROUTES = ["/checkout", "/cart"] as const;
+const NEWSLETTER_HIDDEN_ROUTES = ["/", "/checkout", "/cart"] as const;
 
 /**
  * The single newsletter capture for the storefront. Rendered once from the
