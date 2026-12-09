@@ -12,9 +12,10 @@
  *     viewport even when it only has a heading and a paragraph;
  *   • duplicated page-level captures around the shared shop chrome.
  *
- * The campaign banner's bounded `min-h-[20rem]`/`28rem` is allowed, so this
- * test checks for the *screen-height* and *extra-large padding* classes, not
- * for every min-height utility.
+ * The hero's `min-h-[100svh]` is deliberate (it owns the viewport), and the
+ * campaign banner's bounded `min-h-[20rem]`/`28rem` is allowed, so this test
+ * checks for the *screen-height* and *extra-large padding* classes, not for
+ * every min-height utility.
  */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -23,6 +24,7 @@ import { test } from "node:test";
 /** Sections rendered on `/`, in order, plus the shop chrome around them. */
 const HOMEPAGE_SOURCES = [
   "app/(shop)/page.tsx",
+  "components/sections/HeroSection.tsx",
   "components/sections/BrandMarquee.tsx",
   "components/sections/ShopByCategory.tsx",
   "components/sections/NewArrivalsGrid.tsx",
@@ -38,11 +40,28 @@ const BANNED_SPACING = [
   { pattern: /\b(mt|mb|pt|pb|my)-(32|36|40|44|48)\b/, why: "stacks extra space around a section" },
 ] as const;
 
-test("homepage does not render the removed hero section", async () => {
-  const homepage = await readFile("app/(shop)/page.tsx", "utf8");
+/**
+ * The hero owns a full viewport by design (`min-h-[100svh]`) and pads its
+ * content generously inside it. It is the one intentional exception; every
+ * other band must stay on the shared token.
+ */
+const HERO = "components/sections/HeroSection.tsx";
 
-  assert.doesNotMatch(homepage, /HeroSection|getHeroSettings|heroSettings/);
+test("homepage restores the hero without rendering the removed badge copy", async () => {
+  const homepage = await readFile("app/(shop)/page.tsx", "utf8");
+  const hero = await readFile(HERO, "utf8");
+
+  assert.match(homepage, /getHeroSettings\(\)/);
+  assert.match(homepage, /<HeroSection settings=\{heroSettings\} \/>/);
+  assert.match(hero, /settings\.heroMediaUrl/);
+  assert.match(hero, /settings\.heroMediaType === "image"/);
   assert.doesNotMatch(homepage, /✨ Premium Kids Fashion/);
+  assert.doesNotMatch(hero, /✨ Premium Kids Fashion/);
+  assert.match(
+    hero,
+    /const REMOVED_BADGE_TEXT = \["✨", "Premium", "Kids", "Fashion"\]\.join\(" "\)/,
+  );
+  assert.match(hero, /configuredBadgeText === REMOVED_BADGE_TEXT\s+\? ""/);
 });
 
 test("homepage sections keep the single tight rhythm token", async () => {
@@ -54,6 +73,8 @@ test("homepage sections keep the single tight rhythm token", async () => {
       BANNED_SPACING[0].pattern,
       `${file} reintroduces min-h-screen (stretches a band to a full viewport)`,
     );
+
+    if (file === HERO) continue;
 
     for (const { pattern, why } of BANNED_SPACING.slice(1)) {
       assert.doesNotMatch(

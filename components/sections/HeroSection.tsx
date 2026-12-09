@@ -24,6 +24,8 @@ import { t } from "@/lib/utils";
  * layered gradients + gold glow carry the section on their own, so a missing
  * or slow media file never leaves a blank stage.
  */
+const REMOVED_BADGE_TEXT = ["✨", "Premium", "Kids", "Fashion"].join(" ");
+
 const PARTICLES = [
   { left: "18%", top: "28%", delay: "0s" },
   { left: "32%", top: "72%", delay: "1.1s" },
@@ -45,9 +47,12 @@ export function HeroSection({ settings }: { settings: HeroSettings }) {
     target?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
   };
 
+  const configuredBadgeText = settings.heroBadgeText?.trim();
   const badgeText =
-    settings.heroBadgeText ||
-    (language === "bn" ? "✨ প্রিমিয়াম কিডস ফ্যাশন" : "✨ Premium Kids Fashion");
+    configuredBadgeText === REMOVED_BADGE_TEXT
+      ? ""
+      : configuredBadgeText ||
+        (language === "bn" ? "✨ প্রিমিয়াম কিডস ফ্যাশন" : "");
   const titleText = settings.heroTitle || t("hero.title", language);
   const subtitleText = settings.heroSubtitle || t("hero.subtitle", language);
   const shopNowText = t("common.shopNow", language);
