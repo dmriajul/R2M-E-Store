@@ -145,14 +145,16 @@ curl -s https://your-domain.com/api/health
 # { "mode": "production", "database": "connected", ... }
 ```
 
-6. **Lock down the database API (RLS).** Run the five migrations in
-   [`supabase/migrations/`](./supabase/migrations/) in the SQL Editor, in
-   order `001` → `005` (full walkthrough in
-   [supabase/README.md](./supabase/README.md)). Until you do, the Supabase
-   dashboard reports **“RLS Disabled in Public”** and anyone with your public
-   `anon` key can read every order, address and password hash through
-   `/rest/v1/…`. The Next.js app is unaffected either way — Prisma connects as
-   the table owner, which bypasses RLS.
+6. **Review database security separately.** Migrations `001`–`005` are
+   historical PostgREST/JWT policy scripts; do not apply them as a production
+   setup sequence or replay them after migration 006. Migration 006 intentionally
+   locks down Supabase Data API access, including the public catalogue.
+   Application access then depends on the actual Prisma role configured by
+   `DATABASE_URL`, its effective privileges, table ownership, and RLS bypass
+   status; do not assume it is the table owner. Follow
+   [supabase/README.md](./supabase/README.md), verify the role and external
+   `service_role` consumers, and test in disposable and staging databases.
+   Production SQL requires separate explicit owner approval.
 
 7. **Authenticate the trash-retention cron (`CRON_SECRET`).** Moving an account
    to *Staff & Roles → Trash* only stamps `User.deletedAt`; the daily cron at

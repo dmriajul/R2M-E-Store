@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* eslint-disable no-console -- a test runner reports results on stdout */
 /**
- * RLS policy tests for supabase/migrations/001–005.
+ * Historical RLS policy tests for supabase/migrations/001–005.
  *
  * Runs the REAL migration files against a throwaway in-memory Postgres
  * (PGlite — Postgres compiled to WASM, no server needed) seeded with the
@@ -85,7 +85,7 @@ async function main() {
       for (const file of MIGRATIONS) {
         await db.exec(await readFile(path.join(migrationsDir, file), "utf8"));
       }
-    } catch {
+    } catch (error) {
       ok = false;
       console.log(error);
     }
@@ -483,27 +483,34 @@ async function main() {
   }
 
   // ---------------------------------------------------------------------
-  // 12. Rollback restores the pre-migration state.
+  // 12. The unsafe legacy rollback is fail-closed.
   // ---------------------------------------------------------------------
-  console.log("\nRollback script (rollback_rls.sql)");
+  console.log("\nRetired rollback guard (rollback_rls.sql)");
   {
-    await db.exec(await readFile(path.join(here, "..", "rollback_rls.sql"), "utf8"));
+    let refused = false;
+    try {
+      await db.exec(await readFile(path.join(here, "..", "rollback_rls.sql"), "utf8"));
+    } catch {
+      refused = true;
+    }
+    check("legacy rollback refuses to run", refused);
+
     const r = await db.query(
       `SELECT count(*)::int AS n FROM pg_class c
        JOIN pg_namespace n ON n.oid = c.relnamespace
        WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity`,
     );
-    checkEqual("rollback disables RLS on every table", r.rows[0].n, 0);
+    checkEqual("refused rollback leaves RLS enabled", r.rows[0].n, 12);
     const p = await db.query(
       `SELECT count(*)::int AS n FROM pg_policies WHERE schemaname = 'public'`,
     );
-    checkEqual("rollback drops every policy", p.rows[0].n, 0);
+    check("refused rollback leaves historical policies untouched", p.rows[0].n === 40, `got ${p.rows[0].n}`);
     const f = await db.query(
       `SELECT count(*)::int AS n FROM pg_proc pr
        JOIN pg_namespace ns ON ns.oid = pr.pronamespace
        WHERE ns.nspname = 'public' AND pr.proname LIKE 'app\\_%'`,
     );
-    checkEqual("rollback drops the helper functions", f.rows[0].n, 0);
+    check("refused rollback leaves helper functions untouched", f.rows[0].n > 0);
   }
 
   // ---------------------------------------------------------------------
