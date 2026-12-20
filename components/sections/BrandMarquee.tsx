@@ -15,7 +15,7 @@ export function BrandMarquee() {
   return (
     <section
       aria-label="Brand values"
-      className="relative overflow-hidden border-y border-glass-border bg-[#111] py-8 md:py-10"
+      className="relative overflow-hidden border-y border-glass-border bg-[#111] py-4 md:py-5"
     >
       {/* Edge fades keep the loop seam invisible. */}
       <div
@@ -36,7 +36,7 @@ export function BrandMarquee() {
           <div key={half} className="flex shrink-0 items-center">
             {row.map((word, index) => (
               <span key={`${half}-${word}-${index}`} className="flex items-center">
-                <span className="px-6 text-xl font-light tracking-[0.2em] text-transparent [-webkit-text-stroke:1px_rgba(212,175,55,0.6)] md:px-10 md:text-2xl">
+                <span className="px-6 text-xl font-light tracking-[0.2em] text-transparent [-webkit-text-stroke:1px_color-mix(in_srgb,var(--primary)_60%,transparent)] md:px-10 md:text-2xl">
                   {word}
                 </span>
                 <span

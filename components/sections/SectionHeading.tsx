@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { t } from "@/lib/utils";
 import { useLanguageStore } from "@/store/useLanguageStore";
 
@@ -12,6 +14,10 @@ interface SectionHeadingProps {
   descriptionKey?: string;
   /** Right-hand slot on desktop — e.g. a "View all" link. */
   action?: React.ReactNode;
+  /** Optional "View all" destination; rendered translated when both given. */
+  actionHref?: string;
+  /** `t()` key for the "View all" link label. */
+  actionLabelKey?: string;
   /** Heading level. Sections sit under the page `<h1>`, so `h2` is the default. */
   as?: "h2" | "h3";
   /** Anchor id, when the section doubles as an in-page scroll target. */
@@ -31,6 +37,8 @@ export function SectionHeading({
   titleKey,
   descriptionKey,
   action,
+  actionHref,
+  actionLabelKey,
   as: Heading = "h2",
   id,
 }: SectionHeadingProps) {
@@ -50,11 +58,11 @@ export function SectionHeading({
         </Heading>
         <span
           aria-hidden
-          className="mt-5 block h-px w-24 bg-gradient-to-r from-primary via-primary/50 to-transparent"
+          className="mt-5 block w-24 border-t border-dashed border-primary/60"
         />
       </div>
 
-      {(descriptionKey || action) && (
+      {(descriptionKey || action || actionHref) && (
         <div className="flex flex-col items-start gap-4 sm:items-end">
           {descriptionKey && (
             <p className="w-full max-w-sm text-sm leading-relaxed text-muted-foreground sm:w-auto">
@@ -62,6 +70,15 @@ export function SectionHeading({
             </p>
           )}
           {action}
+          {actionHref && actionLabelKey && (
+            <Link
+              href={actionHref}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full text-sm font-semibold text-primary transition-colors duration-300 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              {t(actionLabelKey, language)}
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          )}
         </div>
       )}
     </header>

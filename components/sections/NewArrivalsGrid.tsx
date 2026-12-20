@@ -52,6 +52,8 @@ export async function NewArrivalsGrid() {
             eyebrowKey="sections.newArrivalsEyebrow"
             titleKey="sections.newArrivals"
             descriptionKey="sections.newArrivalsDescription"
+            actionHref={products.length > 0 ? "/shop?sort=newest" : undefined}
+            actionLabelKey={products.length > 0 ? "common.viewAll" : undefined}
           />
         </Reveal>
 

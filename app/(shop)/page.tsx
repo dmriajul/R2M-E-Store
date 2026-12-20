@@ -12,12 +12,12 @@ import { CatalogueUnavailable } from "@/components/shop/CatalogueUnavailable";
    block doubles as a table of contents for the page. */
 import { HeroSection } from "@/components/sections/HeroSection";
 import { VirtualBoutique } from "@/components/sections/VirtualBoutique";
-import { BrandMarquee } from "@/components/sections/BrandMarquee";
 import { ShopByCategory } from "@/components/sections/ShopByCategory";
 import { NewArrivalsGrid } from "@/components/sections/NewArrivalsGrid";
+import { FeaturesSection } from "@/components/sections/FeaturesSection";
 import { CampaignBanner } from "@/components/sections/CampaignBanner";
 import { FeaturedCarousel } from "@/components/sections/FeaturedCarousel";
-import { FeaturesSection } from "@/components/sections/FeaturesSection";
+import { BrandMarquee } from "@/components/sections/BrandMarquee";
 import { Reveal } from "@/components/sections/Reveal";
 import { WelcomeOverlay } from "@/components/ui/WelcomeOverlay";
 import type { Product } from "@/types";
@@ -44,14 +44,14 @@ export const dynamic = "force-dynamic";
  *
  * Render order (top → bottom):
  *   1. <HeroSection />      — owns the viewport; always rendered (CSS entrance)
- *   2. <BrandMarquee />     — "Brand values" ticker
- *   3. <ShopByCategory />   — #collections carousel (static tiles + photos)
- *   4. <NewArrivalsGrid />  — #new-arrivals, 8 latest products (2/3/4-up grid)
+ *   2. <ShopByCategory />   — #collections carousel (static tiles + photos)
+ *   3. <NewArrivalsGrid />  — #new-arrivals, 8 latest products (2/3/4-up grid)
  *                             or the premium "being curated" panel
+ *   4. <FeaturesSection />  — #features, the always-rendered trust band
  *   5. <CampaignBanner />   — full-bleed "The Winter Edit" campaign
  *   6. <FeaturedCarousel /> — #featured, Embla rail (only when featured rows
  *                             exist — an empty rail would repeat the panel above)
- *   7. <FeaturesSection />  — #features, the always-rendered trust band
+ *   7. <BrandMarquee />     — slimmed "Brand values" ticker closing the page
  *   …then <Footer /> from the shop layout.
  *
  * Empty-catalogue contract (0 products in the database):
@@ -97,24 +97,6 @@ export default async function HomePage() {
 
   const catalogueUnavailable = catalogue.status === "unavailable";
   const hasFeatured = featured.status === "ready" && featured.products.length > 0;
-  const sampleReviews = [
-    {
-      name: "Nadia R.",
-      quote:
-        "Soft-feeling fabrics and thoughtful finishing give everyday pieces a polished touch while keeping comfort at the heart of it.",
-    },
-    {
-      name: "Mira S.",
-      quote:
-        "The gentle colors and considered details feel special without being fussy — a lovely balance for little wardrobes.",
-    },
-    {
-      name: "Lina A.",
-      quote:
-        "A refined look with room for play. The textures feel inviting, and the silhouettes have an easy, timeless charm.",
-    },
-  ] as const;
-
   return (
     /* reducedMotion="user" makes framer-motion honour prefers-reduced-motion
        globally: transform/layout animations are skipped and snapped to their
@@ -136,8 +118,6 @@ export default async function HomePage() {
           <VirtualBoutique products={virtualBoutique.products} />
         ) : null}
 
-        <BrandMarquee />
-
         <Reveal>
           <ShopByCategory images={categoryImages} />
         </Reveal>
@@ -152,7 +132,10 @@ export default async function HomePage() {
             Sits exactly where the product sections would have been. */}
         {catalogueUnavailable && <CatalogueUnavailable variant="section" />}
 
-        {/* Editorial campaign banner — full-bleed, between grid and rail.
+        {/* Existing Mukra Standard benefits. */}
+        <FeaturesSection />
+
+        {/* Editorial campaign banner — full-bleed, below the trust band.
             Its copy lines stagger internally. */}
         <CampaignBanner />
 
@@ -165,49 +148,8 @@ export default async function HomePage() {
           </Reveal>
         )}
 
-        {/* Existing Mukra Standard benefits. */}
-        <FeaturesSection />
-
-        <section
-          aria-labelledby="customer-reviews-heading"
-          className="relative py-16 lg:py-20"
-        >
-          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-10 text-center">
-              <p className="text-xs font-semibold tracking-[0.3em] text-primary uppercase">
-                Sample content
-              </p>
-              <h2
-                id="customer-reviews-heading"
-                className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl"
-              >
-                Customer Reviews
-              </h2>
-              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                Fictional demo testimonials for layout preview. They are not customer feedback.
-              </p>
-            </div>
-
-            <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {sampleReviews.map((review) => (
-                <li
-                  key={review.name}
-                  className="glass-soft flex h-full flex-col rounded-3xl border border-glass-border p-6 sm:p-7"
-                >
-                  <span className="w-fit rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-primary uppercase">
-                    Sample Review
-                  </span>
-                  <blockquote className="mt-6 flex-1 text-sm leading-relaxed text-foreground/90">
-                    “{review.quote}”
-                  </blockquote>
-                  <p className="mt-6 border-t border-glass-border pt-4 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                    {review.name}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        {/* Slimmed brand ticker closes the page. */}
+        <BrandMarquee />
       </div>
     </MotionConfig>
   );

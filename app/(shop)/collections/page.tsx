@@ -121,7 +121,7 @@ export default async function CollectionsPage() {
               <a
                 key={category}
                 href={`#collection-${categoryToSlug(category)}`}
-                className="inline-flex h-9 items-center rounded-full border border-glass-border bg-glass px-4 text-xs font-medium tracking-[0.1em] text-muted-foreground uppercase transition-colors duration-300 hover:border-primary/45 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="inline-flex h-9 min-h-11 lg:min-h-9 items-center rounded-full border border-glass-border bg-glass px-4 text-xs font-medium tracking-[0.1em] text-muted-foreground uppercase transition-colors duration-300 hover:border-primary/45 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 {category}
               </a>
