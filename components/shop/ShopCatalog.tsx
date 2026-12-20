@@ -204,7 +204,7 @@ export function ShopCatalog({
                   aria-busy={isLoadingMore}
                   variant="outline"
                   className={cn(
-                    "group relative isolate h-12 gap-2 overflow-hidden rounded-full border border-primary/30 bg-[#100e08]/80 px-8 text-xs font-semibold tracking-[0.14em] text-primary uppercase shadow-[0_0_28px_-18px_rgba(212,175,55,0.8)] transition-all duration-500 ease-[var(--ease-luxe)] before:absolute before:inset-0 before:-z-10 before:bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.17),transparent_72%)] before:opacity-70 before:transition-opacity before:duration-500 hover:border-primary/60 hover:text-[#f6e7ad] hover:shadow-[0_0_34px_-12px_rgba(212,175,55,0.65)] hover:before:opacity-100 active:scale-[0.98] motion-safe:hover:animate-[gold-breathe_2.4s_ease-in-out_infinite] disabled:cursor-wait disabled:opacity-90",
+                    "group relative isolate h-12 gap-2 overflow-hidden rounded-full border border-primary/30 bg-[#100e08]/80 px-8 text-xs font-semibold tracking-[0.14em] text-primary uppercase shadow-[0_0_28px_-18px_rgba(212,175,55,0.8)] transition-all duration-500 ease-[var(--ease-luxe)] before:absolute before:inset-0 before:-z-10 before:bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.17),transparent_72%)] before:opacity-70 before:transition-opacity before:duration-500 hover:border-primary/60 hover:text-gold-strong hover:shadow-[0_0_34px_-12px_rgba(212,175,55,0.65)] hover:before:opacity-100 active:scale-[0.98] motion-safe:hover:animate-[gold-breathe_2.4s_ease-in-out_infinite] disabled:cursor-wait disabled:opacity-90",
                     isLoadingMore && "motion-safe:animate-[gold-breathe_1.6s_ease-in-out_infinite]",
                   )}
                 >

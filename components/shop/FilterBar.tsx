@@ -60,7 +60,7 @@ function Pill({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "shrink-0 rounded-full border font-medium whitespace-nowrap transition-all duration-400 ease-[var(--ease-luxe)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "shrink-0 rounded-full border font-medium whitespace-nowrap transition-all duration-400 ease-[var(--ease-luxe)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-lg:min-h-11",
         size === "md" ? "px-4 py-2 text-sm" : "px-3 py-1.5 text-xs",
         active
           ? "border-primary bg-primary text-primary-foreground shadow-[0_0_24px_-8px_rgba(212,175,55,0.9)]"
@@ -162,7 +162,7 @@ function SortMenu({
         <Button
           variant="outline"
           aria-labelledby={labelId}
-          className="h-10 shrink-0 gap-2 rounded-full border-glass-border bg-glass px-4 text-xs tracking-[0.12em] text-muted-foreground uppercase transition-colors duration-300 hover:border-rose/40 hover:text-foreground"
+          className="h-10 max-lg:h-11 shrink-0 gap-2 rounded-full border-glass-border bg-glass px-4 text-xs tracking-[0.12em] text-muted-foreground uppercase transition-colors duration-300 hover:border-rose/40 hover:text-foreground"
         >
           <ArrowDownWideNarrow className="size-3.5" />
           <span id={labelId} className="hidden sm:inline">
@@ -189,7 +189,7 @@ function SortMenu({
             <DropdownMenuRadioItem
               key={option.value}
               value={option.value}
-              className="text-sm focus:bg-lavender-soft focus:text-foreground"
+              className="text-sm focus:bg-lavender-soft focus:text-foreground max-lg:min-h-11"
             >
               {option.label}
             </DropdownMenuRadioItem>
@@ -226,7 +226,7 @@ function ViewToggle({
           aria-pressed={filters.view === value}
           onClick={() => onChange({ view: value })}
           className={cn(
-            "inline-flex size-8 items-center justify-center rounded-full transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            "inline-flex size-8 items-center justify-center rounded-full transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-lg:size-11",
             filters.view === value
               ? "bg-primary text-primary-foreground"
               : "text-muted-foreground hover:text-foreground",
@@ -264,7 +264,7 @@ export function FilterBar({ filters, onChange, resultCount }: FilterBarProps) {
             <SheetTrigger asChild>
               <Button
                 variant="outline"
-                className="h-10 gap-2 rounded-full border-glass-border bg-glass px-4 text-xs tracking-[0.12em] uppercase transition-colors duration-300 hover:border-rose/40"
+                className="h-11 gap-2 rounded-full border-glass-border bg-glass px-4 text-xs tracking-[0.12em] uppercase transition-colors duration-300 hover:border-rose/40"
               >
                 <SlidersHorizontal className="size-3.5" />
                 Filters

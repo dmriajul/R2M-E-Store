@@ -153,12 +153,19 @@ export function FeaturedCarousel({ products }: FeaturedCarouselProps) {
                 aria-label={`Go to slide ${index + 1}`}
                 aria-current={index === selectedIndex ? "true" : undefined}
                 className={cn(
-                  "h-1.5 cursor-pointer rounded-full transition-all duration-500 ease-[var(--ease-luxe)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                  index === selectedIndex
-                    ? "w-8 bg-primary"
-                    : "w-4 bg-white/20 hover:bg-white/40",
+                  "relative inline-flex cursor-pointer items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-lg:min-h-11 max-lg:min-w-11 max-lg:-my-[19px]",
                 )}
-              />
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "block h-1.5 rounded-full transition-all duration-500 ease-[var(--ease-luxe)]",
+                    index === selectedIndex
+                      ? "w-8 bg-primary"
+                      : "w-4 bg-white/20 hover:bg-white/40",
+                  )}
+                />
+              </button>
             ))}
           </div>
 

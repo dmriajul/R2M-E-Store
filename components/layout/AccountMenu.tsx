@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const triggerClasses = cn(
-  "group relative inline-flex size-9 items-center justify-center rounded-full",
+  "group relative inline-flex size-9 items-center justify-center rounded-full max-lg:size-11 max-lg:-mx-1",
   "text-muted-foreground transition-all duration-300 ease-[var(--ease-luxe)]",
   "hover:bg-glass hover:text-primary hover:shadow-[0_0_24px_-8px_rgba(212,175,55,0.6)]",
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0 focus-visible:outline-none",
@@ -83,7 +83,7 @@ export function AccountMenu() {
           type="button"
           aria-label={`Account menu for ${user.name ?? user.email}`}
           className={cn(
-            "group inline-flex h-9 items-center gap-2 rounded-full px-1.5 transition-all duration-300 ease-[var(--ease-luxe)]",
+            "group inline-flex h-9 items-center gap-2 rounded-full px-1.5 transition-all duration-300 ease-[var(--ease-luxe)] max-lg:min-h-11 max-lg:min-w-11",
             "text-muted-foreground hover:bg-glass hover:text-primary",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           )}

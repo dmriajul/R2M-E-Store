@@ -54,7 +54,7 @@ export function WishlistButton({
            are suppressed under `prefers-reduced-motion`. Press feedback is the
            only "pop" here — it is driven by the user's own click, never by
            mount or store rehydration. */
-        "inline-flex size-9 items-center justify-center rounded-full border border-glass-border bg-background/35 backdrop-blur-md transition-[transform,box-shadow] duration-300 ease-[var(--ease-luxe)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "inline-flex size-9 items-center justify-center rounded-full border border-glass-border bg-background/35 backdrop-blur-md transition-[transform,box-shadow] duration-300 ease-[var(--ease-luxe)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-lg:min-w-11 max-lg:min-h-11",
         "motion-safe:hover:scale-110 motion-safe:active:scale-95 motion-reduce:transition-none",
         isWishlisted ? "text-rose" : "text-white/70 hover:text-rose",
         className,
@@ -262,12 +262,9 @@ export function ProductCard({
             <span className="rounded-full bg-white/8 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
               Ages {product.ageRange.replace("Y", "")}
             </span>
-            <span
-              className="text-sm"
-              title={product.gender}
-              aria-label={`For ${product.gender}`}
-            >
-              {GENDER_EMOJI[product.gender]}
+            <span className="text-sm" title={product.gender}>
+              <span aria-hidden>{GENDER_EMOJI[product.gender]}</span>
+              <span className="sr-only">For {product.gender}</span>
             </span>
             <ColorDots colors={product.colors} />
           </div>

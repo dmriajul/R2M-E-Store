@@ -252,12 +252,17 @@ export function ShopByCategory({ images = {} }: ShopByCategoryProps) {
               onClick={() => emblaApi?.scrollTo(index)}
               aria-label={`${t("carousel.goToSlide", language)} ${index + 1}`}
               aria-current={index === selectedIndex ? "true" : undefined}
-              className={`h-1.5 cursor-pointer rounded-full transition-all duration-500 ${EASE_LUXE} focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-                index === selectedIndex
-                  ? "w-8 bg-primary"
-                  : "w-4 bg-white/20 hover:bg-white/40"
-              }`}
-            />
+              className={`relative inline-flex cursor-pointer items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-lg:min-h-11 max-lg:min-w-11 max-lg:-my-[19px]`}
+            >
+              <span
+                aria-hidden
+                className={`block h-1.5 rounded-full transition-all duration-500 ${EASE_LUXE} ${
+                  index === selectedIndex
+                    ? "w-8 bg-primary"
+                    : "w-4 bg-white/20 hover:bg-white/40"
+                }`}
+              />
+            </button>
           ))}
         </div>
       </div>

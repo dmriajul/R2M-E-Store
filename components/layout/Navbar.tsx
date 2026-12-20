@@ -27,7 +27,7 @@ import { MobileMenu } from "@/components/layout/MobileMenu";
 import { SearchDialog } from "@/components/layout/SearchDialog";
 
 const iconButtonClasses = cn(
-  "group relative inline-flex size-9 items-center justify-center rounded-full",
+  "group relative inline-flex size-9 items-center justify-center rounded-full max-lg:size-11 max-lg:-mx-1",
   "text-muted-foreground transition-all duration-300 ease-[var(--ease-luxe)]",
   "hover:bg-glass hover:text-primary hover:shadow-[0_0_24px_-8px_var(--primary)]",
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0 focus-visible:outline-none",
@@ -196,7 +196,7 @@ export function Navbar() {
             onClick={toggleLanguage}
             aria-label={`Switch language: ${language === "en" ? "বাংলা" : "English"}`}
             title="Switch between English and Bengali"
-            className="group relative inline-flex items-center gap-1 rounded-full border border-glass-border bg-glass px-2 py-1 text-xs font-medium transition-all duration-300 hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="group relative inline-flex items-center gap-1 rounded-full border border-glass-border bg-glass px-2 py-1 text-xs font-medium transition-all duration-300 hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-lg:min-h-11 max-lg:min-w-11"
           >
             <Type className="size-3 opacity-60" />
             <span className="hidden sm:inline">{language === "en" ? "EN" : "বাং"}</span>
@@ -208,7 +208,7 @@ export function Navbar() {
             aria-label={`Shopping bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`}
             onClick={() => setIsCartOpen(true)}
             className={cn(
-              "group relative inline-flex size-9 items-center justify-center rounded-full",
+              "group relative inline-flex size-9 items-center justify-center rounded-full max-lg:size-11 max-lg:-mx-1",
               "text-muted-foreground transition-all duration-300 ease-[var(--ease-luxe)]",
               "hover:bg-glass hover:text-primary hover:shadow-[0_0_24px_-8px_var(--primary)]",
               "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",

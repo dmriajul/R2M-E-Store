@@ -123,7 +123,7 @@ export function HeroSection({ settings }: { settings: HeroSettings }) {
         {PARTICLES.map((particle) => (
           <span
             key={`${particle.left}-${particle.top}`}
-            className="hero-particle absolute size-1 rounded-full bg-[#D4AF37] shadow-[0_0_12px_3px_rgba(212,175,55,0.55)]"
+            className="hero-particle absolute size-1 rounded-full bg-primary shadow-[0_0_12px_3px_rgba(212,175,55,0.55)]"
             style={{ left: particle.left, top: particle.top, animationDelay: particle.delay }}
           />
         ))}
@@ -133,16 +133,18 @@ export function HeroSection({ settings }: { settings: HeroSettings }) {
           framer stagger, but the elements are visible in the server HTML. */}
       <div className="relative z-20 mx-auto w-full max-w-7xl px-4 py-28 sm:px-6 lg:px-8">
         <div className="max-w-xl lg:max-w-2xl">
-          {/* Badge */}
-          <div className="hero-rise" style={{ animationDelay: "0.1s" }}>
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 text-[11px] font-semibold tracking-[0.28em] text-primary uppercase backdrop-blur-md glass-pill-glow">
-              <span
-                aria-hidden
-                className="size-1.5 rounded-full bg-primary shadow-[0_0_10px_2px_rgba(212,175,55,0.8)]"
-              />
-              {badgeText}
-            </span>
-          </div>
+          {/* Badge — only when there is text to show (no empty pill). */}
+          {badgeText && (
+            <div className="hero-rise" style={{ animationDelay: "0.1s" }}>
+              <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 text-[11px] font-semibold tracking-[0.28em] text-primary uppercase backdrop-blur-md glass-pill-glow">
+                <span
+                  aria-hidden
+                  className="size-1.5 rounded-full bg-primary shadow-[0_0_10px_2px_rgba(212,175,55,0.8)]"
+                />
+                {badgeText}
+              </span>
+            </div>
+          )}
 
           {/* Headline */}
           <h1
