@@ -38,8 +38,11 @@ export async function SystemHealthSummary() {
   const open = counts.CRITICAL + counts.WARNING + counts.INFO;
   const upCount = uptime.monitors.filter((monitor) => monitor.status === "up").length;
   const downCount = uptime.monitors.filter((monitor) => monitor.status === "down").length;
+  const pausedCount = uptime.monitors.filter((monitor) => monitor.status === "paused").length;
+  const uncertainCount = uptime.monitors.filter((monitor) =>
+    monitor.status === "unknown" || monitor.status === "not_checked").length;
   const healthy = storage === "ok" && open === 0 && failing.length === 0 &&
-    uptime.status === "connected" && downCount === 0;
+    uptime.status === "connected" && downCount === 0 && uncertainCount === 0;
   const summaryMessage = storage !== "ok"
     ? STORAGE_NOTICE[storage]
     : failing.length > 0
@@ -52,7 +55,9 @@ export async function SystemHealthSummary() {
             ? "UptimeRobot monitor data is currently unavailable."
             : downCount > 0
               ? `UptimeRobot reports ${downCount} monitor${downCount === 1 ? "" : "s"} down.`
-              : "No open alerts, configuration checks pass, and all monitored services are up.";
+              : uncertainCount > 0
+                ? `${uncertainCount} UptimeRobot monitor${uncertainCount === 1 ? " has" : "s have"} no confirmed status yet.`
+                : "No open alerts, configuration checks pass, and all active monitored services are up.";
 
   return (
     <section
@@ -116,6 +121,8 @@ export async function SystemHealthSummary() {
             <div className="mt-2 flex flex-wrap gap-3 text-xs">
               <span className="text-emerald-400">{upCount} up</span>
               <span className={downCount > 0 ? "text-rose-400" : "text-muted-foreground"}>{downCount} down</span>
+              {pausedCount > 0 ? <span className="text-muted-foreground">{pausedCount} paused</span> : null}
+              {uncertainCount > 0 ? <span className="text-amber-400">{uncertainCount} unconfirmed</span> : null}
               <span className="text-muted-foreground">{uptime.monitors.length} total</span>
             </div>
             <ul className="mt-2 space-y-2">
