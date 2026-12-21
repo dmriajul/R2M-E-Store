@@ -28,7 +28,7 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 async function fetchV3(apiKey: string): Promise<{ response: Response; payload: unknown }> {
-  const response = await fetch("https://api.uptimerobot.com/v3/monitors", {
+  const response = await fetch("https://api.uptimerobot.com/v3/monitors?limit=50", {
     method: "GET",
     headers: {
       Accept: "application/json",
