@@ -5,7 +5,7 @@ let sequence = 0;
 
 async function loadHealth(
   context: import("node:test").TestContext,
-  requireDatabase: (query: (db: { user: { findFirst(args: unknown): Promise<unknown> } }) => Promise<unknown>) => Promise<unknown>,
+  requireDatabase: (query: (db: { order: { findFirst(args: unknown): Promise<unknown> } }) => Promise<unknown>) => Promise<unknown>,
   getPrismaErrorCode: (error: unknown) => string | null,
 ) {
   context.mock.module("../lib/prisma", {
@@ -19,7 +19,7 @@ test("live database probe returns latency and caches a successful query", async 
   let calls = 0;
   const health = await loadHealth(context, async (query) => {
     calls += 1;
-    await query({ user: { findFirst: async () => ({ id: "user-id" }) } });
+    await query({ order: { findFirst: async (args) => { assert.deepEqual(args, { select: { id: true, paymentTransactionId: true, paymentSenderNumber: true } }); return { id: "order-id" }; } } });
   }, () => null);
 
   const first = await health.getDatabaseHealth();
