@@ -47,7 +47,7 @@ export async function SystemHealthSummary() {
   const healthy = database.status === "connected" && storage === "ok" && open === 0 && failing.length === 0 &&
     uptime.status === "connected" && uptime.monitors.length > 0 && downCount === 0 && uncertainCount === 0;
   const summaryMessage = database.status !== "connected"
-    ? `Database: ${database.status === "unconfigured" ? "not configured" : database.errorCode ? database.errorCode : "live check failed"}.
+    ? `Database: ${database.status === "unconfigured" ? "not configured" : database.errorCode ? database.errorCode : "live check failed"}.`
     : storage !== "ok"
     ? STORAGE_NOTICE[storage]
     : failing.length > 0
