@@ -2,12 +2,14 @@ import type { DatabaseHealthResult } from "@/lib/system-health-database";
 
 const STATUS_STYLE = {
   connected: "text-emerald-400",
+  degraded: "text-amber-400",
   unconfigured: "text-amber-400",
   unavailable: "text-rose-400",
 } as const;
 
 const STATUS_LABEL = {
   connected: "Connected",
+  degraded: "Schema mismatch",
   unconfigured: "Not configured",
   unavailable: "Unavailable",
 } as const;
