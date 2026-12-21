@@ -50,7 +50,9 @@ async function probe(): Promise<DatabaseHealthResult> {
   const startedAt = Date.now();
   try {
     await requireDatabase(async (db) => {
-      // Include the payment columns already implicated by the production P2022 diagnostic.\n      // A generic User probe would report green while this known schema drift remains.\n      await db.order.findFirst({ select: { id: true, paymentTransactionId: true, paymentSenderNumber: true } });
+      // Include the payment columns already implicated by the production P2022 diagnostic.
+      // A generic User probe would report green while this known schema drift remains.
+      await db.order.findFirst({ select: { id: true, paymentTransactionId: true, paymentSenderNumber: true } });
     });
     return {
       status: "connected",
