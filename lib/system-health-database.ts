@@ -64,7 +64,7 @@ async function probe(): Promise<DatabaseHealthResult> {
     return {
       ...failure,
       checkedAt: new Date().toISOString(),
-      latencyMs: null,
+      latencyMs: Date.now() - startedAt,
     };
   }
 }
