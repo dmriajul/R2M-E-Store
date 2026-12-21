@@ -2,7 +2,7 @@ import "server-only";
 
 import { getPrismaErrorCode, isDatabaseConfigured, requireDatabase } from "@/lib/prisma";
 
-export type DatabaseHealthStatus = "connected" | "unconfigured" | "unavailable";
+export type DatabaseHealthStatus = "connected" | "degraded" | "unconfigured" | "unavailable";
 
 export interface DatabaseHealthResult {
   status: DatabaseHealthStatus;
@@ -20,7 +20,7 @@ let inFlight: { result: Promise<DatabaseHealthResult>; task: Promise<DatabaseHea
 function classify(error: unknown): Pick<DatabaseHealthResult, "status" | "errorCode" | "detail"> {
   const code = getPrismaErrorCode(error);
   if (code === "P2021" || code === "P2022") {
-    return { status: "unavailable", errorCode: code, detail: "Database schema mismatch. Verify the deployed Prisma schema and database migrations." };
+    return { status: "degraded", errorCode: code, detail: "Database is reachable, but the required Order schema columns are missing. Verify the deployed Prisma schema and database migrations." };
   }
   if (code === "P2024") {
     return { status: "unavailable", errorCode: code, detail: "Database connection pool timed out. Check concurrent connections and pool configuration." };
