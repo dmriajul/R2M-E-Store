@@ -63,7 +63,7 @@ test("concurrent requests share one live database query", async (context) => {
   const health = await loadHealth(context, async (query) => {
     calls += 1;
     await gate;
-    await query({ user: { findFirst: async () => ({ id: "user-id" }) } });
+    await query({ order: { findFirst: async () => ({ id: "order-id" }) } });
   }, () => null);
 
   const first = health.getDatabaseHealth();
