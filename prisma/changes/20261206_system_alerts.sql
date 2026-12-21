@@ -1,3 +1,7 @@
+-- LEGACY SCRIPT — superseded by supabase/migrations/006_database_security_remediation.sql
+-- for the current corrective migration. Do not apply this file to production as a
+-- standalone migration; 006 is idempotent and includes the complete access matrix.
+--
 -- Additive change for an EXISTING MUKRA database — System Health & Alerts.
 -- Apply with the deployment's reviewed SQL workflow (never `prisma db push`),
 -- BEFORE or together with the app build that ships the matching Prisma client.

@@ -504,23 +504,39 @@ process, and do not point it at production without explicit approval.
 
 ---
 
-## Database security (Supabase RLS)
+## Database security (Supabase and Prisma)
 
-Supabase serves the `public` schema over its auto-generated PostgREST API
-(`/rest/v1/...`) using the project's **public `anon` key** — a key that is
-*designed* to ship in browsers and is therefore no secret at all. Any table in
-`public` **without Row Level Security** is fully readable, and often writable,
-by anyone holding that key. That is what the Supabase dashboard's
-**“RLS Disabled in Public”** critical warnings mean for `User`, `Order`,
-`OrderItem`, `Address`, `WishlistItem`, `Review`, `Coupon`, `ProductVariant`,
-`ReturnRequest` and friends: order history, shipping addresses and bcrypt
-password hashes are currently exposed on a public endpoint.
+The application accesses PostgreSQL through server-side Prisma and NextAuth;
+repository code does not use Supabase Auth or the Supabase Data API. Migration
+006 intentionally locks down the Data API: it enables RLS, removes legacy
+policies, and revokes `PUBLIC`, `anon`, `authenticated`, `service_role`, and
+`authenticator` access to public schema objects. The public catalogue is
+therefore not available through PostgREST (`/rest/v1/...`); the storefront
+loads it through server-side Prisma.
 
-**Row Level Security (RLS)** is Postgres's per-table policy layer: with RLS
-enabled, every row is filtered through SQL policies that say which rows each
-role may read or write — deny by default. The migrations in
-[`supabase/migrations/`](./supabase/migrations/) switch RLS on for every table
-and install policies that mirror the app's `lib/rbac.ts` matrix:
+Do not assume Prisma connects as the table owner because `prisma db push` was
+used. Runtime access depends on the actual database role in `DATABASE_URL`,
+its effective schema/table privileges, ownership, and RLS bypass status. Check
+that role using sanitized, read-only catalogue queries and verify storefront,
+checkout, account, admin, and background workflows before approving a security
+migration. Never expose a database URL or secret while checking.
+
+Migrations `001`–`005` are historical PostgREST/JWT policy scripts, not a
+recommended sequence to apply after 006. Do not replay them on a database
+secured with 006: their grants and policies conflict with the intentional Data
+API lockdown. Migration 006 is corrective and must be reviewed and tested in a
+disposable database and staging before any separately approved production
+execution. Verify its application role and any external `service_role`
+consumers first. There is no generic rollback that safely restores access; the
+legacy `supabase/rollback_rls.sql` now fails closed.
+
+See [supabase/README.md](./supabase/README.md) for role assumptions,
+preflight/post-migration checks, disposable PGlite tests, and operational
+limitations. Do not use `prisma db push` as a substitute for reviewed SQL or
+run it against production without explicit approval.
+
+The historical 001–005 scripts describe earlier role-specific policies; they
+do not establish the current production grants or API exposure:
 
 | Table | SELECT | Writes |
 | --- | --- | --- |
@@ -533,42 +549,41 @@ and install policies that mirror the app's `lib/rbac.ts` matrix:
 | `Product` / `ProductVariant` / `Category` / `SiteSettings` | anyone | staff only |
 | `ReturnRequest` | own, or support & above | owner creates; support & above update |
 
-**Why this cannot break the storefront or admin panel:** the app talks to
-Postgres through Prisma using the role that ran `prisma db push` — the *table
-owner* — and Postgres owners bypass RLS. Only the PostgREST roles (`anon`,
-`authenticated`) become subject to the policies. The app's own authorization
-(NextAuth.js sessions + `lib/rbac.ts` + Server Actions) is untouched.
-Do **not** add `FORCE ROW LEVEL SECURITY` — that would apply policies to the
-owner too and break Prisma. Full design notes, including how the policies map
-onto NextAuth (no Supabase Auth required):
-**[supabase/README.md](./supabase/README.md)**.
+That policy matrix is historical and does not describe the post-006 posture.
+The actual Prisma role and its effective permissions must be verified; do not
+assume that it is the table owner or can bypass RLS.
 
-### Apply the migrations (SQL Editor, in order)
+### Migration procedure
 
-1. Supabase Dashboard → your project → **SQL Editor** → **New query**.
-2. Paste and **Run** each file in this order:
-   `001_enable_rls.sql` → `002_rls_helper_functions.sql` →
-   `003_rls_policies_accounts.sql` → `004_rls_policies_orders.sql` →
-   `005_rls_policies_catalog.sql`
-   (all under `supabase/migrations/`; every file is idempotent).
-3. Or, with the Supabase CLI: `supabase link --project-ref <ref> && supabase db push`.
+Do not run 001–005 as a production setup recipe and do not replay them after
+006. Migration 006 intentionally removes Data API access and must only be
+executed after manual review, disposable-database tests, staging verification,
+and explicit owner approval. It is not run by `prisma db push` or deployment
+automation.
 
 ### Verify it works
 
-- **SQL Editor:** `SELECT relname, relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND relkind = 'r';` → every table `t`. `SELECT tablename, policyname, cmd FROM pg_policies WHERE schemaname = 'public';` → your policy list.
-- **Attack path:** `curl "https://<ref>.supabase.co/rest/v1/Order?select=*" -H "apikey: <anon-key>"` must return `[]` (as must `User`, `Address`, `WishlistItem`); `/rest/v1/Product` must still return the catalogue.
-- **App smoke test:** sign in → shop, cart, checkout, wishlist, reviews, account addresses/orders/returns, then the admin panel (products, orders, returns, coupons, customers, staff). All must behave exactly as before.
-- **Automated:** `node supabase/tests/rls.test.mjs` asserts the whole policy matrix against a throwaway Postgres (see `supabase/README.md` §5).
+- **Read-only database checks:** see `supabase/README.md` for RLS, policy,
+  membership, effective privilege, default-ACL, and Prisma-role verification.
+- **PostgREST:** 006 intentionally makes the public catalogue and application
+  tables unavailable through `/rest/v1`; do not expect an empty result or test
+  storefront availability through the Data API.
+- **App smoke test:** validate the Prisma runtime role and sign in, browse the
+  shop, check out, and exercise account/admin/System Health flows in isolated
+  staging after 006 has been approved and applied there.
+- **Automated:** `node supabase/tests/006_database_api_lockdown.test.mjs`
+  tests migration 006 against disposable in-memory PGlite databases.
 
 ### Rollback
 
-`supabase/rollback_rls.sql` (kept **outside** `migrations/` so it never
-auto-runs) drops every policy, restores the old grants and switches RLS off —
-paste it into the SQL Editor only if you must. Prefer fixing a policy forward;
-rolling back re-opens the exposure the dashboard warned about.
+There is no generic rollback that safely restores access. The legacy
+`supabase/rollback_rls.sql` intentionally fails closed. Resolve a verified
+Prisma-role or integration issue forward rather than restoring broad Data API
+grants.
 
-> **Maintenance:** a destructive `prisma db push` (one that re-creates a table)
-> drops that table's policies — re-run `001`–`005` afterwards (idempotent).
+> **Maintenance:** after changing database roles or object-creation privileges,
+> review the default-privilege controls and migration 006 assumptions. Do not
+> replay historical migrations 001–005 to restore policies or grants.
 
 ---
 
