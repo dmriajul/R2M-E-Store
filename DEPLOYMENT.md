@@ -61,6 +61,7 @@ and redeploy after each group so you can see exactly what changed:
 | 4 | `PAYMENT_*`, `SSLCOMMERZ_*` | Wallet numbers and the card gateway |
 | 5 | `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `MAILJET_SENDER_EMAIL` | Enables authenticated admin receipt emails |
 | 6 | `CRON_SECRET` | Authenticates the daily trash-retention cron (see step 6.7) |
+| 7 | `UPTIMEROBOT_API_KEY` | Enables read-only monitor status in Admin → System Health |
 
 `.env.production.example` in the repo has every key with comments — copy it into
 the Vercel UI field by field.
@@ -178,6 +179,15 @@ curl -i -H "Authorization: Bearer $CRON_SECRET" https://mukra.shop/api/cron/purg
 
    A healthy run answers `200` with `{ "ok": true, "purged": …, "skipped": … }`;
    accounts that still hold an order or a review are counted as `skipped` and kept.
+
+8. **Connect UptimeRobot (read-only).** Add `UPTIMEROBOT_API_KEY` to Vercel
+   Production Environment Variables and redeploy. Use a read-only API key from
+   UptimeRobot → Integrations & API → API. The Admin → System Health card reads
+   monitor names, URLs, statuses and uptime ratios server-side; the key is never
+   sent to the browser. The integration uses the current v3 API and falls back
+   to the legacy v2 `getMonitors` endpoint for existing v2 read-only keys.
+   Results are cached for about one minute. No monitor is created, edited or
+   deleted by this integration.
 
 Sign in with the email and password you passed to `npm run db:seed`, then add
 your real products under **Admin → Products → Add Product** (the full walkthrough
