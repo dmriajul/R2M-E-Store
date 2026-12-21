@@ -9,7 +9,7 @@ async function loadHealth(
   getPrismaErrorCode: (error: unknown) => string | null,
 ) {
   context.mock.module("../lib/prisma", {
-    namedExports: { requireDatabase, getPrismaErrorCode },
+    namedExports: { requireDatabase, getPrismaErrorCode, isDatabaseConfigured: () => true },
   });
   sequence += 1;
   return import(`../lib/system-health-database?health-test=${sequence}`);
