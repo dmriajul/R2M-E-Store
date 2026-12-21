@@ -16,7 +16,8 @@ test("normalizes legacy numeric monitor statuses", () => {
 
 test("normalizes current string statuses", () => {
   assert.equal(normalizeUptimeRobotStatus("UP"), "up");
-  assert.equal(normalizeUptimeRobotStatus("seems down"), "unknown");
+  assert.equal(normalizeUptimeRobotStatus("seems down"), "down");
+  assert.equal(normalizeUptimeRobotStatus("seems_down"), "down");
   assert.equal(normalizeUptimeRobotStatus("not checked"), "not_checked");
   assert.equal(normalizeUptimeRobotStatus("paused"), "paused");
 });
