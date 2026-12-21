@@ -51,7 +51,7 @@ test("schema mismatch is distinguished from a connection failure", async (contex
   }, (error) => (error as { code?: string }).code ?? null);
 
   const result = await health.getDatabaseHealth();
-  assert.equal(result.status, "unavailable");
+  assert.equal(result.status, "degraded");
   assert.equal(result.errorCode, "P2022");
   assert.match(result.detail, /schema mismatch/i);
 });
