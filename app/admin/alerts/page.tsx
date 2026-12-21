@@ -21,10 +21,10 @@ export const dynamic = "force-dynamic";
  *
  * Gated three times: `middleware.ts` (edge, `alerts` section), the server
  * layout, and this page's own `requireAdminSection("alerts")`; the resolve
- * action re-checks before it writes. One read per render, no polling. Every
- * text shown is fixed registry copy — alerts never carry request, customer,
- * payment or provider data. The correlation id matches the `system_alert` line
- * in Vercel Runtime Logs.
+ * action re-checks before it writes. One read per render, no polling. Alert
+ * text comes from the fixed registry; monitor names and URLs are rendered as
+ * escaped text and are visible only to authorized admins. The correlation id
+ * matches the `system_alert` line in Vercel Runtime Logs.
  */
 export default async function AdminAlertsPage() {
   await requireAdminSection("alerts");
@@ -173,6 +173,8 @@ function UptimeRobotSection({
   const down = monitors.filter((monitor) => monitor.status === "down").length;
   const up = monitors.filter((monitor) => monitor.status === "up").length;
   const paused = monitors.filter((monitor) => monitor.status === "paused").length;
+  const unconfirmed = monitors.filter((monitor) =>
+    monitor.status === "unknown" || monitor.status === "not_checked").length;
 
   return (
     <section aria-labelledby="uptimerobot-heading" className="rounded-xl border border-[#242424] bg-[#0C0C0C] p-4">
@@ -202,6 +204,7 @@ function UptimeRobotSection({
             <span className="text-emerald-400">{up} up</span>
             <span className={down > 0 ? "text-rose-400" : "text-muted-foreground"}>{down} down</span>
             {paused > 0 ? <span className="text-muted-foreground">{paused} paused</span> : null}
+            {unconfirmed > 0 ? <span className="text-amber-400">{unconfirmed} unconfirmed</span> : null}
             <span className="text-muted-foreground">{monitors.length} returned</span>
           </div>
           <ul className="mt-3 divide-y divide-[#242424]">

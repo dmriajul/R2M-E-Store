@@ -42,7 +42,7 @@ export async function SystemHealthSummary() {
   const uncertainCount = uptime.monitors.filter((monitor) =>
     monitor.status === "unknown" || monitor.status === "not_checked").length;
   const healthy = storage === "ok" && open === 0 && failing.length === 0 &&
-    uptime.status === "connected" && downCount === 0 && uncertainCount === 0;
+    uptime.status === "connected" && uptime.monitors.length > 0 && downCount === 0 && uncertainCount === 0;
   const summaryMessage = storage !== "ok"
     ? STORAGE_NOTICE[storage]
     : failing.length > 0
@@ -53,6 +53,8 @@ export async function SystemHealthSummary() {
           ? "UPTIMEROBOT_API_KEY is not configured."
           : uptime.status === "unavailable"
             ? "UptimeRobot monitor data is currently unavailable."
+            : uptime.monitors.length === 0
+              ? "UptimeRobot is connected, but no monitors are configured."
             : downCount > 0
               ? `UptimeRobot reports ${downCount} monitor${downCount === 1 ? "" : "s"} down.`
               : uncertainCount > 0
@@ -123,7 +125,7 @@ export async function SystemHealthSummary() {
               <span className={downCount > 0 ? "text-rose-400" : "text-muted-foreground"}>{downCount} down</span>
               {pausedCount > 0 ? <span className="text-muted-foreground">{pausedCount} paused</span> : null}
               {uncertainCount > 0 ? <span className="text-amber-400">{uncertainCount} unconfirmed</span> : null}
-              <span className="text-muted-foreground">{uptime.monitors.length} total</span>
+              <span className="text-muted-foreground">{uptime.monitors.length} returned</span>
             </div>
             <ul className="mt-2 space-y-2">
               {uptime.monitors.slice(0, 5).map((monitor) => (

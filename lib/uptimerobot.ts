@@ -27,20 +27,20 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-async function fetchV3(apiKey: string): Promise<{ response: Response; payload: unknown }> {
+async function fetchV3(apiKey: string, signal: AbortSignal): Promise<{ response: Response; payload: unknown }> {
   const response = await fetch("https://api.uptimerobot.com/v3/monitors?limit=50", {
     method: "GET",
     headers: {
       Accept: "application/json",
       Authorization: `Bearer ${apiKey}`,
     },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal,
     cache: "no-store",
   });
   return { response, payload: await readJson(response) };
 }
 
-async function fetchV2(apiKey: string): Promise<UptimeRobotMonitor[] | null> {
+async function fetchV2(apiKey: string, signal: AbortSignal): Promise<UptimeRobotMonitor[] | null> {
   const body = new URLSearchParams({
     api_key: apiKey,
     format: "json",
@@ -53,7 +53,7 @@ async function fetchV2(apiKey: string): Promise<UptimeRobotMonitor[] | null> {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
     body,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal,
     cache: "no-store",
   });
   if (!response.ok) return null;
@@ -77,14 +77,15 @@ export async function getUptimeRobotStatus(): Promise<UptimeRobotResult> {
   }
 
   let resolved = result("unavailable");
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
   try {
-    const v3 = await fetchV3(apiKey);
+    const v3 = await fetchV3(apiKey, signal);
     if (v3.response.ok) {
       const monitors = parseUptimeRobotMonitors(v3.payload);
       if (monitors) resolved = result("connected", monitors);
     } else if ([401, 403, 404].includes(v3.response.status)) {
       // Existing v2 read-only keys are still supported by UptimeRobot.
-      const monitors = await fetchV2(apiKey);
+      const monitors = await fetchV2(apiKey, signal);
       if (monitors) resolved = result("connected", monitors);
     }
   } catch {

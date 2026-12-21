@@ -172,7 +172,6 @@ Every value is optional; each integration switches on independently.
 | `STORE_SUPPORT_EMAIL` | no | `hello@mukra.com` | Support address in emails/legal pages |
 | `CRON_SECRET` | Production (cron) | — | Bearer token Vercel Cron sends to `/api/cron/purge-trash`; without it the route answers `401` in production and the trash never auto-empties |
 | `UPTIMEROBOT_API_KEY` | Admin System Health (optional) | — | Server-side read-only key for live monitor status; never exposed to the browser |
-| `UPTIMEROBOT_API_KEY` | Admin System Health (optional) | — | Server-side read-only API key; displays live monitor status in the admin dashboard |
 
 Templates: [`.env.example`](./.env.example) (local) and
 [`.env.production.example`](./.env.production.example) (Vercel).
