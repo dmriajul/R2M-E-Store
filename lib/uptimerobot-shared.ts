@@ -36,7 +36,8 @@ export function normalizeUptimeRobotStatus(value: unknown): UptimeRobotMonitorSt
 
   if (typeof value === "string") {
     const normalized = value.trim().toLowerCase().replace(/[ -]+/g, "_");
-    if (["up", "down", "paused", "not_checked", "pending"].includes(normalized)) {
+    if (["up", "down", "seems_down", "paused", "not_checked", "pending"].includes(normalized)) {
+      if (normalized === "seems_down") return "down";
       return normalized === "pending" ? "not_checked" : normalized as UptimeRobotMonitorStatus;
     }
   }
