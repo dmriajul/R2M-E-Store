@@ -5,6 +5,8 @@ import { getSystemConfigChecks, listSystemAlerts } from "@/lib/data/system-alert
 import { formatStamp } from "@/lib/utils";
 import { ResolveAlertButton } from "@/components/admin/ResolveAlertButton";
 import { STORAGE_NOTICE, SeverityBadge } from "@/components/admin/system-health-ui";
+import { getUptimeRobotStatus } from "@/lib/uptimerobot";
+import type { UptimeRobotMonitor, UptimeRobotMonitorStatus } from "@/lib/uptimerobot-shared";
 
 export const metadata: Metadata = {
   title: "System Health",
@@ -27,15 +29,18 @@ export const dynamic = "force-dynamic";
 export default async function AdminAlertsPage() {
   await requireAdminSection("alerts");
 
-  const [{ storage, alerts }, checks] = await Promise.all([
+  const [{ storage, alerts }, checks, uptime] = await Promise.all([
     listSystemAlerts(),
     Promise.resolve(getSystemConfigChecks()),
+    getUptimeRobotStatus(),
   ]);
   const open = alerts.filter((alert) => !alert.resolved);
   const resolved = alerts.filter((alert) => alert.resolved);
 
   return (
     <div className="flex flex-col gap-6">
+      <UptimeRobotSection status={uptime.status} monitors={uptime.monitors} />
+
       <section aria-labelledby="config-heading" className="rounded-xl border border-[#242424] bg-[#0C0C0C] p-4">
         <h2 id="config-heading" className="text-sm font-semibold text-foreground">
           Configuration checks
@@ -136,6 +141,86 @@ function AlertSection({
             </li>
           ))}
         </ul>
+      )}
+    </section>
+  );
+}
+
+
+const MONITOR_STATUS_STYLE: Readonly<Record<UptimeRobotMonitorStatus, string>> = {
+  up: "text-emerald-400",
+  down: "text-rose-400",
+  paused: "text-muted-foreground",
+  not_checked: "text-amber-400",
+  unknown: "text-amber-400",
+};
+
+const MONITOR_STATUS_LABEL: Readonly<Record<UptimeRobotMonitorStatus, string>> = {
+  up: "Up",
+  down: "Down",
+  paused: "Paused",
+  not_checked: "Not checked",
+  unknown: "Unknown",
+};
+
+function UptimeRobotSection({
+  status,
+  monitors,
+}: {
+  status: "connected" | "unconfigured" | "unavailable";
+  monitors: UptimeRobotMonitor[];
+}) {
+  const down = monitors.filter((monitor) => monitor.status === "down").length;
+  const up = monitors.filter((monitor) => monitor.status === "up").length;
+  const paused = monitors.filter((monitor) => monitor.status === "paused").length;
+
+  return (
+    <section aria-labelledby="uptimerobot-heading" className="rounded-xl border border-[#242424] bg-[#0C0C0C] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="uptimerobot-heading" className="text-sm font-semibold text-foreground">UptimeRobot monitors</h2>
+        <a
+          href="https://dashboard.uptimerobot.com/monitors"
+          target="_blank"
+          rel="noreferrer"
+          className="text-xs text-primary hover:underline"
+        >
+          Open UptimeRobot ↗
+        </a>
+      </div>
+
+      {status === "unconfigured" ? (
+        <p className="mt-3 text-sm text-muted-foreground">UPTIMEROBOT_API_KEY is not configured in this deployment.</p>
+      ) : status === "unavailable" ? (
+        <p className="mt-3 text-sm text-amber-300">
+          Could not retrieve monitor data. Check the API key and UptimeRobot API access.
+        </p>
+      ) : monitors.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">API connected. No monitors were returned for this account.</p>
+      ) : (
+        <>
+          <div className="mt-3 flex flex-wrap gap-4 text-xs">
+            <span className="text-emerald-400">{up} up</span>
+            <span className={down > 0 ? "text-rose-400" : "text-muted-foreground"}>{down} down</span>
+            {paused > 0 ? <span className="text-muted-foreground">{paused} paused</span> : null}
+            <span className="text-muted-foreground">{monitors.length} returned</span>
+          </div>
+          <ul className="mt-3 divide-y divide-[#242424]">
+            {monitors.map((monitor) => (
+              <li key={monitor.id} className="flex min-w-0 items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">{monitor.name}</p>
+                  {monitor.url ? <p className="truncate text-xs text-muted-foreground">{monitor.url}</p> : null}
+                  {monitor.uptimeRatio ? (
+                    <p className="mt-1 text-xs text-muted-foreground">Uptime: {monitor.uptimeRatio}%</p>
+                  ) : null}
+                </div>
+                <span className={`shrink-0 text-xs font-semibold ${MONITOR_STATUS_STYLE[monitor.status]}`}>
+                  {MONITOR_STATUS_LABEL[monitor.status]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );
