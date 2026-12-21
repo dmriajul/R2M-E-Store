@@ -35,7 +35,7 @@ async function fetchV3(apiKey: string): Promise<{ response: Response; payload: u
       Authorization: `Bearer ${apiKey}`,
     },
     signal: AbortSignal.timeout(TIMEOUT_MS),
-    next: { revalidate: 60 },
+    cache: "no-store",
   });
   return { response, payload: await readJson(response) };
 }
