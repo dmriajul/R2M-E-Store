@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getPrismaErrorCode, requireDatabase } from "@/lib/prisma";
+import { getPrismaErrorCode, isDatabaseConfigured, requireDatabase } from "@/lib/prisma";
 
 export type DatabaseHealthStatus = "connected" | "unconfigured" | "unavailable";
 
@@ -38,6 +38,15 @@ function classify(error: unknown): Pick<DatabaseHealthResult, "status" | "errorC
 }
 
 async function probe(): Promise<DatabaseHealthResult> {
+  if (!isDatabaseConfigured()) {
+    return {
+      status: "unconfigured",
+      checkedAt: new Date().toISOString(),
+      latencyMs: null,
+      errorCode: null,
+      detail: "DATABASE_URL is not configured for this deployment.",
+    };
+  }
   const startedAt = Date.now();
   try {
     await requireDatabase(async (db) => {
