@@ -53,7 +53,7 @@ test("schema mismatch is distinguished from a connection failure", async (contex
   const result = await health.getDatabaseHealth();
   assert.equal(result.status, "degraded");
   assert.equal(result.errorCode, "P2022");
-  assert.match(result.detail, /schema mismatch/i);
+  assert.match(result.detail, /schema columns are missing/i);
 });
 
 test("concurrent requests share one live database query", async (context) => {
