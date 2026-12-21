@@ -36,9 +36,23 @@ export async function SystemHealthSummary() {
   ]);
   const failing = checks.filter((check) => !check.ok);
   const open = counts.CRITICAL + counts.WARNING + counts.INFO;
-  const healthy = storage === "ok" && open === 0 && failing.length === 0;
   const upCount = uptime.monitors.filter((monitor) => monitor.status === "up").length;
   const downCount = uptime.monitors.filter((monitor) => monitor.status === "down").length;
+  const healthy = storage === "ok" && open === 0 && failing.length === 0 &&
+    uptime.status === "connected" && downCount === 0;
+  const summaryMessage = storage !== "ok"
+    ? STORAGE_NOTICE[storage]
+    : failing.length > 0
+      ? `Configuration needs attention: ${failing.map((check) => check.label).join(", ")}.`
+      : open > 0
+        ? `${open} open alert${open === 1 ? "" : "s"}.`
+        : uptime.status === "unconfigured"
+          ? "UPTIMEROBOT_API_KEY is not configured."
+          : uptime.status === "unavailable"
+            ? "UptimeRobot monitor data is currently unavailable."
+            : downCount > 0
+              ? `UptimeRobot reports ${downCount} monitor${downCount === 1 ? "" : "s"} down.`
+              : "No open alerts, configuration checks pass, and all monitored services are up.";
 
   return (
     <section
@@ -70,15 +84,7 @@ export async function SystemHealthSummary() {
         ))}
       </div>
 
-      <p className="mt-3 text-xs text-muted-foreground">
-        {storage !== "ok"
-          ? STORAGE_NOTICE[storage]
-          : healthy
-            ? "No open alerts and all configuration checks pass."
-            : failing.length > 0
-              ? `Configuration needs attention: ${failing.map((check) => check.label).join(", ")}.`
-              : `${open} open alert${open === 1 ? "" : "s"}.`}
-      </p>
+      <p className="mt-3 text-xs text-muted-foreground">{summaryMessage}</p>
 
       <div className="mt-4 border-t border-[#242424] pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
