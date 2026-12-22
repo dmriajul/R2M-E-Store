@@ -3,6 +3,8 @@ import { Activity, ExternalLink } from "lucide-react";
 import { getSystemConfigChecks, getUnresolvedSystemAlertCounts } from "@/lib/data/system-alerts";
 import { STORAGE_NOTICE, SEVERITY_STYLE } from "@/components/admin/system-health-ui";
 import { getUptimeRobotStatus } from "@/lib/uptimerobot";
+import { getDatabaseHealth } from "@/lib/system-health-database";
+import { DatabaseHealthPanel } from "@/components/admin/DatabaseHealthPanel";
 import type { UptimeRobotMonitorStatus } from "@/lib/uptimerobot-shared";
 import { cn } from "@/lib/utils";
 
@@ -29,10 +31,11 @@ const MONITOR_STATUS_LABEL: Readonly<Record<UptimeRobotMonitorStatus, string>> =
  * minute by the server integration.
  */
 export async function SystemHealthSummary() {
-  const [{ storage, counts }, checks, uptime] = await Promise.all([
+  const [{ storage, counts }, checks, uptime, database] = await Promise.all([
     getUnresolvedSystemAlertCounts(),
     Promise.resolve(getSystemConfigChecks()),
     getUptimeRobotStatus(),
+    getDatabaseHealth(),
   ]);
   const failing = checks.filter((check) => !check.ok);
   const open = counts.CRITICAL + counts.WARNING + counts.INFO;
@@ -41,9 +44,11 @@ export async function SystemHealthSummary() {
   const pausedCount = uptime.monitors.filter((monitor) => monitor.status === "paused").length;
   const uncertainCount = uptime.monitors.filter((monitor) =>
     monitor.status === "unknown" || monitor.status === "not_checked").length;
-  const healthy = storage === "ok" && open === 0 && failing.length === 0 &&
+  const healthy = database.status === "connected" && storage === "ok" && open === 0 && failing.length === 0 &&
     uptime.status === "connected" && uptime.monitors.length > 0 && downCount === 0 && uncertainCount === 0;
-  const summaryMessage = storage !== "ok"
+  const summaryMessage = database.status !== "connected"
+    ? `Database: ${database.status === "unconfigured" ? "not configured" : database.errorCode ? database.errorCode : "live check failed"}.`
+    : storage !== "ok"
     ? STORAGE_NOTICE[storage]
     : failing.length > 0
       ? `Configuration needs attention: ${failing.map((check) => check.label).join(", ")}.`
@@ -92,6 +97,10 @@ export async function SystemHealthSummary() {
       </div>
 
       <p className="mt-3 text-xs text-muted-foreground">{summaryMessage}</p>
+
+      <div className="mt-3">
+        <DatabaseHealthPanel health={database} />
+      </div>
 
       <div className="mt-4 border-t border-[#242424] pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
