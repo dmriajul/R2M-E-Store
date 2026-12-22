@@ -194,7 +194,7 @@ test("SSR hydrates without warnings; Strict Mode deduplicates script, expiry/res
 
 test("blocked script silently auto-retries before presenting fallback and keeping submit disabled", async (context) => {
   context.mock.timers.enable({ apis: ["setTimeout"] });
-  const api = window.turnstile;
+  const api = (window as unknown as Record<string, unknown>).turnstile;
   delete (window as unknown as Record<string, unknown>).turnstile;
   document.getElementById("cf-turnstile-script")?.remove();
   process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "isolated-browser-test-key";
@@ -227,7 +227,7 @@ test("blocked script silently auto-retries before presenting fallback and keepin
 
 test("transient script network glitch recovers via silent auto-retry without stranding user", async (context) => {
   context.mock.timers.enable({ apis: ["setTimeout"] });
-  const api = window.turnstile;
+  const api = (window as unknown as Record<string, unknown>).turnstile;
   delete (window as unknown as Record<string, unknown>).turnstile;
   document.getElementById("cf-turnstile-script")?.remove();
   process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "isolated-browser-test-key";
@@ -330,7 +330,7 @@ test("CSP securitypolicyviolation for challenges.cloudflare.com triggers gracefu
 
 test("unresponsive CDN avoids false-positive 15s timeout via silent auto-retries and manual retry reloads the script", async (context) => {
   context.mock.timers.enable({ apis: ["setTimeout"] });
-  const api = window.turnstile;
+  const api = (window as unknown as Record<string, unknown>).turnstile;
   delete (window as unknown as Record<string, unknown>).turnstile;
   document.getElementById("cf-turnstile-script")?.remove();
   process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "isolated-browser-test-key";
@@ -372,7 +372,7 @@ test("unresponsive CDN avoids false-positive 15s timeout via silent auto-retries
 
 test("polling fallback renders widget as soon as window.turnstile becomes interactive even if onload callback was missed", async (context) => {
   context.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
-  const api = window.turnstile;
+  const api = (window as unknown as Record<string, unknown>).turnstile;
   delete (window as unknown as Record<string, unknown>).turnstile;
   document.getElementById("cf-turnstile-script")?.remove();
   process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "isolated-browser-test-key";

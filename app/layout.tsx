@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { GoogleAnalytics } from "@next/third-parties/google";
 import localFont from "next/font/local";
 import { SITE, SOCIAL_LINKS } from "@/lib/site";
 import { CookieConsent } from "@/components/CookieConsent";
+import { StorefrontTrackers } from "@/components/analytics/StorefrontTrackers";
 import { AppToaster } from "@/components/providers/AppToaster";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { CartHydration } from "@/components/providers/CartHydration";
@@ -137,7 +137,8 @@ const organizationSchema = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const gaId = process.env.NEXT_PUBLIC_GA_ID || "";
+  const gaId = process.env.NEXT_PUBLIC_GA_ID?.trim() || "";
+  const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || "";
 
   return (
     <html
@@ -173,7 +174,8 @@ export default function RootLayout({
         </AuthProvider>
         <CookieConsent />
         <AppToaster />
-        {gaId && <GoogleAnalytics gaId={gaId} />}
+        {/* GA4 + Meta Pixel; storefront routes only. */}
+        <StorefrontTrackers gaId={gaId} pixelId={metaPixelId} />
       </body>
     </html>
   );

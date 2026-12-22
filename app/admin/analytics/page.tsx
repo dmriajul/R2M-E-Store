@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { TrendingUp } from "lucide-react";
 import { cn, formatPrice, initials } from "@/lib/utils";
@@ -12,7 +12,7 @@ import {
 } from "@/lib/admin-metrics";
 import { BarChart, BreakdownBar } from "@/components/admin/BarChart";
 import { useAdminStore } from "@/store/useAdminStore";
-import type { BreakdownRow } from "@/types";
+import type { ApiResponse, BreakdownRow } from "@/types";
 
 type Range = "7d" | "30d";
 
@@ -23,11 +23,10 @@ const RANGES: readonly { id: Range; label: string }[] = [
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Traffic sources need an analytics provider; none is wired up yet. */
-const TRAFFIC_SOURCES: readonly BreakdownRow[] = [];
-
 export default function AdminAnalyticsPage() {
   const [range, setRange] = useState<Range>("7d");
+  // GA4 sessions for the range they were fetched for; `rows: null` = not connected.
+  const [traffic, setTraffic] = useState<{ range: Range; rows: BreakdownRow[] | null } | null>(null);
   const orders = useAdminStore((state) => state.orders);
   const customers = useAdminStore((state) => state.customers);
   const products = useAdminStore((state) => state.products);
@@ -48,6 +47,20 @@ export default function AdminAnalyticsPage() {
   );
 
   const maxSpend = topCustomers[0]?.totalSpent ?? 1;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/admin/analytics/traffic-sources?range=${range}`, { signal: controller.signal })
+      .then((response) => response.json() as Promise<ApiResponse<BreakdownRow[]>>)
+      .then((body) => setTraffic({ range, rows: body.data ?? null }))
+      .catch(() => {
+        if (!controller.signal.aborted) setTraffic({ range, rows: null });
+      });
+    return () => controller.abort();
+  }, [range]);
+
+  // `undefined` while this range is still loading.
+  const trafficRows = traffic?.range === range ? traffic.rows : undefined;
 
   return (
     <div className="flex flex-col gap-5">
@@ -126,11 +139,21 @@ export default function AdminAnalyticsPage() {
         />
         <BreakdownCard
           title="Traffic Sources"
-          description="Where the sessions come from"
-          rows={TRAFFIC_SOURCES}
+          description={
+            range === "7d"
+              ? "Where the sessions came from this week"
+              : "Where the sessions came from over the last 30 days"
+          }
+          rows={trafficRows ?? []}
           suffix="%"
           accent="violet"
-          emptyMessage="Connect an analytics provider to see where sessions come from."
+          emptyMessage={
+            trafficRows === undefined
+              ? "Loading traffic sources…"
+              : trafficRows === null
+                ? "Connect an analytics provider to see where sessions come from."
+                : "No sessions recorded in this window yet."
+          }
         />
       </div>
 
@@ -227,8 +250,9 @@ export default function AdminAnalyticsPage() {
       </div>
 
       <p className="text-[11px] text-muted-foreground">
-        Every figure here is computed from the orders and products loaded from the database — no
-        analytics provider is wired up for traffic sources yet.
+        {traffic?.rows
+          ? "Traffic sources come from Google Analytics 4; every other figure here is computed from the orders and products loaded from the database."
+          : "Every figure here is computed from the orders and products loaded from the database — no analytics provider is wired up for traffic sources yet."}
       </p>
     </div>
   );
