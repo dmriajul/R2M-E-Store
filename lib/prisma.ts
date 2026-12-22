@@ -29,6 +29,8 @@ export interface PrismaLikeClient {
   /** OAuth identity links (`GoogleIdentity`) — see lib/data/google-oauth.ts. */
   googleIdentity: PrismaDelegate;
   verificationToken: PrismaDelegate;
+  /** Emailed password reset links (`PasswordResetToken`) — see lib/password-reset.ts. */
+  passwordResetToken: PrismaDelegate;
   /** Role-change audit trail (`RoleChange`) — see lib/data/admin-users.ts. */
   roleChange: PrismaDelegate;
   product: PrismaDelegate;

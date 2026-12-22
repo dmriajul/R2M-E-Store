@@ -123,6 +123,7 @@ model User {
   /// OAuth identities linked to this account (Google). One row per
   /// provider+providerAccountId; see `GoogleIdentity`.
   googleIdentities GoogleIdentity[]
+  passwordResetTokens PasswordResetToken[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -172,6 +173,19 @@ model VerificationToken {
   resendWindowStart DateTime @default(now())
 
   @@index([identifier, token])
+}
+
+/// One emailed password reset link. `tokenHash` is SHA-256, never the bearer secret.
+/// `createdAt` drives the per-account hourly limit in lib/password-reset.ts.
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  tokenHash String   @unique
+  expires   DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 /// One row per **successful** role change from *Staff & Roles*.

@@ -19,6 +19,8 @@ export const AUTH_MESSAGES = {
   INVALID_NAME: "Please enter your full name using 3 to 80 characters.",
   TERMS_REQUIRED: "Please accept the Terms & Privacy Policy.",
   INVALID_REQUEST: "Please check your details and try again.",
+  INVALID_RESET_LINK: "This reset link is invalid or has expired. Please request a new one.",
+  TOO_MANY_REQUESTS: "Too many requests. Please try again later.",
   /* ---- Google sign-in: distinct, safe categories (never raw provider detail) ---- */
   GOOGLE_UNAVAILABLE: "Google sign-in is temporarily unavailable. Please sign in with your email and password instead.",
   GOOGLE_SIGNIN_FAILED: "Google sign-in couldn't be completed. Please try again, or sign in with your email and password.",
@@ -34,6 +36,8 @@ export const AUTH_MESSAGES = {
 export const AUTH_SUCCESS_MESSAGES = {
   SIGNED_IN: "Welcome back!",
   ACCOUNT_CREATED: "Account created. Please check your inbox to verify your email.",
+  RESET_LINK_REQUESTED: "If an account exists for this email, a password reset link is on its way.",
+  PASSWORD_RESET: "Password updated. Please sign in with your new password.",
 } as const;
 export type AuthErrorCode = keyof typeof AUTH_MESSAGES;
 export type AuthField = "email" | "password" | "name" | "confirmPassword" | "acceptedTerms";

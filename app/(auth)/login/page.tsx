@@ -283,6 +283,16 @@ export default function LoginPage() {
             Create Account
           </Link>
         </p>
+
+        <p className="mt-3 text-center text-sm text-muted-foreground">
+          Didn&apos;t get your verification email?{" "}
+          <Link
+            href="/auth/verify-email-pending"
+            className="font-medium text-primary underline-offset-4 transition-colors duration-300 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            Resend it
+          </Link>
+        </p>
       </AuthCard>
     </>
   );

@@ -2,7 +2,7 @@ import { sendMailjetEmail, type MailjetEmail } from "@/lib/mailjet";
 import type { VerificationRecipient } from "@/lib/email-verification";
 import { SITE } from "@/lib/site";
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value.replace(
     /[&<>"']/g,
     (character) =>
@@ -48,8 +48,7 @@ function resolveVerificationOrigin(): string {
 }
 
 /** Use trusted configuration, never a request Host header or a supplied return URL. */
-export function verificationEmailLink(token: string): string {
-  if (!/^[a-f0-9]{64}$/.test(token)) throw new Error("Invalid verification token format");
+export function emailLinkOrigin(): string {
   const origin = new URL(resolveVerificationOrigin());
   if (
     !["http:", "https:"].includes(origin.protocol) ||
@@ -59,9 +58,14 @@ export function verificationEmailLink(token: string): string {
       process.env.ALLOW_DEMO_MODE !== "true" &&
       origin.protocol !== "https:")
   ) {
-    throw new Error("Invalid verification email origin");
+    throw new Error("Invalid email link origin");
   }
-  const link = new URL("/api/auth/verify-email", origin.origin);
+  return origin.origin;
+}
+
+export function verificationEmailLink(token: string): string {
+  if (!/^[a-f0-9]{64}$/.test(token)) throw new Error("Invalid verification token format");
+  const link = new URL("/api/auth/verify-email", emailLinkOrigin());
   link.searchParams.set("token", token);
   return link.href;
 }

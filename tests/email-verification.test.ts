@@ -68,6 +68,7 @@ function database(overrides: Partial<PrismaLikeClient>): PrismaLikeClient {
     user: delegate(),
     googleIdentity: delegate(),
     verificationToken: delegate(),
+    passwordResetToken: delegate(),
     roleChange: delegate(),
     product: delegate(),
     order: delegate(),
@@ -493,6 +494,56 @@ test("Mailjet send requires API key, secret and sender; absence is a safe 503", 
     () => sendMailjetEmail({ to: "x@example.com", subject: "s", html: "<p>h</p>", text: "h" }),
     /not configured/i,
   );
+});
+
+test("Mailjet failures log the exact status, code and message, never keys, recipient or link tokens", async (context) => {
+  Object.assign(process.env, {
+    MAILJET_API_KEY: "public-key-1234",
+    MAILJET_SECRET_KEY: "private-key-5678",
+    MAILJET_SENDER_EMAIL: "store@mukra.example",
+  });
+  const token = newVerificationToken("shopper@example.com").token;
+  const credentials = Buffer.from("public-key-1234:private-key-5678").toString("base64");
+  const lines: string[] = [];
+  context.mock.method(console, "error", (line: string) => lines.push(line));
+  const send = () =>
+    sendMailjetEmail({ to: "shopper@example.com", subject: "s", html: "h", text: "t" });
+
+  const sender = {
+    StatusCode: 403,
+    ErrorCode: "send-0008",
+    ErrorIdentifier: "id-1",
+    ErrorMessage: `"store@mukra.example" is not authorized. Sent to shopper@example.com with ${token}`,
+  };
+  const cases = [
+    // The whole request is refused, for example because of wrong API keys.
+    { status: 401, body: { StatusCode: 401, ErrorMessage: `Bad key public-key-1234 private-key-5678 ${credentials}` },
+      expected: [/"httpStatus":401/, /Bad key/], error: /rejected/ },
+    // Only this message is refused, for example because of an unvalidated sender.
+    { status: 403, body: { Messages: [{ Status: "error", Errors: [sender] }] },
+      expected: [/"httpStatus":403/, /"code":"send-0008"/, /store@mukra\.example\\" is not authorized/, /"id":"id-1"/], error: /rejected/ },
+    { status: 200, body: { Messages: [{ Status: "error", Errors: [sender] }] },
+      expected: [/"httpStatus":200/, /"status":403,"code":"send-0008"/], error: /acceptance/ },
+    // Not Mailjet's JSON: the status alone must still be logged.
+    { status: 502, body: null, expected: [/"httpStatus":502,"errors":\[\]/], error: /rejected/ },
+  ];
+  for (const { status, body, expected, error } of cases) {
+    globalThis.fetch = async () =>
+      body ? Response.json(body, { status }) : new Response("<html>Bad gateway</html>", { status });
+    await assert.rejects(send, error);
+    for (const pattern of expected) assert.match(lines.at(-1) ?? "", pattern);
+  }
+
+  globalThis.fetch = async () => {
+    throw new TypeError("fetch failed", { cause: { code: "ENOTFOUND", hostname: "secret.internal" } });
+  };
+  await assert.rejects(send, /Could not connect/);
+  assert.equal(lines.at(-1), "[mailjet] No response from Mailjet (ENOTFOUND).");
+
+  assert.equal(lines.length, cases.length + 1);
+  for (const secret of ["public-key-1234", "private-key-5678", credentials, "shopper@example.com", token]) {
+    assert.ok(!lines.join("\n").includes(secret), `${secret} must not be logged`);
+  }
 });
 
 test("production never prints bearer links even if local-debug flag is accidentally enabled", async () => {

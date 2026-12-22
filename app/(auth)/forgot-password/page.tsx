@@ -9,12 +9,22 @@ import {
   forgotPasswordSchema,
   type ForgotPasswordValues,
 } from "@/lib/validations/auth";
+import { TurnstileCaptcha } from "@/components/TurnstileCaptcha";
 import { AuthCard } from "@/components/auth/AuthCard";
-import { authToast } from "@/components/ui/Toast";
+import { AuthFeedback } from "@/components/auth/AuthFeedback";
+import { CaptchaBypassNotice } from "@/components/auth/CaptchaBypassNotice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAuthFeedback } from "@/hooks/useAuthFeedback";
+import { useTurnstile } from "@/hooks/useTurnstile";
+import { isAuthErrorCode } from "@/lib/auth-messages";
+import { isTurnstileBypassed, TURNSTILE_RESPONSE_FIELD } from "@/lib/turnstile-shared";
 
 export default function ForgotPasswordPage() {
+  const captcha = useTurnstile();
+  /* `next dev` only — production and test builds keep the real challenge. */
+  const captchaBypassed = isTurnstileBypassed();
+  const feedback = useAuthFeedback();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -29,14 +39,28 @@ export default function ForgotPasswordPage() {
   });
 
   const onSubmit = async (values: ForgotPasswordValues) => {
+    const captchaToken = captcha.consumeToken();
+    if (!captchaToken && !captchaBypassed) return;
+    feedback.clear();
     setPending(true);
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    setPending(false);
-    setSentTo(values.email);
-    authToast.success(
-      "Password reset link sent 📧",
-      `If an account exists for ${values.email}, you will receive a password reset email shortly.`,
-    );
+    try {
+      const response = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: values.email, [TURNSTILE_RESPONSE_FIELD]: captchaToken }),
+      });
+      if (response.ok) {
+        setSentTo(values.email);
+        return;
+      }
+      const payload: { code?: unknown } = await response.json();
+      feedback.show(isAuthErrorCode(payload.code) ? payload.code : "SERVER_ERROR");
+    } catch {
+      feedback.show("SERVER_ERROR");
+    } finally {
+      captcha.reset();
+      setPending(false);
+    }
   };
 
   return (
@@ -68,9 +92,9 @@ export default function ForgotPasswordPage() {
             </span>
             <h2 className="text-lg font-semibold">Check your inbox! 📧</h2>
             <p className="max-w-xs text-sm text-muted-foreground">
-              We sent a reset link to{" "}
-              <span className="font-medium text-foreground">{sentTo}</span>. It
-              expires in 30 minutes.
+              If an account exists for{" "}
+              <span className="font-medium text-foreground">{sentTo}</span>, a reset
+              link is on its way. It expires in 30 minutes.
             </p>
 
             <Button
@@ -85,10 +109,12 @@ export default function ForgotPasswordPage() {
         ) : (
           /* ---------- Request form ---------- */
           <form
+            onChangeCapture={feedback.clear}
             onSubmit={handleSubmit(onSubmit)}
             className="mt-7 flex flex-col gap-5"
             noValidate
           >
+            <AuthFeedback message={feedback.message} warning={feedback.warning} onDismiss={feedback.clear} />
             <div className="flex flex-col gap-2">
               <label
                 htmlFor="forgot-email"
@@ -119,9 +145,15 @@ export default function ForgotPasswordPage() {
               )}
             </div>
 
+            {captchaBypassed ? (
+              <CaptchaBypassNotice />
+            ) : (
+              <TurnstileCaptcha key={captcha.generation} action="forgot_password" onVerify={captcha.onVerify} onError={captcha.onError} />
+            )}
+
             <Button
               type="submit"
-              disabled={pending || isSubmitting || !isValid}
+              disabled={pending || isSubmitting || !isValid || (!captchaBypassed && !captcha.token)}
               className="h-13 w-full gap-2 rounded-full bg-primary text-sm font-semibold tracking-[0.16em] text-primary-foreground uppercase transition-all duration-500 ease-[var(--ease-luxe)] hover:shadow-[0_0_40px_-8px_rgba(212,175,55,0.95)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 motion-safe:hover:scale-[1.01]"
             >
               {pending ? (
