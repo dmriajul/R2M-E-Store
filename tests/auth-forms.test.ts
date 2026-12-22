@@ -15,6 +15,8 @@ let sequence = 0;
 let createRoot: typeof ReactDOMClient.createRoot;
 let LoginPage: ComponentType;
 let RegisterPage: ComponentType;
+let ForgotPasswordPage: ComponentType;
+let ResetPasswordPage: ComponentType;
 before(async () => {
   Object.assign(globalThis, { window: dom.window, self: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, HTMLInputElement: dom.window.HTMLInputElement,
     requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window), cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
@@ -28,6 +30,8 @@ before(async () => {
   ({ createRoot } = await import("react-dom/client"));
   LoginPage = (await import("../app/(auth)/login/page")).default;
   RegisterPage = (await import("../app/(auth)/register/page")).default;
+  ForgotPasswordPage = (await import("../app/(auth)/forgot-password/page")).default;
+  ResetPasswordPage = (await import("../app/(auth)/reset-password/page")).default;
 });
 after(() => { delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY; dom.window.close(); });
 async function mount(component: ComponentType) {
@@ -54,6 +58,80 @@ async function solve() {
   assert.ok(widget);
   await act(async () => widget.callback("isolated-token"));
 }
+
+async function submitForm(element: HTMLElement) {
+  await act(async () => {
+    element.querySelector("form")!.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+test("login page links unverified customers to the resend form", async () => {
+  const view = await mount(LoginPage);
+  try {
+    assert.equal(view.element.querySelector('a[href="/auth/verify-email-pending"]')?.textContent, "Resend it");
+  } finally { await view.unmount(); }
+});
+
+test("forgot-password form: calls the API once per captcha and never claims that an account exists", async (context) => {
+  const originalFetch = globalThis.fetch;
+  context.mock.method(toast, "error", () => "forgot-error");
+  const requests: Array<{ url: string; body: Record<string, unknown> }> = [];
+  let answer = () => Response.json({ success: false, code: "SECURITY_CHECK_FAILED" }, { status: 400 });
+  globalThis.fetch = async (input, init) => {
+    requests.push({ url: String(input), body: JSON.parse(String(init?.body)) as Record<string, unknown> });
+    return answer();
+  };
+  const view = await mount(ForgotPasswordPage);
+  try {
+    assert.ok(view.element.querySelector('[data-turnstile-action="forgot_password"]'));
+    const submit = () => view.element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    await change(view.element, "#forgot-email", "shopper@example.com");
+    assert.equal(submit().disabled, true, "The captcha is required");
+    await submitForm(view.element);
+    assert.equal(requests.length, 0);
+
+    await solve();
+    await submitForm(view.element);
+    assert.deepEqual(requests, [{ url: "/api/auth/forgot-password", body: { email: "shopper@example.com", "cf-turnstile-response": "isolated-token" } }]);
+    assert.ok(view.element.textContent?.includes(AUTH_MESSAGES.SECURITY_CHECK_FAILED));
+    assert.equal(submit().disabled, true, "A used captcha cannot be resubmitted");
+
+    answer = () => Response.json({ success: true });
+    await solve();
+    await submitForm(view.element);
+    assert.match(view.element.textContent ?? "", /If an account exists for shopper@example\.com, a reset link is on its way/);
+  } finally { globalThis.fetch = originalFetch; await view.unmount(); }
+});
+
+test("reset-password form: checks the password, then sends it with the token from the link", async (context) => {
+  const originalFetch = globalThis.fetch;
+  context.mock.method(toast, "error", () => "reset-error");
+  const requests: unknown[] = [];
+  globalThis.fetch = async (input, init) => {
+    requests.push([String(input), JSON.parse(String(init?.body))]);
+    return Response.json({ success: false, code: "INVALID_RESET_LINK" }, { status: 400 });
+  };
+  dom.window.location.hash = "#token=emailed-token";
+  const view = await mount(ResetPasswordPage);
+  try {
+    const submit = view.element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    await change(view.element, "#reset-password", "weak");
+    assert.equal(view.element.querySelector("#reset-password-error")?.textContent, AUTH_MESSAGES.WEAK_PASSWORD);
+    await change(view.element, "#reset-password", "ChosenPass123!");
+    await change(view.element, "#reset-confirm", "OtherPass123!");
+    assert.equal(view.element.querySelector("#reset-confirm-error")?.textContent, AUTH_MESSAGES.PASSWORD_MISMATCH);
+    assert.equal(submit.disabled, true);
+    await change(view.element, "#reset-confirm", "ChosenPass123!");
+    assert.equal(submit.disabled, false);
+
+    await submitForm(view.element);
+    assert.deepEqual(requests, [["/api/auth/reset-password", { password: "ChosenPass123!", confirmPassword: "ChosenPass123!", token: "emailed-token" }]]);
+    assert.ok(view.element.textContent?.includes(AUTH_MESSAGES.INVALID_RESET_LINK));
+    assert.ok(view.element.querySelector('a[href="/forgot-password"]'));
+    assert.equal(submit.disabled, false, "The customer can try again");
+  } finally { globalThis.fetch = originalFetch; dom.window.location.hash = ""; await view.unmount(); }
+});
 
 test("login form: accessible inline email validation, phone numbers rejected, captcha gating preserves legacy passwords", async () => {
   const view = await mount(LoginPage);

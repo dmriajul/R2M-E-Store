@@ -4,7 +4,7 @@ import { newRecordId } from "../../lib/record-id";
 
 type Row = Record<string, unknown>;
 type Args = { where?: Row; data?: Row; create?: Row; update?: Row; select?: Row; include?: Row; take?: number; skip?: number; orderBy?: Row };
-const tables = ["user", "googleIdentity", "verificationToken", "roleChange", "product", "order", "orderItem", "returnRequest", "productVariant", "coupon", "category", "review", "wishlistItem", "address", "siteSettings", "themeSettings"] as const;
+const tables = ["user", "googleIdentity", "verificationToken", "passwordResetToken", "roleChange", "product", "order", "orderItem", "returnRequest", "productVariant", "coupon", "category", "review", "wishlistItem", "address", "siteSettings", "themeSettings"] as const;
 type Table = typeof tables[number];
 
 function matches(row: Row, where: Row = {}): boolean {
@@ -63,11 +63,12 @@ export function createTestDatabase(seed: Partial<Record<Table, Row[]>> = {}): Te
       });
     }
     if (args.include?.user && table === "order") result.user = rows.user.find((entry) => entry.id === row.userId);
+    if (args.select?.user && table === "passwordResetToken") result.user = rows.user.find((entry) => entry.id === row.userId);
     if (args.select) result = Object.fromEntries(Object.keys(args.select).filter((key) => args.select![key]).map((key) => [key, result[key]]));
     return structuredClone(result);
   }
   function create(table: Table, data: Row): Row {
-    const unique = table === "user" ? [["email"]] : table === "googleIdentity" ? [["provider", "providerAccountId"]] : table === "verificationToken" ? [["identifier", "token"]] : table === "order" ? [["orderNumber"], ["paymentTransactionId"]] : [];
+    const unique = table === "user" ? [["email"]] : table === "googleIdentity" ? [["provider", "providerAccountId"]] : table === "verificationToken" ? [["identifier", "token"]] : table === "passwordResetToken" ? [["tokenHash"]] : table === "order" ? [["orderNumber"], ["paymentTransactionId"]] : [];
     // NULL never conflicts with NULL (Postgres unique semantics): COD orders
     // store `paymentTransactionId: null`, which never trips the unique index.
     const collidingKeys = unique.find((keys) => rows[table].some((row) => keys.every((key) => data[key] != null && row[key] === data[key])));

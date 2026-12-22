@@ -117,6 +117,10 @@ export function constantTimeCompare(a: string, b: string): boolean {
 }
 export const forgotPasswordSchema = z.object({ email: authEmailSchema });
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+export const resetPasswordSchema = z.object({
+  password: registrationPasswordSchema, confirmPassword: confirmation,
+}).refine((values) => values.password === values.confirmPassword, { path: ["confirmPassword"], message: AUTH_MESSAGES.PASSWORD_MISMATCH });
+export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 
 export interface AuthErrorCopy {
   code: AuthErrorCode;

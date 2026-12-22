@@ -61,6 +61,7 @@ function database(overrides: Partial<PrismaLikeClient>): PrismaLikeClient {
     user: delegate(),
     googleIdentity: delegate(),
     verificationToken: delegate(),
+    passwordResetToken: delegate(),
     roleChange: delegate(),
     product: delegate(),
     order: delegate(),

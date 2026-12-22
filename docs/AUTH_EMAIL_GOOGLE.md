@@ -12,7 +12,7 @@ SMS) has been removed. This replaces the former `docs/PHONE_AUTH_MIGRATION.md`.
 | Login | Email + password only (`/api/auth/callback/credentials`). Phone numbers fail email validation before any lookup. Turnstile, IP + account rate limiting/lockout, bcrypt and JWT sessions are unchanged. Customers need a verified email; staff/admin accounts keep their established exemption. |
 | Google | `components/auth/SocialButtons.tsx` on both login and register. `lib/data/google-oauth.ts` resolves `GoogleIdentity` (provider + `sub`) first; requires Google's `email_verified`; **never** links to an existing account by email match (shows `GOOGLE_ACCOUNT_EXISTS`: sign in with email and password); a unique-constraint race re-resolves once instead of creating a duplicate. Auth.js CSRF and PKCE/OIDC checks are unchanged. |
 | Verify email | Unchanged (`/api/auth/verify-email`). |
-| Password reset | **Not functional** (pre-existing, unchanged by this PR) — see "Password reset — known gap" below. |
+| Password reset | `/forgot-password` emails a link to `/reset-password` — see "Password reset" below. |
 
 The session/JWT carries `id`, `name`, `email`, `role`, `emailVerified`,
 `image` — no phone fields. Legacy tokens issued before this change have
@@ -48,13 +48,21 @@ showing existing delivery phones.
   precedence (`NEXTAUTH_URL` → `AUTH_URL` → `NEXT_PUBLIC_SITE_URL` →
   `VERCEL_URL` → `lib/site.ts`).
 
-## Password reset — known gap (follow-up)
+## Password reset
 
-Password reset is **not functional** and was not functional before this
-change: `app/(auth)/forgot-password/page.tsx` only shows a confirmation toast
-and makes no API call, and there is no reset-token model, reset email or
-reset-password page. This PR does not change it. Implementing password reset
-is tracked as a separate follow-up task.
+- **Request:** `POST /api/auth/forgot-password` (Turnstile, per-IP limit) gives
+  every valid request the same answer. The account lookup and the email happen
+  after the response, so neither the answer nor its timing shows whether an
+  account exists.
+- **Link:** `/reset-password#token=…`, valid for 30 minutes and for one use, at
+  most three per account per hour. The database stores only a SHA-256 hash.
+- **Reset:** `POST /api/auth/reset-password` stores the new bcrypt hash and
+  deletes every open reset link of that account.
+- It works for every live account, including staff and Google-created ones. It
+  does not verify the email address, and it does not end existing sessions.
+- **Database:** run `prisma/changes/20261222_password_reset.sql` before
+  deploying. Without the table no reset email is sent; the rest of the site is
+  unaffected.
 
 ## Database changes (review-only SQL, not executed)
 

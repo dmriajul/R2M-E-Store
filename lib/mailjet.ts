@@ -17,6 +17,39 @@ export class MailjetError extends Error {
   }
 }
 
+interface MailjetErrorFields {
+  StatusCode?: unknown;
+  ErrorCode?: unknown;
+  ErrorMessage?: unknown;
+  ErrorIdentifier?: unknown;
+}
+
+/** Mailjet reports errors for the whole request (bad keys, bad JSON) or per message (bad sender). */
+interface MailjetResponseBody extends MailjetErrorFields {
+  Messages?: Array<{ Status?: unknown; Errors?: MailjetErrorFields[] } | null>;
+}
+
+/**
+ * Logs the exact HTTP status and Mailjet's own error codes and messages.
+ * Mailjet can quote request values in a message, so `secrets` and link tokens are masked.
+ */
+function logRejection(httpStatus: number, body: MailjetResponseBody | null, secrets: string[]): void {
+  const messages = Array.isArray(body?.Messages) ? body.Messages : [];
+  const errors = [body, ...messages.flatMap((message) => message?.Errors ?? [])]
+    .filter((error) => error?.ErrorCode || error?.ErrorMessage)
+    .map((error) => ({
+      status: error?.StatusCode,
+      code: error?.ErrorCode,
+      message: error?.ErrorMessage,
+      id: error?.ErrorIdentifier,
+    }));
+  const details = secrets
+    .filter(Boolean)
+    .reduce((text, secret) => text.replaceAll(secret, "[redacted]"), JSON.stringify({ httpStatus, errors }))
+    .replace(/[a-f0-9]{64}/gi, "[redacted]");
+  console.error(`[mailjet] Email not accepted: ${details}`);
+}
+
 export async function sendMailjetEmail(email: MailjetEmail): Promise<void> {
   const apiKey = process.env.MAILJET_API_KEY;
   const secretKey = process.env.MAILJET_SECRET_KEY;
@@ -29,12 +62,13 @@ export async function sendMailjetEmail(email: MailjetEmail): Promise<void> {
     );
   }
 
+  const credentials = Buffer.from(`${apiKey}:${secretKey}`).toString("base64");
   let response: Response;
   try {
     response = await fetch("https://api.mailjet.com/v3.1/send", {
       method: "POST",
       headers: {
-        Authorization: `Basic ${Buffer.from(`${apiKey}:${secretKey}`).toString("base64")}`,
+        Authorization: `Basic ${credentials}`,
         "Content-Type": "application/json",
       },
       signal: AbortSignal.timeout(10_000),
@@ -52,23 +86,25 @@ export async function sendMailjetEmail(email: MailjetEmail): Promise<void> {
         ],
       }),
     });
-  } catch {
+  } catch (error) {
+    // Name and network code only, for example TimeoutError or ENOTFOUND.
+    const { name, cause } = error as Error & { cause?: { code?: string } };
+    console.error(`[mailjet] No response from Mailjet (${cause?.code ?? name}).`);
     throw new MailjetError("Could not connect to the Mailjet email service.", 502);
   }
 
-  if (!response.ok) {
-    throw new MailjetError("Mailjet rejected the email.", 502);
-  }
-  try {
-    const result = (await response.json()) as { Messages?: Array<{ Status?: string }> };
-    if (
-      !result.Messages?.length ||
-      result.Messages.some((message) => message.Status !== "success")
-    ) {
-      throw new Error("Email was not accepted");
-    }
-  } catch {
-    // Mailjet may report a per-message error even in a successful HTTP response.
-    throw new MailjetError("Mailjet did not confirm email acceptance.", 502);
-  }
+  const body = (await response.json().catch(() => null)) as MailjetResponseBody | null;
+  // Mailjet may report a per-message error even in a successful HTTP response.
+  const accepted =
+    response.ok &&
+    Array.isArray(body?.Messages) &&
+    body.Messages.length > 0 &&
+    body.Messages.every((message) => message?.Status === "success");
+  if (accepted) return;
+
+  logRejection(response.status, body, [credentials, apiKey, secretKey, email.to]);
+  throw new MailjetError(
+    response.ok ? "Mailjet did not confirm email acceptance." : "Mailjet rejected the email.",
+    502,
+  );
 }
