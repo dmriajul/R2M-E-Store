@@ -44,6 +44,7 @@ import {
   duplicateAdminProduct,
   persistAdminProduct,
   restockAdminProduct,
+  setAdminProductActive,
   setAdminProductsOutOfStock,
   updateAdminProductSeo,
 } from "@/lib/data/admin-products";
@@ -224,10 +225,17 @@ export async function saveProductAction(
   }
 }
 
-/** Deletes one or more products (variants cascade with them). */
+/**
+ * Deletes one or more products (variants cascade with them). Products that
+ * appear in past orders are not deleted — they come back in `blockedIds`
+ * while the rest of the selection is removed, so one ordered product never
+ * blocks deleting drafts or copies alongside it.
+ */
 export async function deleteProductsAction(
   ids: string[],
-): Promise<AdminActionResult<{ deleted: number }>> {
+): Promise<
+  AdminActionResult<{ deleted: number; deletedIds: string[]; blockedIds: string[] }>
+> {
   const gate = await requirePermission("products:write");
   if (!gate.ok) return { ok: false, error: gate.error };
 
@@ -237,11 +245,34 @@ export async function deleteProductsAction(
   }
 
   try {
-    const deleted = await deleteAdminProducts(parsed.data);
+    const result = await deleteAdminProducts(parsed.data);
     revalidateProductPaths();
-    return { ok: true, source: "database", data: { deleted } };
+    return { ok: true, source: "database", data: result };
   } catch (error) {
-    return failure<{ deleted: number }>(error, "Could not delete the selected products");
+    return failure<{ deleted: number; deletedIds: string[]; blockedIds: string[] }>(
+      error,
+      "Could not delete the selected products",
+    );
+  }
+}
+
+/** Shows or hides a product on the storefront (the archive alternative to deleting an ordered product). */
+export async function setProductActiveAction(
+  productId: string,
+  active: boolean,
+): Promise<AdminActionResult<AdminProduct>> {
+  const gate = await requirePermission("products:write");
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  const parsedId = idSchema.safeParse(productId);
+  if (!parsedId.success) return { ok: false, error: "Invalid product id" };
+
+  try {
+    const product = await setAdminProductActive(parsedId.data, active);
+    revalidateProductPaths(product.slug);
+    return { ok: true, source: "database", data: product };
+  } catch (error) {
+    return failure<AdminProduct>(error, "Could not update product visibility");
   }
 }
 

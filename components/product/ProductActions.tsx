@@ -11,7 +11,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { COLOR_HEX, DEFAULT_SWATCH, SIZE_CHART } from "@/lib/site";
+import { SIZE_CHART, colorHexFor } from "@/lib/site";
 import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
 import { useProductSelection } from "@/components/product/ProductSelectionContext";
@@ -88,10 +88,10 @@ export function ProductActions({ product }: ProductActionsProps) {
               className={cn(
                 "size-9 rounded-full border-2 transition-all duration-300 ease-[var(--ease-luxe)] hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 color === option
-                  ? "border-primary ring-2 ring-primary/30 ring-offset-2 ring-offset-background"
+                  ? "border-primary ring-4 ring-primary/50 ring-offset-2 ring-offset-background"
                   : "border-white/20",
               )}
-              style={{ backgroundColor: COLOR_HEX[option] ?? DEFAULT_SWATCH }}
+              style={{ backgroundColor: colorHexFor(option) }}
             />
           ))}
         </div>
@@ -191,7 +191,7 @@ export function ProductActions({ product }: ProductActionsProps) {
           onClick={handleAdd}
           disabled={!selectedInStock}
           size="lg"
-          className="h-14 w-full gap-2 rounded-full bg-primary text-sm font-semibold tracking-[0.16em] text-primary-foreground uppercase transition-all duration-500 ease-[var(--ease-luxe)] hover:shadow-[0_0_44px_-8px_rgba(212,175,55,0.95)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:hover:scale-[1.02] motion-safe:hover:-translate-y-0.5"
+          className="h-14 w-full gap-2 rounded-full bg-primary text-sm font-semibold tracking-[0.16em] text-primary-foreground uppercase shadow-sm transition-all duration-300 ease-[var(--ease-luxe)] hover:bg-primary/90 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:hover:scale-[1.01]"
         >
           {added ? (
             <>

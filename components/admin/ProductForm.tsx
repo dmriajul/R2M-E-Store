@@ -7,7 +7,7 @@ import { CirclePlus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn, formatPrice, slugify } from "@/lib/utils";
 import { PRODUCT_GALLERY_LIMIT } from "@/lib/media";
-import { CATEGORY_META, COLOR_HEX, DEFAULT_SWATCH } from "@/lib/site";
+import { CATEGORY_META, DEFAULT_SWATCH, colorHexFor } from "@/lib/site";
 import { PRODUCT_BADGE_CHOICES } from "@/lib/admin-constants";
 import {
   AGE_OPTIONS,
@@ -148,7 +148,7 @@ function emptyValues(): AdminProductFormInput {
     stock: 0,
     lowStockThreshold: NEW_PRODUCT_THRESHOLD,
     trackInventory: true,
-    colors: [{ name: "Pink", hex: COLOR_HEX.Pink ?? DEFAULT_SWATCH }],
+    colors: [{ name: "Pink", hex: colorHexFor("Pink") }],
     sizes: ["4T", "5"],
     variants: buildVariantMatrix(["Pink"], ["4T", "5"], 0),
     images: [],
@@ -195,7 +195,7 @@ function valuesFor(product: AdminProduct): AdminProductFormInput {
     trackInventory: product.trackInventory,
     colors: product.colors.map((name) => ({
       name,
-      hex: COLOR_HEX[name] ?? DEFAULT_SWATCH,
+      hex: colorHexFor(name),
     })),
     sizes,
     variants,

@@ -130,8 +130,9 @@ export function ProductAccordion({ product }: ProductAccordionProps) {
           </span>
         </AccordionTrigger>
         <AccordionContent className="prose-kids text-sm text-muted-foreground">
-          30-day hassle-free returns with free return shipping. If a piece does not
-          fit, we will exchange it for another size at no extra cost.
+          7-day easy exchange for unused items with tags attached. If a piece
+          does not fit, you can exchange it for another size (standard delivery
+          charge applies). Wrong or damaged items are replaced at no extra cost.
         </AccordionContent>
       </AccordionItem>
     </Accordion>

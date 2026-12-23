@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Copy, Download, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Copy, Download, Eye, EyeOff, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, formatPrice } from "@/lib/utils";
 import { PRODUCT_CATEGORY_NAMES } from "@/lib/validations";
 import { getStockState } from "@/lib/admin-constants";
 import { ProductArtwork } from "@/components/product/ProductArtwork";
@@ -21,6 +21,7 @@ import {
 import {
   deleteProductsAction,
   duplicateProductAction,
+  setProductActiveAction,
   setProductsOutOfStockAction,
 } from "@/app/admin/actions";
 import { useAdminStore } from "@/store/useAdminStore";
@@ -171,6 +172,15 @@ export default function AdminProductsPage() {
       return;
     }
 
+    // Ordered products can't be hard-deleted (their order lines are the
+    // sales history); the data layer reports them via `blockedIds` instead.
+    if (result.data?.blockedIds.includes(product.id)) {
+      toast.error("Product appears in existing orders", {
+        description: `${product.name} can't be deleted, but you can Hide it from the storefront with the eye button.`,
+      });
+      return;
+    }
+
     deleteProducts([product.id]);
     toast.success("Product deleted 🗑️", { description: `${product.name} removed from the catalogue.` });
   };
@@ -184,9 +194,45 @@ export default function AdminProductsPage() {
       return;
     }
 
-    deleteProducts(selected);
+    const deletedIds = result.data?.deletedIds ?? [];
+    const blockedNames = (result.data?.blockedIds ?? [])
+      .map((id) => products.find((product) => product.id === id)?.name)
+      .filter(Boolean);
+
+    // Only the products that were actually deleted leave the console store;
+    // ordered ones stay, clearly flagged, instead of silently failing all.
+    if (deletedIds.length > 0) {
+      deleteProducts(deletedIds);
+      toast.success(
+        `${deletedIds.length} product${deletedIds.length === 1 ? "" : "s"} deleted 🗑️`,
+      );
+    }
+    if (blockedNames.length > 0) {
+      toast.error("Some products appear in existing orders", {
+        description: `${blockedNames.join(", ")} kept for the sales history. Hide them from the storefront with the eye button.`,
+      });
+    }
+    if (deletedIds.length === 0 && blockedNames.length === 0) {
+      toast.success(`${count} products deleted 🗑️`);
+    }
     clearSelection();
-    toast.success(`${count} products deleted 🗑️`);
+  };
+
+  /** Hide/show on the storefront — the archive path for products in past orders. */
+  const handleToggleActive = async (product: AdminProduct) => {
+    const nextActive = product.status !== "active";
+    const result = await setProductActiveAction(product.id, nextActive);
+
+    if (!result.ok) {
+      toast.error("Visibility couldn't be updated", { description: result.error });
+      return;
+    }
+    if (!result.data) return;
+
+    upsertProduct(result.data);
+    toast.success(
+      nextActive ? `${product.name} is live on the storefront` : `${product.name} hidden from the storefront`,
+    );
   };
 
   const handleBulkOutOfStock = async () => {
@@ -245,7 +291,7 @@ export default function AdminProductsPage() {
       sortValue: (product) => product.price,
       render: (product) => (
         <span className="font-medium text-foreground tabular-nums">
-          ${product.price.toFixed(2)}
+          {formatPrice(product.price, product.currency)}
         </span>
       ),
     },
@@ -271,7 +317,7 @@ export default function AdminProductsPage() {
         <span className="flex flex-col items-start gap-1">
           <StockBadge state={getStockState(product.stock, product.lowStockThreshold)} />
           {product.status !== "active" && (
-            <span className="text-[11px] text-muted-foreground">Draft</span>
+            <span className="text-[11px] text-muted-foreground">Hidden</span>
           )}
         </span>
       ),
@@ -305,6 +351,21 @@ export default function AdminProductsPage() {
           />
           {canWrite && (
             <>
+              <IconAction
+                label={
+                  product.status === "active"
+                    ? `Hide ${product.name} from storefront`
+                    : `Show ${product.name} in storefront`
+                }
+                icon={
+                  product.status === "active" ? (
+                    <EyeOff aria-hidden className="size-3.5" />
+                  ) : (
+                    <Eye aria-hidden className="size-3.5" />
+                  )
+                }
+                onClick={() => handleToggleActive(product)}
+              />
               <IconAction
                 label={`Duplicate ${product.name}`}
                 icon={<Copy aria-hidden className="size-3.5" />}
@@ -502,7 +563,7 @@ export default function AdminProductsPage() {
         open={bulkDeleteOpen}
         onOpenChange={setBulkDeleteOpen}
         title={`Delete ${selected.length} products?`}
-        description="Selected products are removed from the catalogue and the storefront."
+        description="Selected products are removed from the catalogue and the storefront. Products that appear in orders are kept for the sales history — hide those instead."
         confirmLabel="Delete selected"
         destructive
         onConfirm={handleBulkDelete}

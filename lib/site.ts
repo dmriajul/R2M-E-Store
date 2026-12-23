@@ -225,9 +225,42 @@ export const COLOR_HEX: Readonly<Record<string, string>> = {
   Beige: "#E7D3B3",
   Black: "#1F2937",
   Green: "#22C55E",
+  // Compound names admins actually save (previously every one of these
+  // missed the lookup and rendered as the grey DEFAULT_SWATCH).
+  Brown: "#8B5E3C",
+  Mustard: "#D4A017",
+  "Mustard Brown": "#A67C2E",
+  Olive: "#6B7F3E",
+  "Olive Green": "#808000",
+  Gold: "#D4AF37",
+  Silver: "#C0C0C0",
+  "Navy Blue": "#1E3A8A",
+  "Sky Blue": "#7DD3FC",
+  "Light Pink": "#FBCFE8",
+  "Light Blue": "#93C5FD",
+  "Dark Blue": "#1E40AF",
+  Maroon: "#7F1D1D",
+  Orange: "#F97316",
+  Burgundy: "#7B1E3B",
 } as const;
 
 export const DEFAULT_SWATCH = "#9CA3AF";
+
+/**
+ * Swatch hex for a colour name, matched case- and separator-insensitively
+ * (`"mustard brown"`, `"Mustard-Brown"` and `"Mustard Brown"` all resolve).
+ * Returns `DEFAULT_SWATCH` only for names with no known mapping, so a saved
+ * compound colour never silently renders as grey.
+ */
+export function colorHexFor(name: string): string {
+  const exact = COLOR_HEX[name];
+  if (exact) return exact;
+  const normalized = name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  for (const [key, hex] of Object.entries(COLOR_HEX)) {
+    if (key.toLowerCase() === normalized) return hex;
+  }
+  return DEFAULT_SWATCH;
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Queries                                                                   */
@@ -399,7 +432,7 @@ export const SIZE_CHART: readonly SizeChartRow[] = [
 /** Shown as a row of reassurance chips under the buy box. */
 export const TRUST_BADGES = [
   { emoji: "🚚", label: "Free Shipping over ৳5,000" },
-  { emoji: "🔄", label: "30-Day Easy Returns" },
+  { emoji: "🔄", label: "7-Day Easy Exchange" },
   { emoji: "🌿", label: "Kid-Safe Materials" },
   { emoji: "✅", label: "Quality Guaranteed" },
 ] as const;
