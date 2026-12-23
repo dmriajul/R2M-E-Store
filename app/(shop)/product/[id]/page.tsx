@@ -275,15 +275,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
               {/* Colour / size / quantity / CTA */}
               <ProductActions product={product} />
 
-              {/* Age recommendation */}
-              <p className="rounded-2xl border border-glass-border bg-lavender-soft px-4 py-3 text-sm">
-                ✨ Perfect for ages{" "}
-                <span className="font-semibold text-lavender">
-                  {product.ageRange.replace("Y", " years")}
-                </span>
-                {product.gender !== "Unisex" && ` · Designed for ${product.gender.toLowerCase()}`}
-              </p>
-
               {/* Trust badges */}
               <ul className="grid grid-cols-2 gap-3">
                 {TRUST_BADGES.map((badge) => (

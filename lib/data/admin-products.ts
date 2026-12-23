@@ -353,26 +353,82 @@ async function loadAdminProduct(
  * Deletes products (and their variants, via `onDelete: Cascade`).
  *
  * Products referenced by an order can't be hard-deleted — the order lines are
- * the sales history. Those report a friendly message instead; the operator can
- * switch `Active` off to hide the product from the storefront.
+ * the sales history (`OrderItem.product` has no `onDelete`, unlike variants,
+ * wishlists and reviews). Those ids come back in `blockedIds` instead of
+ * failing the whole call: a single `deleteMany` over a mixed selection is
+ * rejected atomically by Postgres, which used to report every product —
+ * drafts and copies included — as undeletable. The operator can hide a
+ * blocked product with `setAdminProductActive(id, false)` instead.
  */
-export async function deleteAdminProducts(ids: string[]): Promise<number> {
+export async function deleteAdminProducts(
+  ids: string[],
+): Promise<{ deleted: number; deletedIds: string[]; blockedIds: string[] }> {
   const db = await requireDatabase();
+  const uniqueIds = [...new Set(ids)];
+
+  // Which of these have order lines? Check per product up front so the
+  // deletable ones still go through in the same request.
+  const ordered = (await db.orderItem.findMany({
+    where: { productId: { in: uniqueIds } },
+    select: { productId: true },
+    distinct: ["productId"],
+  })) as Array<{ productId: string }>;
+  const blockedIds = ordered.map((row) => row.productId);
+  const deletableIds = uniqueIds.filter((id) => !blockedIds.includes(id));
+
+  if (deletableIds.length === 0) {
+    return { deleted: 0, deletedIds: [], blockedIds };
+  }
 
   try {
     const galleries = (await db.product.findMany({
-      where: { id: { in: ids } },
+      where: { id: { in: deletableIds } },
       select: { images: true },
     })) as Array<{ images: string[] }>;
-    const result = await db.product.deleteMany({ where: { id: { in: ids } } });
+    const result = await db.product.deleteMany({
+      where: { id: { in: deletableIds } },
+    });
     // Photos only these products used are deleted from the media library.
     scheduleImageCleanup(galleries.flatMap((gallery) => gallery.images));
-    return result.count;
+    return { deleted: result.count, deletedIds: deletableIds, blockedIds };
   } catch (error) {
     if (isForeignKeyViolation(error)) {
+      // An order landed between the check and the delete: keep the
+      // previously-detected blocked ids and report this one as blocked too,
+      // rather than pretending the whole batch failed.
       throw new AdminDataError(
-        "A product in this selection appears in existing orders, so it can't be deleted. Turn off Active to hide it from the storefront instead.",
+        "A product in this selection appears in existing orders, so it can't be deleted. Hide it from the storefront instead (Active off).",
       );
+    }
+    throw error;
+  }
+}
+
+/**
+ * Shows or hides a product on the storefront (`active`). This is the
+ * supported alternative to deleting a product that appears in past orders,
+ * whose order lines must be kept for the sales history.
+ */
+export async function setAdminProductActive(
+  id: string,
+  active: boolean,
+): Promise<AdminProduct> {
+  const db = await requireDatabase();
+
+  try {
+    const row = (await db.product.update({
+      where: { id },
+      data: { active },
+      include: productInclude,
+    })) as AdminProductRow;
+    return toAdminProduct(row);
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? (error as { code?: unknown }).code
+        : undefined;
+    if (code === "P2025") {
+      throw new AdminDataError("That product no longer exists — reload the console");
     }
     throw error;
   }
