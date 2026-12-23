@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ChangeEvent, type KeyboardEvent } from "react";
+import { useRef, type ChangeEvent, type KeyboardEvent, type UIEvent } from "react";
 import {
   AlignCenter,
   AlignLeft,
@@ -17,6 +17,20 @@ import {
   RemoveFormatting,
   Strikethrough,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  clearFormatting,
+  continueList,
+  indentList,
+  insertLink,
+  insertRule,
+  normalizeLinkUrl,
+  toggleAlignment,
+  toggleInline,
+  toggleLines,
+  toggleQuote,
+  type TextState,
+} from "@/components/admin/markdown-editing";
 
 interface MarkdownDescriptionEditorProps {
   id: string;
@@ -31,7 +45,52 @@ interface MarkdownDescriptionEditorProps {
 const toolbarButtonClass =
   "inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-md border border-[#2A2A2A] px-2 text-muted-foreground transition-colors hover:border-blue-500/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-blue-400/40 focus-visible:outline-none";
 
-type TextTransform = (selected: string) => string;
+/** `leading-6` — keep in step with the textarea's classes. */
+const LINE_HEIGHT = 24;
+
+/** Settles on a whole line, so the top one is never left cut in half. */
+function snapToLine({ currentTarget }: UIEvent<HTMLTextAreaElement>) {
+  const { scrollTop, scrollHeight, clientHeight } = currentTarget;
+  const atEnd = scrollTop + clientHeight >= scrollHeight - 1;
+  if (!atEnd) currentTarget.scrollTop = Math.round(scrollTop / LINE_HEIGHT) * LINE_HEIGHT;
+}
+
+function readState({ value, selectionStart, selectionEnd }: HTMLTextAreaElement): TextState {
+  return { text: value, start: selectionStart, end: selectionEnd };
+}
+
+/**
+ * Applies an edit as if it had been typed: only the changed range is replaced,
+ * through the browser's own editing command, so the native undo history, the
+ * caret and React's `onChange` all stay in step.
+ */
+function applyEdit(textarea: HTMLTextAreaElement, { text, start, end }: TextState) {
+  const current = textarea.value;
+  textarea.focus({ preventScroll: true });
+
+  if (text !== current) {
+    const shortest = Math.min(text.length, current.length);
+    let head = 0;
+    while (head < shortest && text[head] === current[head]) head += 1;
+    let tail = 0;
+    while (
+      tail < shortest - head &&
+      text[text.length - 1 - tail] === current[current.length - 1 - tail]
+    ) {
+      tail += 1;
+    }
+    const inserted = text.slice(head, text.length - tail);
+    textarea.setSelectionRange(head, current.length - tail);
+    document.execCommand(inserted ? "insertText" : "delete", false, inserted);
+
+    if (textarea.value !== text) {
+      // No execCommand support: same result, without the undo step.
+      textarea.setRangeText(text, 0, textarea.value.length);
+      textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
+  textarea.setSelectionRange(start, end);
+}
 
 export function MarkdownDescriptionEditor({
   id,
@@ -44,169 +103,28 @@ export function MarkdownDescriptionEditor({
 }: MarkdownDescriptionEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const replaceRange = (
-    start: number,
-    end: number,
-    replacement: string,
-    selectionStart = start + replacement.length,
-    selectionEnd = selectionStart,
-  ) => {
+  const edit = (transform: (state: TextState) => TextState) => {
     const textarea = textareaRef.current;
-    if (!textarea) return;
-
-    onChange(`${value.slice(0, start)}${replacement}${value.slice(end)}`);
-    requestAnimationFrame(() => {
-      textarea.focus();
-      textarea.setSelectionRange(selectionStart, selectionEnd);
-    });
+    if (textarea) applyEdit(textarea, transform(readState(textarea)));
   };
 
-  const formatSelection = (transform: TextTransform) => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selected = value.slice(start, end);
-    const replacement = transform(selected);
-    const innerStart = replacement.indexOf(selected);
-    replaceRange(
-      start,
-      end,
-      replacement,
-      start + (innerStart < 0 ? replacement.length : innerStart),
-      start + (innerStart < 0 ? replacement.length : innerStart + selected.length),
-    );
-  };
-
-  const formatLines = (transform: (lines: string[]) => string[]) => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    const selectionStart = textarea.selectionStart;
-    const selectionEnd = textarea.selectionEnd;
-    const start = value.lastIndexOf("\n", selectionStart - 1) + 1;
-    const nextNewline = value.indexOf("\n", selectionEnd);
-    const end = nextNewline < 0 ? value.length : nextNewline;
-    const replacement = transform(value.slice(start, end).split("\n")).join("\n");
-    replaceRange(start, end, replacement, start + replacement.length);
-  };
-
-  const prefixLines = (prefix: string) =>
-    formatLines((lines) =>
-      lines.map((line) => (line.trim() ? `${prefix}${line}` : line)),
-    );
-
-  const numberLines = () => {
-    let number = 1;
-    formatLines((lines) =>
-      lines.map((line) =>
-        line.trim() ? `${number++}. ${line}` : line,
-      ),
-    );
-  };
-
-  const insertAlignment = (alignment: "left" | "center" | "right") =>
-    formatLines((lines) => [
-      `:::align-${alignment}`,
-      ...lines,
-      ":::",
-    ]);
-
-  const insertLink = () => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    const selected = value.slice(textarea.selectionStart, textarea.selectionEnd);
-    const url = window.prompt("Enter the link URL", "https://");
-    if (!url) return;
-    const safeUrl = url.trim();
-    const label = selected || "link text";
-    formatSelection(() => `[${label}](${safeUrl})`);
-  };
-
-  const clearFormatting = () => {
-    const markdown = value
-      .replace(/^:::align-(?:left|center|right)\s*$/gm, "")
-      .replace(/^:::\s*$/gm, "")
-      .replace(/^\s{0,3}#{1,6}\s+/gm, "")
-      .replace(/^\s*>\s?/gm, "")
-      .replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, "")
-      .replace(/(\*\*|__|~~|\*|_)(.*?)\1/g, "$2")
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
-      .replace(/^\s*[-*_]{3,}\s*$/gm, "");
-    replaceRange(0, value.length, markdown, markdown.length);
+  const promptForLink = () => {
+    const url = normalizeLinkUrl(window.prompt("Enter the link URL", "https://") ?? "");
+    edit((state) => (url ? insertLink(state, url) : state));
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    const textarea = event.currentTarget;
+    // Enter/Tab confirm a suggestion while an input method (e.g. Bangla) is composing.
+    if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
 
-    if (event.key === "Tab") {
-      event.preventDefault();
-      const selectionStart = textarea.selectionStart;
-      const selectionEnd = textarea.selectionEnd;
-      const start = value.lastIndexOf("\n", selectionStart - 1) + 1;
-      const nextNewline = value.indexOf("\n", selectionEnd);
-      const end = nextNewline < 0 ? value.length : nextNewline;
-      const lines = value.slice(start, end).split("\n");
-      const updatedLines = event.shiftKey
-        ? lines.map((line) => line.replace(/^(?: {1,2}|\t)/, ""))
-        : lines.map((line) => `  ${line}`);
-      const replacement = updatedLines.join("\n");
-      const removed = event.shiftKey
-        ? lines.reduce(
-            (count, line, index) =>
-              count +
-              (line.length - (updatedLines[index]?.length ?? line.length)),
-            0,
-          )
-        : 0;
-      replaceRange(
-        start,
-        end,
-        replacement,
-        Math.max(start, selectionStart + (event.shiftKey ? -removed : 2)),
-        Math.max(start, selectionEnd + (event.shiftKey ? -removed : 2)),
-      );
-      return;
-    }
-
-    if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) {
-      return;
-    }
-
-    const lineStart = value.lastIndexOf("\n", textarea.selectionStart - 1) + 1;
-    const lineEndIndex = value.indexOf("\n", textarea.selectionStart);
-    const lineEnd = lineEndIndex < 0 ? value.length : lineEndIndex;
-    const line = value.slice(lineStart, lineEnd);
-    const markerMatch = line.match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/);
-    if (!markerMatch) return;
+    const state = readState(event.currentTarget);
+    let next: TextState | null = null;
+    if (event.key === "Tab") next = indentList(state, event.shiftKey);
+    else if (event.key === "Enter" && !event.shiftKey) next = continueList(state);
+    if (!next) return;
 
     event.preventDefault();
-    const indent = markerMatch[1] ?? "";
-    const marker = markerMatch[2] ?? "-";
-    const cursorInLine = textarea.selectionStart - lineStart;
-    const contentStart = indent.length + marker.length + 1;
-    const currentContentBeforeCursor = line.slice(contentStart, cursorInLine).trim();
-    const currentContentAfterCursor = line.slice(cursorInLine).trim();
-
-    if (!currentContentBeforeCursor && !currentContentAfterCursor && textarea.selectionStart === textarea.selectionEnd) {
-      replaceRange(
-        lineStart,
-        lineEnd,
-        indent,
-        lineStart + indent.length,
-      );
-      return;
-    }
-
-    const nextMarker = /^\d+\.$/.test(marker)
-      ? `${Number.parseInt(marker, 10) + 1}.`
-      : marker;
-    const continuation = `\n${indent}${nextMarker} `;
-    replaceRange(
-      textarea.selectionStart,
-      textarea.selectionEnd,
-      continuation,
-      textarea.selectionStart + continuation.length,
-    );
+    applyEdit(event.currentTarget, next);
   };
 
   const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
@@ -214,53 +132,58 @@ export function MarkdownDescriptionEditor({
   };
 
   return (
-    <div className="overflow-hidden rounded-lg border border-[#2A2A2A] bg-[#151515] focus-within:border-blue-500/60">
+    <div
+      className={cn(
+        "overflow-hidden rounded-lg border border-[#2A2A2A] bg-[#151515] transition-colors duration-200 focus-within:border-blue-500/60 has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-blue-500/25",
+        invalid && "border-rose/60 has-[textarea:focus-visible]:ring-rose/20",
+      )}
+    >
       <div
         role="toolbar"
         aria-label="Description formatting"
         className="flex flex-wrap items-center gap-1 border-b border-[#2A2A2A] p-2"
       >
-        <button type="button" className={toolbarButtonClass} aria-label="Bold" title="Bold" onClick={() => formatSelection((text) => `**${text || "bold text"}**`)}>
+        <button type="button" className={toolbarButtonClass} aria-label="Bold" title="Bold" onClick={() => edit((state) => toggleInline(state, "bold"))}>
           <Bold aria-hidden className="size-4" />
         </button>
-        <button type="button" className={toolbarButtonClass} aria-label="Italic" title="Italic" onClick={() => formatSelection((text) => `*${text || "italic text"}*`)}>
+        <button type="button" className={toolbarButtonClass} aria-label="Italic" title="Italic" onClick={() => edit((state) => toggleInline(state, "italic"))}>
           <Italic aria-hidden className="size-4" />
         </button>
-        <button type="button" className={toolbarButtonClass} aria-label="Strikethrough" title="Strikethrough" onClick={() => formatSelection((text) => `~~${text || "strikethrough"}~~`)}>
+        <button type="button" className={toolbarButtonClass} aria-label="Strikethrough" title="Strikethrough" onClick={() => edit((state) => toggleInline(state, "strike"))}>
           <Strikethrough aria-hidden className="size-4" />
         </button>
-        <button type="button" className={toolbarButtonClass} aria-label="Heading 2" title="Heading 2" onClick={() => prefixLines("## ")}>
+        <button type="button" className={toolbarButtonClass} aria-label="Heading 2" title="Heading 2" onClick={() => edit((state) => toggleLines(state, "h2"))}>
           <Heading2 aria-hidden className="size-4" />
         </button>
-        <button type="button" className={toolbarButtonClass} aria-label="Heading 3" title="Heading 3" onClick={() => prefixLines("### ")}>
+        <button type="button" className={toolbarButtonClass} aria-label="Heading 3" title="Heading 3" onClick={() => edit((state) => toggleLines(state, "h3"))}>
           <Heading3 aria-hidden className="size-4" />
         </button>
-        <button type="button" className={toolbarButtonClass} aria-label="Bullet list" title="Bullet list" onClick={() => prefixLines("- ")}>
+        <button type="button" className={toolbarButtonClass} aria-label="Bullet list" title="Bullet list" onClick={() => edit((state) => toggleLines(state, "bullet"))}>
           <List aria-hidden className="size-4" />
         </button>
-        <button type="button" className={toolbarButtonClass} aria-label="Numbered list" title="Numbered list" onClick={numberLines}>
+        <button type="button" className={toolbarButtonClass} aria-label="Numbered list" title="Numbered list" onClick={() => edit((state) => toggleLines(state, "number"))}>
           <ListOrdered aria-hidden className="size-4" />
         </button>
         <span aria-hidden className="mx-1 h-5 w-px bg-[#2A2A2A]" />
-        <button type="button" className={toolbarButtonClass} aria-label="Align left" title="Align left" onClick={() => insertAlignment("left")}>
+        <button type="button" className={toolbarButtonClass} aria-label="Align left" title="Align left" onClick={() => edit((state) => toggleAlignment(state, "left"))}>
           <AlignLeft aria-hidden className="size-4" />
         </button>
-        <button type="button" className={toolbarButtonClass} aria-label="Align center" title="Align center" onClick={() => insertAlignment("center")}>
+        <button type="button" className={toolbarButtonClass} aria-label="Align center" title="Align center" onClick={() => edit((state) => toggleAlignment(state, "center"))}>
           <AlignCenter aria-hidden className="size-4" />
         </button>
-        <button type="button" className={toolbarButtonClass} aria-label="Align right" title="Align right" onClick={() => insertAlignment("right")}>
+        <button type="button" className={toolbarButtonClass} aria-label="Align right" title="Align right" onClick={() => edit((state) => toggleAlignment(state, "right"))}>
           <AlignRight aria-hidden className="size-4" />
         </button>
-        <button type="button" className={toolbarButtonClass} aria-label="Insert link" title="Insert link" onClick={insertLink}>
+        <button type="button" className={toolbarButtonClass} aria-label="Insert link" title="Insert link" onClick={promptForLink}>
           <Link2 aria-hidden className="size-4" />
         </button>
-        <button type="button" className={toolbarButtonClass} aria-label="Horizontal divider" title="Horizontal divider" onClick={() => formatLines((lines) => [...lines, "---"])}>
+        <button type="button" className={toolbarButtonClass} aria-label="Horizontal divider" title="Horizontal divider" onClick={() => edit(insertRule)}>
           <Minus aria-hidden className="size-4" />
         </button>
-        <button type="button" className={toolbarButtonClass} aria-label="Blockquote" title="Blockquote" onClick={() => prefixLines("> ")}>
+        <button type="button" className={toolbarButtonClass} aria-label="Blockquote" title="Blockquote" onClick={() => edit(toggleQuote)}>
           <Quote aria-hidden className="size-4" />
         </button>
-        <button type="button" className={toolbarButtonClass} aria-label="Clear formatting" title="Clear formatting" onClick={clearFormatting}>
+        <button type="button" className={toolbarButtonClass} aria-label="Clear formatting" title="Clear formatting" onClick={() => edit(clearFormatting)}>
           <RemoveFormatting aria-hidden className="size-4" />
         </button>
       </div>
@@ -275,11 +198,15 @@ export function MarkdownDescriptionEditor({
         onChange={handleChange}
         onBlur={onBlur}
         onKeyDown={handleKeyDown}
+        onScrollEnd={snapToLine}
         rows={8}
         aria-invalid={invalid}
         aria-describedby={`${id}-help`}
         placeholder={"Add product details…\n\n## Fabric & fit\n- Soft, breathable cotton\n- Easy-care finish"}
-        className="min-h-44 w-full resize-y bg-transparent px-4 py-3 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
+        /* The transparent border is the vertical spacing: unlike padding it doesn't
+           scroll away, so text never slides up against the toolbar. Heights are
+           whole 24px lines; the box grows with its content before it scrolls. */
+        className="block field-sizing-content max-h-102 min-h-54 w-full resize-y border-y-12 border-transparent bg-transparent px-4 text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground"
       />
       <p id={`${id}-help`} className="border-t border-[#2A2A2A] px-4 py-2 text-[10px] text-muted-foreground">
         Markdown: headings, bold, italic, links, lists, quotes, and alignment. Tab indents list lines; Enter continues lists.

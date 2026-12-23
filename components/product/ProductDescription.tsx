@@ -3,7 +3,25 @@ import { cn } from "@/lib/utils";
 
 type Alignment = "left" | "center" | "right";
 
-const INLINE_MARKDOWN = /(\*\*[^*]+\*\*|~~[^~]+~~|\*[^*\n]+\*|_[^_\n]+_|\[[^\]]+\]\([^)]+\))/g;
+/**
+ * Bold and italics may contain each other (`***both***`, `**a *b* c**`). The
+ * description editor toggles formatting with this same pattern.
+ */
+export const INLINE_MARKDOWN =
+  /(\*{4}[^*]+\*{4}|\*\*(?:[^*]|\*[^*]+\*)+\*\*|\*\*(?![*\s]).+?\*\*(?!\*)|~~[^~]+~~|\*(?:[^*\n]|\*\*[^*\n]+\*\*)+\*|_[^_\n]+_|\[[^\]]+\]\([^)]+\))/g;
+
+const ALIGN_OPEN = /^:::align-(left|center|right)$/;
+
+/** Index of the `:::` that closes the block opened at `start`, or -1. */
+function closingFence(lines: string[], start: number): number {
+  let depth = 0;
+  for (let index = start; index < lines.length; index += 1) {
+    const line = lines[index]?.trim() ?? "";
+    if (ALIGN_OPEN.test(line)) depth += 1;
+    else if (line === ":::" && --depth === 0) return index;
+  }
+  return -1;
+}
 
 function safeHref(url: string): string | null {
   const trimmed = url.trim();
@@ -15,6 +33,9 @@ function safeHref(url: string): string | null {
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
   return text.split(INLINE_MARKDOWN).map((part, index) => {
     const key = `${keyPrefix}-${index}`;
+
+    // `split` with a capture group puts plain text at even positions.
+    if (index % 2 === 0) return part;
 
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
@@ -161,15 +182,18 @@ function renderBlocks(lines: string[], keyPrefix: string): ReactNode[] {
       continue;
     }
 
-    const alignmentMatch = line.match(/^:::align-(left|center|right)$/);
+    const alignmentMatch = line.match(ALIGN_OPEN);
     if (alignmentMatch) {
       const alignment = alignmentMatch[1] as Alignment;
-      const closingIndex = lines.indexOf(":::", index + 1);
+      const closingIndex = closingFence(lines, index);
       const contentEnd = closingIndex < 0 ? lines.length : closingIndex;
+      // Lists move as one block, otherwise their markers stay at the left edge.
       const alignmentClass = {
         left: "text-left",
-        center: "text-center",
-        right: "text-right",
+        center:
+          "text-center [&>:is(ul,ol)]:mx-auto [&>:is(ul,ol)]:w-fit [&>:is(ul,ol)]:text-left",
+        right:
+          "text-right [&>:is(ul,ol)]:ml-auto [&>:is(ul,ol)]:w-fit [&>:is(ul,ol)]:text-left",
       }[alignment];
       nodes.push(
         <div key={`${keyPrefix}-${index}`} className={alignmentClass}>
@@ -177,6 +201,12 @@ function renderBlocks(lines: string[], keyPrefix: string): ReactNode[] {
         </div>,
       );
       index = closingIndex < 0 ? lines.length : closingIndex + 1;
+      continue;
+    }
+
+    // A stray closing fence is markup, never copy.
+    if (line === ":::") {
+      index += 1;
       continue;
     }
 
@@ -234,6 +264,8 @@ function renderBlocks(lines: string[], keyPrefix: string): ReactNode[] {
       continue;
     }
 
+    // Keyed by its first line: `index` moves on to the next block's key below.
+    const paragraphKey = `${keyPrefix}-${index}`;
     const paragraphLines = [line];
     index += 1;
     while (index < lines.length) {
@@ -244,7 +276,8 @@ function renderBlocks(lines: string[], keyPrefix: string): ReactNode[] {
         /^(?:[-*+]|\d+\.)\s+/.test(nextLine) ||
         /^>\s?/.test(nextLine) ||
         /^(?:-{3,}|\*{3,}|_{3,})$/.test(nextLine) ||
-        /^:::align-(left|center|right)$/.test(nextLine)
+        nextLine === ":::" ||
+        ALIGN_OPEN.test(nextLine)
       ) {
         break;
       }
@@ -252,11 +285,11 @@ function renderBlocks(lines: string[], keyPrefix: string): ReactNode[] {
       index += 1;
     }
     nodes.push(
-      <p key={`${keyPrefix}-${index}`} className="my-3 first:mt-0 last:mb-0">
+      <p key={paragraphKey} className="my-3 first:mt-0 last:mb-0">
         {paragraphLines.map((paragraphLine, lineIndex) => (
-          <span key={`${keyPrefix}-${index}-${lineIndex}`}>
+          <span key={`${paragraphKey}-${lineIndex}`}>
             {lineIndex > 0 && <br />}
-            {renderInline(paragraphLine, `${keyPrefix}-${index}-${lineIndex}`)}
+            {renderInline(paragraphLine, `${paragraphKey}-${lineIndex}`)}
           </span>
         ))}
       </p>,
