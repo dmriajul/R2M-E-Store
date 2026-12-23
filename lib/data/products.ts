@@ -61,6 +61,22 @@ const productVariantSelect = {
   variants: { select: { size: true, color: true, stock: true } },
 } as const;
 
+/** Description Markdown → one line of plain text for card and quick-view previews. */
+function stripMarkdown(markdown: string): string {
+  return markdown
+    // Whole-line markup: alignment fences and dividers.
+    .replace(/^[ \t]*(?::::.*|-{3,}|\*{3,}|_{3,})[ \t]*$/gm, "")
+    // Quote, heading and list markers — line starts only, so "T-shirt" survives.
+    .replace(/^[ \t>]*(?:(?:#{1,6}|[-*+]|\d+\.)[ \t]+)?/gm, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\*\*|~~/g, "")
+    // Italics only as a pair hugging text, so "30 * 40 cm" survives.
+    .replace(/\*(\S(?:[^*\n]*\S)?)\*/g, "$1")
+    .replace(/(^|\W)_([^_\n]+)_(?!\w)/g, "$1$2")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Database row → storefront `Product`. */
 export function rowToProduct(row: ProductRow): Product {
   const category = toProductCategory(row.category);
@@ -75,7 +91,7 @@ export function rowToProduct(row: ProductRow): Product {
     id: row.id,
     slug: row.slug,
     name: row.name,
-    tagline: row.description.slice(0, 96),
+    tagline: stripMarkdown(row.description).slice(0, 96),
     description: row.description,
     price: row.price,
     originalPrice: row.originalPrice ?? undefined,

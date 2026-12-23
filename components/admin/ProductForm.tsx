@@ -93,6 +93,33 @@ function buildVariantMatrix(
   });
 }
 
+/** Unit margin, or null until both amounts are usable numbers. */
+function unitMargin(price: unknown, cost: unknown): number | null {
+  const amount = (value: unknown) =>
+    value === "" || value === null || value === undefined ? Number.NaN : Number(value);
+  const selling = amount(price);
+  const buying = amount(cost);
+  return Number.isFinite(selling) && Number.isFinite(buying) && selling > 0 && buying >= 0
+    ? selling - buying
+    : null;
+}
+
+/** `LL-RAI-001`, or the next number no product uses yet — SKUs are unique. */
+function nextSku(name: string, products: readonly AdminProduct[]): string {
+  const stem = slugify(name)
+    .replace(/[^a-z]/g, "")
+    .slice(0, 3)
+    .toUpperCase();
+  const used = new Set(products.map((product) => product.sku));
+  let number = 1;
+  let sku = "";
+  do {
+    sku = `LL-${stem || "NEW"}-${String(number).padStart(3, "0")}`;
+    number += 1;
+  } while (used.has(sku));
+  return sku;
+}
+
 /** "2-4Y" / "One Size" → [min, max] that always sits inside the age dropdowns. */
 function parseAgeRange(range: string): [AgeOption, AgeOption] {
   const numbers = range.match(/\d+/g)?.map(Number) ?? [];
@@ -245,6 +272,7 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
   const newArrival = watch("newArrival");
   const bestSeller = watch("bestSeller");
   const trackInventory = watch("trackInventory");
+  const margin = unitMargin(watch("price"), watch("costPrice"));
 
   /* Reload the form whenever the sheet opens for a different record. */
   useEffect(() => {
@@ -263,11 +291,8 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
 
   useEffect(() => {
     if (!open || skuTouched) return;
-    const stem = slugify(name ?? "")
-      .replace(/[^a-z]/g, "")
-      .slice(0, 3)
-      .toUpperCase();
-    setValue("sku", `LL-${stem || "NEW"}-001`, { shouldValidate: false });
+    const { products } = useAdminStore.getState();
+    setValue("sku", nextSku(name ?? "", products), { shouldValidate: false });
   }, [name, open, skuTouched, setValue]);
 
   const syncVariantMatrix = (
@@ -289,6 +314,17 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
     const next = sizes.includes(size) ? sizes.filter((entry) => entry !== size) : [...sizes, size];
     setValue("sizes", next, { shouldValidate: true, shouldDirty: true });
     syncVariantMatrix(watch("colors") ?? [], next);
+  };
+
+  /** The primary category is always one of the assigned categories. */
+  const assignPrimaryCategory = (next: string) => {
+    const assigned = PRODUCT_CATEGORY_NAMES.find((entry) => entry === next);
+    if (!assigned || categories.includes(assigned)) return;
+    // Changing a lone category replaces it; extra assignments are kept.
+    setValue("categories", categories.length > 1 ? [...categories, assigned] : [assigned], {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
   };
 
   /** Closing without saving deletes the uploads made while the sheet was open. */
@@ -365,7 +401,10 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
     }
 
     const stock = values.variants.reduce((sum, variant) => sum + variant.stock, 0);
-    const result = await saveProductAction({ ...values, stock }, product?.id);
+    const result = await saveProductAction({ ...values, stock }, product?.id).catch(() => ({
+      ok: false as const,
+      error: "The server couldn't be reached. Check your connection and try again.",
+    }));
 
     if (!result.ok) {
       toast.error("Product couldn't be saved", { description: result.error });
@@ -386,6 +425,13 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
       description: product ? `${values.name} updated.` : `${values.name} added as ${id}.`,
     });
     onOpenChange(false);
+  }, (invalid) => {
+    /* Sizes, categories and images have no input to focus, so a rejected save
+       can leave its only message scrolled out of sight. */
+    const message = Object.values(invalid).find((entry) => entry?.message)?.message;
+    toast.error("Product couldn't be saved", {
+      description: typeof message === "string" ? message : "Check the highlighted fields.",
+    });
   });
 
   const categoryEmoji = category ? CATEGORY_META[category].emoji : "🧥";
@@ -484,7 +530,9 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
                 >
                   <select
                     id="product-category"
-                    {...register("category")}
+                    {...register("category", {
+                      onChange: (event) => assignPrimaryCategory(event.target.value),
+                    })}
                     aria-invalid={Boolean(errors.category)}
                     className={adminSelectClass}
                   >
@@ -528,7 +576,7 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
                   <AdminField label="Age min" htmlFor="product-age-min">
                     <select
                       id="product-age-min"
-                      {...register("ageMin")}
+                      {...register("ageMin", { deps: ["ageMax"] })}
                       className={adminSelectClass}
                     >
                       {AGE_OPTIONS.map((age) => (
@@ -567,7 +615,7 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
                     type="number"
                     step="0.01"
                     min="0"
-                    {...register("price")}
+                    {...register("price", { deps: ["compareAtPrice"] })}
                     aria-invalid={Boolean(errors.price)}
                     className={adminInputClass}
                   />
@@ -610,9 +658,7 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
                 <div className="flex items-end pb-1 text-xs text-muted-foreground">
                   Margin preview:{" "}
                   <span className="ml-1.5 font-medium text-foreground tabular-nums">
-                    {watch("costPrice") && watch("price")
-                      ? formatPrice(Number(watch("price")) - Number(watch("costPrice")))
-                      : "—"}
+                    {margin === null ? "—" : formatPrice(margin)}
                   </span>
                 </div>
               </FormSection>
@@ -691,7 +737,6 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
                   <ul className="mt-2 flex flex-col gap-2">
                     {colorFields.map((field, index) => {
                       const colorNameField = register(`colors.${index}.name`);
-                      const currentColor = watch(`colors.${index}.name`) ?? "";
                       return (
                       <li key={field.id} className="flex flex-wrap items-center gap-2">
                         <span
@@ -706,8 +751,10 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
                             colorNameField.onChange(event);
                             setValue(
                               "variants",
-                              (watch("variants") ?? []).map((variant) =>
-                                variant.color === currentColor
+                              // Rows are grouped by colour, so rename by position: two
+                              // names can match briefly while one is being typed.
+                              (watch("variants") ?? []).map((variant, variantIndex) =>
+                                Math.floor(variantIndex / sizes.length) === index
                                   ? { ...variant, color: event.target.value }
                                   : variant,
                               ),
@@ -750,11 +797,11 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
                   <button
                     type="button"
                     onClick={() => {
-                      const newColor = {
-                        name: `Colour ${colorFields.length + 1}`,
-                        hex: DEFAULT_SWATCH,
-                      };
-                      const nextColors = [...(watch("colors") ?? []), newColor];
+                      const colors = watch("colors") ?? [];
+                      let number = colors.length + 1;
+                      while (colors.some((color) => color.name === `Colour ${number}`)) number += 1;
+                      const newColor = { name: `Colour ${number}`, hex: DEFAULT_SWATCH };
+                      const nextColors = [...colors, newColor];
                       appendColor(newColor);
                       syncVariantMatrix(nextColors, sizes);
                     }}
@@ -819,7 +866,7 @@ export function ProductForm({ open, onOpenChange, product = null }: ProductFormP
                         {variants.map((variant, index) => {
                           const stockField = register(`variants.${index}.stock`);
                           return (
-                            <tr key={`${variant.color}-${variant.size}`}>
+                            <tr key={index}>
                               <td className="px-3 py-2 text-foreground">{variant.color}</td>
                               <td className="px-3 py-2 text-foreground">{variant.size}</td>
                               <td className="px-3 py-2">
