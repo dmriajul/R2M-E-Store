@@ -162,13 +162,14 @@ function SortMenu({
         <Button
           variant="outline"
           aria-labelledby={labelId}
-          className="h-10 max-lg:h-11 shrink-0 gap-2 rounded-full border-glass-border bg-glass px-4 text-xs tracking-[0.12em] text-muted-foreground uppercase transition-colors duration-300 hover:border-rose/40 hover:text-foreground"
+          className="h-10 max-lg:h-11 shrink-0 gap-2 rounded-full border-glass-border bg-glass px-4 text-xs tracking-[0.12em] text-muted-foreground uppercase transition-colors duration-300 hover:border-rose/40 hover:text-foreground max-[399px]:px-3 max-[399px]:tracking-[0.06em] max-[359px]:w-11"
         >
           <ArrowDownWideNarrow className="size-3.5" />
           <span id={labelId} className="hidden sm:inline">
             {active?.label ?? "Sort"}
           </span>
-          <span className="sm:hidden">Sort</span>
+          {/* Icon-only on the narrowest phones; the label above still names it. */}
+          <span className="max-[359px]:hidden sm:hidden">Sort</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -211,7 +212,7 @@ function ViewToggle({
     <div
       role="group"
       aria-label="Layout"
-      className="flex shrink-0 items-center gap-1 rounded-full border border-glass-border bg-glass p-1"
+      className="flex shrink-0 items-center gap-1 rounded-full border border-glass-border bg-glass p-1 max-[399px]:gap-0 max-[399px]:p-0.5"
     >
       {(
         [
@@ -259,12 +260,14 @@ export function FilterBar({ filters, onChange, resultCount }: FilterBarProps) {
     <div className="sticky top-16 z-40 border-y border-glass-border bg-black/65 backdrop-blur-xl backdrop-saturate-150 lg:top-20">
       <div className="mx-auto w-full max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
         {/* ---------- Mobile bar ---------- */}
-        <div className="flex items-center gap-2 lg:hidden">
+        {/* Wraps so the count drops to its own line when the controls leave no
+            room for it, instead of being cut off or widening the page. */}
+        <div className="flex flex-wrap items-center gap-2 max-[399px]:gap-x-1.5 lg:hidden">
           <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
             <SheetTrigger asChild>
               <Button
                 variant="outline"
-                className="h-11 gap-2 rounded-full border-glass-border bg-glass px-4 text-xs tracking-[0.12em] uppercase transition-colors duration-300 hover:border-rose/40"
+                className="h-11 gap-2 rounded-full border-glass-border bg-glass px-4 text-xs tracking-[0.12em] uppercase transition-colors duration-300 hover:border-rose/40 max-[399px]:px-3 max-[399px]:tracking-[0.06em]"
               >
                 <SlidersHorizontal className="size-3.5" />
                 Filters
@@ -325,7 +328,7 @@ export function FilterBar({ filters, onChange, resultCount }: FilterBarProps) {
 
           <p
             aria-live="polite"
-            className="ml-auto truncate text-xs text-muted-foreground"
+            className="ml-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground"
           >
             <span className="text-rose">{resultCount}</span> items
           </p>

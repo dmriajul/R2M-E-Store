@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { t } from "@/lib/utils";
+import { cn, t } from "@/lib/utils";
 import { useLanguageStore } from "@/store/useLanguageStore";
 
 interface SectionHeadingProps {
@@ -43,9 +43,17 @@ export function SectionHeading({
   id,
 }: SectionHeadingProps) {
   const language = useLanguageStore((state) => state.language);
+  const hasLink = Boolean(actionHref && actionLabelKey);
 
   return (
-    <header className="flex flex-wrap items-end justify-between gap-6">
+    <header
+      className={cn(
+        "flex flex-wrap items-end justify-between",
+        /* With a "View all" link: stacked and compact on phones, one row with
+           the link sitting on the dashed rule from `sm` up. */
+        hasLink ? "gap-x-8 gap-y-4 sm:flex-nowrap" : "gap-6",
+      )}
+    >
       <div>
         <p className="text-xs font-semibold tracking-[0.3em] text-primary uppercase">
           {t(eyebrowKey, language)}
@@ -63,7 +71,12 @@ export function SectionHeading({
       </div>
 
       {(descriptionKey || action || actionHref) && (
-        <div className="flex flex-col items-start gap-4 sm:items-end">
+        <div
+          className={cn(
+            "flex flex-col items-start sm:items-end",
+            hasLink ? "gap-1 sm:-mb-3.5 sm:text-right" : "gap-4",
+          )}
+        >
           {descriptionKey && (
             <p className="w-full max-w-sm text-sm leading-relaxed text-muted-foreground sm:w-auto">
               {t(descriptionKey, language)}

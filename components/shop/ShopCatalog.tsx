@@ -159,10 +159,10 @@ export function ShopCatalog({
           <>
             <div
               className={cn(
-                "grid gap-5",
+                "grid gap-3 sm:gap-4 lg:gap-6",
                 isList
                   ? "grid-cols-1"
-                  : "grid-cols-2 md:grid-cols-3 xl:grid-cols-4",
+                  : "grid-cols-2 md:grid-cols-3 lg:grid-cols-4",
               )}
             >
               {/* No AnimatePresence / `layout` here any more: ProductCard is
@@ -174,6 +174,7 @@ export function ShopCatalog({
                   variant={filters.view}
                   /* Only the first row is above the fold. */
                   priority={index < 4}
+                  className={isList ? undefined : "h-full"}
                 />
               ))}
               {isLoadingMore &&
