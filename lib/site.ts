@@ -183,12 +183,18 @@ export const CATEGORY_META: Readonly<Record<ProductCategory, CategoryMeta>> = {
   },
 } as const;
 
-/** Badge palette: New = cyan, Sale = rose, Bestseller = gold, Organic = green. */
+/**
+ * Badge palette: New = cyan, Sale = rose, Bestseller = gold, Organic = green.
+ *
+ * Badges always sit on top of a product photo, so each one brings its own
+ * near-opaque dark chip and a fixed light tint. Translucent fills and theme
+ * tokens both disappeared over white photos.
+ */
 export const BADGE_STYLES: Readonly<Record<ProductBadge, string>> = {
-  New: "bg-cyan/15 text-cyan border-cyan/40",
-  Sale: "bg-rose/20 text-rose border-rose/45",
-  Bestseller: "bg-primary/20 text-primary border-primary/45",
-  Organic: "bg-emerald-500/18 text-emerald-400 border-emerald-500/40",
+  New: "bg-[#111216]/90 text-cyan-300 border-cyan-300/60",
+  Sale: "bg-[#111216]/90 text-pink-300 border-pink-300/60",
+  Bestseller: "bg-[#111216]/90 text-amber-300 border-amber-300/60",
+  Organic: "bg-[#111216]/90 text-emerald-300 border-emerald-300/60",
 } as const;
 
 export const GENDER_EMOJI: Readonly<Record<ProductGender, string>> = {

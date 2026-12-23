@@ -94,7 +94,12 @@ export function AddToCartButton({
       className={cn(
         "w-full rounded-full bg-primary font-semibold tracking-[0.14em] text-primary-foreground uppercase transition-all duration-500 ease-[var(--ease-luxe)]",
         "hover:shadow-[0_0_30px_-8px_rgba(212,175,55,0.95)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:hover:scale-[1.02]",
-        size === "sm" ? "h-10 text-[11px]" : "h-13 text-sm",
+        /* `min-w-0 shrink` lets the pill follow the card instead of its label,
+           and the tighter tracking/padding/icon keep "Add to Cart" inside it in
+           a 2-up phone grid. */
+        size === "sm"
+          ? "h-10 min-w-0 shrink gap-1.5 px-2 text-[11px] tracking-[0.04em] has-[>svg]:px-2 sm:gap-2 sm:px-3 sm:tracking-[0.12em] sm:has-[>svg]:px-3 [&_svg]:size-3.5 sm:[&_svg]:size-4"
+          : "h-13 text-sm",
         className,
       )}
     >
@@ -114,22 +119,33 @@ export function AddToCartButton({
 }
 
 /** Small colour swatch row; the visible swatch inherits the product palette. */
-function ColorDots({ colors, max = 4 }: { colors: string[]; max?: number }) {
+function ColorDots({
+  colors,
+  max = 4,
+  className,
+}: {
+  colors: string[];
+  max?: number;
+  className?: string;
+}) {
   const shown = colors.slice(0, max);
   const extra = colors.length - shown.length;
 
   return (
-    <span className="flex items-center gap-1.5" aria-label={`Colours: ${colors.join(", ")}`}>
+    <span
+      className={cn("flex min-h-4 items-center gap-1.5", className)}
+      aria-label={`Colours: ${colors.join(", ")}`}
+    >
       {shown.map((color) => (
         <span
           key={color}
-          className="size-3.5 rounded-full border border-white/25 shadow-[0_1px_4px_rgba(0,0,0,0.6)]"
+          className="size-3.5 shrink-0 rounded-full border border-white/25 shadow-[0_1px_4px_rgba(0,0,0,0.6)]"
           style={{ backgroundColor: COLOR_HEX[color] ?? DEFAULT_SWATCH }}
           title={color}
         />
       ))}
       {extra > 0 && (
-        <span className="text-[10px] text-muted-foreground">+{extra}</span>
+        <span className="text-[10px] leading-none text-muted-foreground">+{extra}</span>
       )}
     </span>
   );
@@ -158,10 +174,14 @@ export function ProductCard({
     : null;
   const isList = variant === "list";
 
+  /* The photo sits inside the card padding, so its corners follow the active
+     preset's card radius, stepped down once to stay concentric. */
+  const frameRadius = "rounded-[max(0px,calc(var(--radius-card)-0.5rem))]";
+
   /* Artwork box: shared by product photos and the branded missing-image fallback. */
   const artworkClass = cn(
     "transition-transform duration-700 ease-[var(--ease-luxe)] group-hover:scale-[1.06]",
-    isList ? "h-full min-h-32 w-32 sm:w-44" : "aspect-4/5 w-full",
+    isList ? "h-full min-h-32 w-full" : "aspect-4/5 w-full",
     /* Sold-out pieces read as muted but stay visible, linkable and
        wishlist-able — only the "Add to cart" action is disabled. */
     !product.inStock && "opacity-55 saturate-[0.35]",
@@ -174,18 +194,25 @@ export function ProductCard({
           /* Micro-interaction is pure CSS: transform + box-shadow over 300ms,
              with the lift suppressed under `prefers-reduced-motion`. The card
              surface (radius, border, shadow, padding) follows the active
-             preset's card tokens via `.theme-card`. */
+             preset's card tokens via `.theme-card`; phones override only the
+             padding, which is too generous for a ~155px wide tile. */
           "group theme-card relative flex overflow-hidden transition-[transform,box-shadow,border-color] duration-300 ease-[var(--ease-luxe)] hover:border-primary/40 hover:shadow-playful-hover focus-within:border-primary/40",
           "motion-safe:hover:-translate-y-1 motion-safe:hover:scale-[1.03] motion-reduce:transition-none",
+          "max-sm:p-2.5",
           isList ? "flex-row gap-0" : "flex-col",
           className,
         )}
       >
         {/* ---------- Artwork ---------- */}
-        <div className={cn("relative shrink-0", isList ? "w-32 sm:w-44" : "")}>
+        <div className={cn("relative shrink-0", isList && "w-30 sm:w-44")}>
           <Link
             href={`/product/${product.id}`}
-            className="block focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className={cn(
+              /* Clips the hover zoom, so the photo never spills out of its frame. */
+              "block overflow-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+              isList && "h-full",
+              frameRadius,
+            )}
             tabIndex={-1}
             aria-hidden
           >
@@ -201,7 +228,7 @@ export function ProductCard({
           {product.badge && (
             <Badge
               className={cn(
-                "absolute top-3 left-3 border text-[10px] font-bold tracking-wider uppercase",
+                "absolute top-2 left-2 border px-1.5 text-[9px] font-bold tracking-normal uppercase sm:top-3 sm:left-3 sm:px-2 sm:text-[10px] sm:tracking-wider",
                 BADGE_STYLES[product.badge],
               )}
             >
@@ -211,18 +238,24 @@ export function ProductCard({
 
           <WishlistButton
             product={product}
-            className="absolute top-3 right-3"
+            /* Smaller disc on phones; the `before` ring keeps the tap target at 44px. */
+            className="absolute top-2 right-2 size-8 before:absolute before:-inset-[7px] before:rounded-full before:content-[''] max-lg:min-h-0 max-lg:min-w-0 sm:top-3 sm:right-3 sm:size-9 sm:before:-inset-[5px] lg:before:hidden [&_svg]:size-3.5 sm:[&_svg]:size-4"
           />
 
           {discount !== null && (
-            <span className="absolute bottom-3 left-3 rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold text-accent-foreground">
+            <span className="absolute bottom-2 left-2 rounded-full bg-accent px-2 py-1 text-[10px] leading-none font-bold text-accent-foreground sm:bottom-3 sm:left-3 sm:px-2.5 sm:py-1.5">
               −{discount}%
             </span>
           )}
 
           {/* Quick-view overlay (grid only — the list row has room for a button) */}
           {!isList && (
-            <div className="pointer-events-none absolute inset-0 hidden items-center justify-center bg-background/35 opacity-0 backdrop-blur-[2px] transition-opacity duration-400 ease-[var(--ease-luxe)] group-hover:opacity-100 group-focus-within:opacity-100 lg:flex">
+            <div
+              className={cn(
+                "pointer-events-none absolute inset-0 hidden items-center justify-center bg-background/35 opacity-0 backdrop-blur-[2px] transition-opacity duration-400 ease-[var(--ease-luxe)] group-hover:opacity-100 group-focus-within:opacity-100 lg:flex",
+                frameRadius,
+              )}
+            >
               <button
                 type="button"
                 onClick={() => setQuickViewOpen(true)}
@@ -235,18 +268,28 @@ export function ProductCard({
           )}
         </div>
 
-        {/* ---------- Details ---------- */}
+        {/* ---------- Details ----------
+            The card already supplies the side padding; adding it again here is
+            what used to squeeze the price and button out of narrow tiles. This
+            is a size container so the meta row can react to the tile's own
+            width, which does not track the viewport (4-up at 1024px is narrower
+            than 3-up at 900px). */}
         <div
           className={cn(
-            "flex flex-1 flex-col gap-3 p-4",
-            isList && "sm:p-5",
+            "@container flex min-w-0 flex-1 flex-col gap-2 sm:gap-2.5",
+            isList ? "pl-3 sm:gap-3 sm:py-1 sm:pl-5" : "pt-3 sm:pt-4",
           )}
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <Link
                 href={`/product/${product.id}`}
-                className="theme-card-title block truncate text-foreground transition-colors duration-300 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className={cn(
+                  "theme-card-title line-clamp-2 leading-snug [overflow-wrap:anywhere] text-foreground transition-colors duration-300 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:text-[13px]",
+                  /* Always reserve both lines (2 × 1.375) so the rows below line
+                     up beside a neighbour with a longer name. */
+                  !isList && "min-h-[2.75em]",
+                )}
               >
                 {product.name}
               </Link>
@@ -258,42 +301,45 @@ export function ProductCard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-white/8 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+          {/* Narrow tiles always give the swatches a line of their own, instead
+              of wrapping only the cards with many colours, so every meta block in
+              a row has the same height. */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <span className="rounded-full bg-white/8 px-2 py-1 text-[11px] leading-none font-medium whitespace-nowrap text-muted-foreground sm:px-2.5 sm:py-1.5">
               Ages {product.ageRange.replace("Y", "")}
             </span>
-            <span className="text-sm" title={product.gender}>
+            <span className="text-sm leading-none" title={product.gender}>
               <span aria-hidden>{GENDER_EMOJI[product.gender]}</span>
               <span className="sr-only">For {product.gender}</span>
             </span>
-            <ColorDots colors={product.colors} />
+            <ColorDots colors={product.colors} className="@max-[15rem]:basis-full" />
           </div>
 
           <StarRating rating={product.rating} reviewCount={product.reviewCount} size="sm" />
 
-          {/* Price and actions are bottom-anchored as one block. That keeps the
-              title pinned under the photo while prices line up across a grid
-              row, even when the meta row above wraps to two lines in a narrow
-              column. */}
-          <div className="mt-auto flex flex-col gap-3">
-            <div className="flex items-baseline gap-2">
-              <span className="theme-card-price text-primary">
+          {/* Price and actions are bottom-anchored as one block, so prices and
+              buttons line up across a grid row. `flex-wrap-reverse` sends an
+              old price that does not fit *above* the current one: both stay
+              fully readable and the current price keeps the shared baseline. */}
+          <div className="mt-auto flex flex-col gap-2.5 sm:gap-3">
+            <div className="flex flex-wrap-reverse items-baseline gap-x-1.5 sm:gap-x-2">
+              <span className="theme-card-price leading-tight whitespace-nowrap text-primary max-sm:text-[15px]">
                 {formatPrice(product.price, product.currency)}
               </span>
               {product.originalPrice && (
-                <span className="text-xs text-muted-foreground line-through">
+                <span className="text-[11px] leading-tight whitespace-nowrap text-muted-foreground line-through sm:text-xs">
                   {formatPrice(product.originalPrice, product.currency)}
                 </span>
               )}
             </div>
 
-            <div className={cn("flex gap-2", isList && "sm:max-w-xs")}>
+            <div className={cn("flex gap-2", isList && "max-[359px]:flex-wrap sm:max-w-xs")}>
               <AddToCartButton product={product} />
               {isList && (
                 <Button
                   asChild
                   variant="outline"
-                  className="shrink-0 rounded-full border-glass-border bg-glass text-[11px] tracking-[0.14em] uppercase transition-colors duration-300 hover:border-rose/40 hover:text-rose"
+                  className="h-10 shrink-0 rounded-full border-glass-border bg-glass px-2.5 text-[11px] tracking-[0.04em] uppercase sm:px-4 sm:tracking-[0.12em] transition-colors duration-300 hover:border-rose/40 hover:text-rose"
                 >
                   <Link href={`/product/${product.id}`}>View</Link>
                 </Button>

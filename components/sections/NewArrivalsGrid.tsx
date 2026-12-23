@@ -68,11 +68,11 @@ export async function NewArrivalsGrid() {
           /* Reachable catalogue, nothing in it yet — keep the section's
              layout and say so, instead of leaving a hole in the page. */
           <CatalogueEmptyState
-            className="mt-10"
+            className="mt-8 lg:mt-10"
             mode={status === "unconfigured" ? "setup" : "empty"}
           />
         ) : (
-          <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:mt-10 lg:grid-cols-4 lg:gap-6">
             {products.map((product, index) => (
               <Reveal
                 key={product.id}
