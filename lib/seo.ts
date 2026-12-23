@@ -93,6 +93,8 @@ export function getProductJsonLd(product: {
   price: number;
   currency: string;
   brand: string;
+  /** Canonical SEO slug — preferred for the offer URL. */
+  slug?: string;
   sku?: string;
 }): string {
   const schema = {
@@ -107,7 +109,7 @@ export function getProductJsonLd(product: {
     },
     offers: {
       "@type": "Offer",
-      url: `${SITE.url}/product/${product.sku || product.name.toLowerCase().replace(/\s+/g, "-")}`,
+      url: `${SITE.url}/product/${product.slug || product.sku || product.name.toLowerCase().replace(/\s+/g, "-")}`,
       priceCurrency: product.currency || "BDT",
       price: product.price,
       priceValidUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),

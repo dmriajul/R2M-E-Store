@@ -108,7 +108,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
               {results.map((product) => (
                 <li key={product.id}>
                   <Link
-                    href={`/product/${product.id}`}
+                    href={`/product/${product.slug}`}
                     onClick={() => onOpenChange(false)}
                     className="flex items-center justify-between gap-4 rounded-lg px-3 py-3 transition-colors duration-300 hover:bg-glass"
                   >

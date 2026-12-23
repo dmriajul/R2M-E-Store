@@ -136,7 +136,7 @@ export function QuickViewDialog({
                 variant="ghost"
                 className="h-10 w-full gap-2 rounded-full text-xs tracking-[0.16em] text-lavender uppercase transition-colors duration-300 hover:bg-lavender-soft hover:text-lavender"
               >
-                <Link href={`/product/${product.id}`}>
+                <Link href={`/product/${product.slug}`}>
                   Full details
                   <ArrowUpRight className="size-4" />
                 </Link>
