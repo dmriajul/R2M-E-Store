@@ -1,7 +1,7 @@
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ChevronRight, Leaf } from "lucide-react";
 import { cn, formatPrice } from "@/lib/utils";
 import {
@@ -26,7 +26,12 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 
 interface ProductPageProps {
-  /** Next 15 passes route params as a promise. */
+  /**
+   * Next 15 passes route params as a promise. The `[id]` segment carries a
+   * product slug in new URLs (`/product/boys-denim-cargo-shorts`); legacy
+   * `/product/<database-id>` links still resolve and are redirected to the
+   * slug URL (see below).
+   */
   params: Promise<{ id: string }>;
 }
 
@@ -36,6 +41,8 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { id } = await params;
+  // `findProduct` resolves slug first, then database id. Canonical and
+  // Open Graph URLs always use the slug, even for legacy id lookups.
   const { product } = await findProduct(id).catch(() => ({
     product: null,
     source: "database" as const,
@@ -82,6 +89,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   if (!product) notFound();
+
+  // Legacy id URLs: `findProduct` matched by slug first, then by id. If the
+  // segment was the database id, send a permanent (308) redirect to the
+  // canonical slug URL so old links, shares and order emails never 404.
+  if (id !== product.slug) {
+    permanentRedirect(`/product/${product.slug}`);
+  }
 
   const meta = CATEGORY_META[product.category];
   const discount = product.originalPrice
@@ -130,7 +144,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       availability: product.inStock
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
-      url: `${SITE.url}/product/${product.id}`,
+      url: `${SITE.url}/product/${product.slug}`,
       itemCondition: "https://schema.org/NewCondition",
     },
   };
@@ -147,7 +161,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         data={breadcrumbSchema([
           { name: "Home", href: "/" },
           { name: "Shop", href: "/shop" },
-          { name: product.name, href: `/product/${product.id}` },
+          { name: product.name, href: `/product/${product.slug}` },
         ])}
       />
 

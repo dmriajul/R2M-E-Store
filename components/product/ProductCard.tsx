@@ -206,7 +206,7 @@ export function ProductCard({
         {/* ---------- Artwork ---------- */}
         <div className={cn("relative shrink-0", isList && "w-30 sm:w-44")}>
           <Link
-            href={`/product/${product.id}`}
+            href={`/product/${product.slug}`}
             className={cn(
               /* Clips the hover zoom, so the photo never spills out of its frame. */
               "block overflow-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
@@ -283,7 +283,7 @@ export function ProductCard({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <Link
-                href={`/product/${product.id}`}
+                href={`/product/${product.slug}`}
                 className={cn(
                   "theme-card-title line-clamp-2 leading-snug [overflow-wrap:anywhere] text-foreground transition-colors duration-300 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:text-[13px]",
                   /* Always reserve both lines (2 × 1.375) so the rows below line
@@ -341,7 +341,7 @@ export function ProductCard({
                   variant="outline"
                   className="h-10 shrink-0 rounded-full border-glass-border bg-glass px-2.5 text-[11px] tracking-[0.04em] uppercase sm:px-4 sm:tracking-[0.12em] transition-colors duration-300 hover:border-rose/40 hover:text-rose"
                 >
-                  <Link href={`/product/${product.id}`}>View</Link>
+                  <Link href={`/product/${product.slug}`}>View</Link>
                 </Button>
               )}
             </div>
