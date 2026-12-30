@@ -103,7 +103,7 @@ export function ProductAccordion({ product }: ProductAccordionProps) {
             </table>
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
-            Not sure? Order two sizes. Returns are free for 30 days.
+            Not sure? Order two sizes. Returns are free within 3 days (72 hours).
           </p>
         </AccordionContent>
       </AccordionItem>
@@ -130,7 +130,7 @@ export function ProductAccordion({ product }: ProductAccordionProps) {
           </span>
         </AccordionTrigger>
         <AccordionContent className="prose-kids text-sm text-muted-foreground">
-          7-day easy exchange for unused items with tags attached. If a piece
+          3-day / 72-hour easy exchange for unused items with tags attached. If a piece
           does not fit, you can exchange it for another size (standard delivery
           charge applies). Wrong or damaged items are replaced at no extra cost.
         </AccordionContent>

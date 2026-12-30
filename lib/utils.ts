@@ -317,8 +317,8 @@ export function t(key: string, language?: Language): string {
       bn: "ক্যাটাগরি দেখুন",
     },
     "sections.catalogueEmptyPerks": {
-      en: "Free nationwide shipping · 7-day easy exchange",
-      bn: "সারা দেশে ফ্রি ডেলিভারি · ৭ দিনের সহজ এক্সচেঞ্জ",
+      en: "Free nationwide shipping · 3-day / 72-hour easy exchange",
+      bn: "সারা দেশে ফ্রি ডেলিভারি · ৩ দিনের সহজ এক্সচেঞ্জ",
     },
     "sections.filterEmptyEyebrow": {
       en: "No matches",
@@ -369,12 +369,12 @@ export function t(key: string, language?: Language): string {
       bn: "প্রতিটি অর্ডারে সারা বাংলাদেশে ফ্রি ডেলিভারি। কোনো ন্যূনতম শর্ত নেই।",
     },
     "features.easyReturns": {
-      en: "7-Day Easy Exchange",
-      bn: "৭ দিনের সহজ এক্সচেঞ্জ",
+      en: "3-Day / 72-Hour Easy Exchange",
+      bn: "৩ দিনের সহজ এক্সচেঞ্জ",
     },
     "features.easyReturnsBody": {
-      en: "Changed your mind? Exchange within 7 days for another size, effortlessly.",
-      bn: "মন বদলেছে? ৭ দিনের মধ্যে অন্য সাইজের জন্য সহজে এক্সচেঞ্জ করুন।",
+      en: "Changed your mind? Exchange within 3 days (72 hours) for another size, effortlessly.",
+      bn: "মন বদলেছে? ৩ দিনের (৭২ ঘণ্টার) মধ্যে অন্য সাইজের জন্য সহজে এক্সচেঞ্জ করুন।",
     },
     "features.secureCheckout": {
       en: "Secure Checkout",
@@ -626,8 +626,8 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "ক্যাটাগরি দেখুন",
     },
     "sections.catalogueEmptyPerks": {
-      en: "Free nationwide shipping · 7-day easy exchange",
-      bn: "সারা দেশে ফ্রি ডেলিভারি · ৭ দিনের সহজ এক্সচেঞ্জ",
+      en: "Free nationwide shipping · 3-day / 72-hour easy exchange",
+      bn: "সারা দেশে ফ্রি ডেলিভারি · ৩ দিনের সহজ এক্সচেঞ্জ",
     },
     "sections.filterEmptyEyebrow": {
       en: "No matches",
@@ -678,12 +678,12 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "প্রতিটি অর্ডারে সারা বাংলাদেশে ফ্রি ডেলিভারি। কোনো ন্যূনতম শর্ত নেই।",
     },
     "features.easyReturns": {
-      en: "7-Day Easy Exchange",
-      bn: "৭ দিনের সহজ এক্সচেঞ্জ",
+      en: "3-Day / 72-Hour Easy Exchange",
+      bn: "৩ দিনের সহজ এক্সচেঞ্জ",
     },
     "features.easyReturnsBody": {
-      en: "Changed your mind? Exchange within 7 days for another size, effortlessly.",
-      bn: "মন বদলেছে? ৭ দিনের মধ্যে অন্য সাইজের জন্য সহজে এক্সচেঞ্জ করুন।",
+      en: "Changed your mind? Exchange within 3 days (72 hours) for another size, effortlessly.",
+      bn: "মন বদলেছে? ৩ দিনের (৭২ ঘণ্টার) মধ্যে অন্য সাইজের জন্য সহজে এক্সচেঞ্জ করুন।",
     },
     "features.secureCheckout": {
       en: "Secure Checkout",
