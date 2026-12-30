@@ -6,6 +6,8 @@ import { formatStamp } from "@/lib/utils";
 import { ResolveAlertButton } from "@/components/admin/ResolveAlertButton";
 import { STORAGE_NOTICE, SeverityBadge } from "@/components/admin/system-health-ui";
 import { getUptimeRobotStatus } from "@/lib/uptimerobot";
+import { getDatabaseHealth } from "@/lib/system-health-database";
+import { DatabaseHealthPanel } from "@/components/admin/DatabaseHealthPanel";
 import type { UptimeRobotMonitor, UptimeRobotMonitorStatus } from "@/lib/uptimerobot-shared";
 
 export const metadata: Metadata = {
@@ -29,16 +31,18 @@ export const dynamic = "force-dynamic";
 export default async function AdminAlertsPage() {
   await requireAdminSection("alerts");
 
-  const [{ storage, alerts }, checks, uptime] = await Promise.all([
+  const [{ storage, alerts }, checks, uptime, database] = await Promise.all([
     listSystemAlerts(),
     Promise.resolve(getSystemConfigChecks()),
     getUptimeRobotStatus(),
+    getDatabaseHealth(),
   ]);
   const open = alerts.filter((alert) => !alert.resolved);
   const resolved = alerts.filter((alert) => alert.resolved);
 
   return (
     <div className="flex flex-col gap-6">
+      <DatabaseHealthPanel health={database} />
       <UptimeRobotSection status={uptime.status} monitors={uptime.monitors} />
 
       <section aria-labelledby="config-heading" className="rounded-xl border border-[#242424] bg-[#0C0C0C] p-4">
