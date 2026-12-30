@@ -22,7 +22,7 @@ import { LEGAL_CONTACT } from "@/lib/legal-content";
 export const metadata: Metadata = {
   title: { absolute: "About MUKRA | Premium Kids Fashion in Bangladesh" },
   description:
-    "Meet the founder of MUKRA — premium, skin-safe kids fashion in Bangladesh. Free nationwide shipping, 3-day/72-hour easy returns, COD & wallet payments.",
+    "Meet the founder of MUKRA — premium, skin-safe kids fashion in Bangladesh. Fast nationwide delivery, 3-day/72-hour easy returns, COD & wallet payments.",
   keywords: [
     "about mukra",
     "mukra founder",
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "About MUKRA | Premium Kids Fashion in Bangladesh",
     description:
-      "Meet the founder of MUKRA — premium, skin-safe kids fashion in Bangladesh. Free shipping, 3-day/72-hour easy returns, COD & wallet payments.",
+      "Meet the founder of MUKRA — premium, skin-safe kids fashion in Bangladesh. Fast nationwide delivery, 3-day/72-hour easy returns, COD & wallet payments.",
     type: "website",
     url: `${SITE.url}/about`,
     siteName: SITE.kidsBrand,
@@ -44,8 +44,8 @@ export const metadata: Metadata = {
 const TRUST_PILLARS = [
   {
     icon: Truck,
-    title: "Free Nationwide Shipping",
-    body: "Complimentary delivery across Bangladesh on every order. No minimum, no fine print.",
+    title: "Fast Nationwide Delivery",
+    body: "Reliable delivery across all 64 districts in Bangladesh. Dhaka: 1-2 working days, outside Dhaka: 3-5 days. Standard delivery charges apply at checkout.",
   },
   {
     icon: RotateCcw,
@@ -212,7 +212,7 @@ export default function AboutPage() {
               </Reveal>
               <Reveal delay={0.32} distance={16}>
                 <p className="mt-8 text-xs tracking-[0.18em] text-white/70 uppercase">
-                  Free shipping to all 64 districts · 3-day / 72-hour returns ·
+                  DELIVERY TO ALL 64 DISTRICTS · 3-day / 72-hour returns ·
                   Cash on delivery
                 </p>
               </Reveal>
