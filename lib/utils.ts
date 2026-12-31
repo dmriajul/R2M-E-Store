@@ -366,7 +366,7 @@ export function t(key: string, language?: Language): string {
     },
     "features.freeShippingBody": {
       en: "Reliable delivery across all 64 districts in Bangladesh. Dhaka: 1-2 working days, outside Dhaka: 3-5 days. Standard delivery charges apply at checkout.",
-      bn: "বাংলাদেশের সব ৬৪ জেলায় নির্ভরযোগ্য ডেলিভারি। ঢাকা: ১–২ কর্মদিবস, ঢাকার বাইরে: ৩–৫ দিন। চেকআউটে স্ট্যান্ডার্ড ডেলিভারি ফি প্রযোজ্য।",
+      bn: "বাংলাদেশের সব ৬৪ জেলায় নির্ভরযোগ্য ডেলিভারি। ঢাকা: ১ থেকে ২ কর্মদিবস, ঢাকার বাইরে: ৩ থেকে ৫ দিন। চেকআউটে স্ট্যান্ডার্ড ডেলিভারি ফি প্রযোজ্য।",
     },
     "features.easyReturns": {
       en: "3-Day / 72-Hour Easy Exchange",
@@ -675,7 +675,7 @@ export function getTranslations(key: string): Record<Language, string> {
     },
     "features.freeShippingBody": {
       en: "Reliable delivery across all 64 districts in Bangladesh. Dhaka: 1-2 working days, outside Dhaka: 3-5 days. Standard delivery charges apply at checkout.",
-      bn: "বাংলাদেশের সব ৬৪ জেলায় নির্ভরযোগ্য ডেলিভারি। ঢাকা: ১–২ কর্মদিবস, ঢাকার বাইরে: ৩–৫ দিন। চেকআউটে স্ট্যান্ডার্ড ডেলিভারি ফি প্রযোজ্য।",
+      bn: "বাংলাদেশের সব ৬৪ জেলায় নির্ভরযোগ্য ডেলিভারি। ঢাকা: ১ থেকে ২ কর্মদিবস, ঢাকার বাইরে: ৩ থেকে ৫ দিন। চেকআউটে স্ট্যান্ডার্ড ডেলিভারি ফি প্রযোজ্য।",
     },
     "features.easyReturns": {
       en: "3-Day / 72-Hour Easy Exchange",

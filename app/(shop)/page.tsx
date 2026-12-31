@@ -44,14 +44,14 @@ export const dynamic = "force-dynamic";
  *
  * Render order (top → bottom):
  *   1. <HeroSection />      — owns the viewport; always rendered (CSS entrance)
- *   2. <ShopByCategory />   — #collections carousel (static tiles + photos)
- *   3. <NewArrivalsGrid />  — #new-arrivals, 8 latest products (2/3/4-up grid)
+ *   2. <BrandMarquee />     — slimmed "Brand values" ticker, right under the hero
+ *   3. <ShopByCategory />   — #collections carousel (static tiles + photos)
+ *   4. <NewArrivalsGrid />  — #new-arrivals, 8 latest products (2/3/4-up grid)
  *                             or the premium "being curated" panel
- *   4. <FeaturesSection />  — #features, the always-rendered trust band
- *   5. <CampaignBanner />   — full-bleed "The Winter Edit" campaign
- *   6. <FeaturedCarousel /> — #featured, Embla rail (only when featured rows
+ *   5. <FeaturesSection />  — #features, the always-rendered trust band
+ *   6. <CampaignBanner />   — full-bleed "The Winter Edit" campaign
+ *   7. <FeaturedCarousel /> — #featured, Embla rail (only when featured rows
  *                             exist — an empty rail would repeat the panel above)
- *   7. <BrandMarquee />     — slimmed "Brand values" ticker closing the page
  *   …then <Footer /> from the shop layout.
  *
  * Empty-catalogue contract (0 products in the database):
@@ -113,6 +113,11 @@ export default async function HomePage() {
       <div className="w-full overflow-x-clip">
         <HeroSection settings={heroSettings} />
 
+        {/* Brand values ticker — sits directly under the hero, above the
+            category carousel. Its own border-y + padding keeps the seam clean
+            (no extra gap added here). */}
+        <BrandMarquee />
+
         {/* Virtual Boutique showcase — hidden, see FEATURES.virtualBoutique. */}
         {FEATURES.virtualBoutique ? (
           <VirtualBoutique products={virtualBoutique.products} />
@@ -147,9 +152,6 @@ export default async function HomePage() {
             <FeaturedCarousel products={featured.products} />
           </Reveal>
         )}
-
-        {/* Slimmed brand ticker closes the page. */}
-        <BrandMarquee />
       </div>
     </MotionConfig>
   );
