@@ -6,25 +6,42 @@ import { Reveal } from "@/components/sections/Reveal";
 
 type Unit = "cm" | "in";
 
-/** Convert a centimetre value to inches, rounded to one decimal. */
+/** Convert centimetres to inches, one decimal. Used for garment measurements. */
 const toIn = (cm: number) => (cm / 2.54).toFixed(1);
+/** Convert kilograms to pounds, one decimal. Used for weight. */
+const kgToLbs = (kg: number) => (kg * 2.20462).toFixed(1);
+/** Convert centimetres to a compact feet / inches string. Used for height. */
+const cmToFtIn = (cm: number) => {
+  const total = cm / 2.54;
+  const ft = Math.floor(total / 12);
+  const inch = Math.round(total - ft * 12);
+  return `${ft}'${inch}"`;
+};
 
-/** Render a single measurement: a gold double-arrow line with a label badge. */
+/**
+ * Render a single measurement: a gold double-arrow line with a label badge.
+ * `lx` / `ly` place the badge at a chosen point on the line so neighbouring
+ * labels never overlap (e.g. chest and length both pass near the centre).
+ */
 function Measure({
   x1,
   y1,
   x2,
   y2,
   label,
+  lx,
+  ly,
 }: {
   x1: number;
   y1: number;
   x2: number;
   y2: number;
   label: string;
+  lx?: number;
+  ly?: number;
 }) {
-  const mx = (x1 + x2) / 2;
-  const my = (y1 + y2) / 2;
+  const mx = lx ?? (x1 + x2) / 2;
+  const my = ly ?? (y1 + y2) / 2;
   return (
     <g>
       <line
@@ -86,32 +103,38 @@ function Markers() {
 const GARMENT = "rgba(255,255,255,0.55)";
 const GARMENT_FILL = "rgba(212,175,55,0.05)";
 
+/** Polo / T-Shirt: wide, short kids proportions with a clean crew neckline. */
 function PoloSvg() {
   return (
-    <svg viewBox="0 0 220 270" role="img" aria-hidden="true" className="h-auto w-full">
+    <svg viewBox="0 0 240 210" role="img" aria-hidden="true" className="h-auto w-full">
       <Markers />
       <path
-        d="M92 40 C100 48 120 48 128 40 L150 52 L176 96 L162 114 L150 98 L150 222 L132 236 L88 236 L70 222 L70 98 L58 114 L44 96 L70 52 Z"
+        d="M100 40 C108 35 132 35 140 40 L152 45 L192 92 L176 100 L168 90 L152 48 L152 155 L88 155 L88 48 L72 90 L58 100 L40 92 L80 45 Z"
         fill={GARMENT_FILL}
         stroke={GARMENT}
         strokeWidth={2}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <Measure x1={74} y1={140} x2={146} y2={140} label="A" />
-      <Measure x1={110} y1={52} x2={110} y2={236} label="B" />
-      <Measure x1={74} y1={58} x2={146} y2={58} label="C" />
-      <Measure x1={160} y1={52} x2={160} y2={112} label="D" />
+      {/* A Chest: horizontal across the underarms */}
+      <Measure x1={92} y1={110} x2={148} y2={110} label="A" lx={100} ly={110} />
+      {/* B Length: vertical from shoulder top to hem */}
+      <Measure x1={120} y1={45} x2={120} y2={155} label="B" lx={120} ly={140} />
+      {/* C Shoulder: horizontal across the shoulder seams */}
+      <Measure x1={88} y1={45} x2={152} y2={45} label="C" lx={120} ly={45} />
+      {/* D Sleeve: along the sleeve */}
+      <Measure x1={152} y1={45} x2={192} y2={92} label="D" lx={172} ly={68} />
     </svg>
   );
 }
 
+/** Shirt: same kids body, plus a collar band and a button line. */
 function ShirtSvg() {
   return (
-    <svg viewBox="0 0 220 320" role="img" aria-hidden="true" className="h-auto w-full">
+    <svg viewBox="0 0 240 210" role="img" aria-hidden="true" className="h-auto w-full">
       <Markers />
       <path
-        d="M92 40 C100 48 120 48 128 40 L150 52 L180 60 L176 240 L168 244 L166 60 L150 98 L150 262 L130 276 L90 276 L70 262 L70 98 L54 60 L44 244 L36 240 L40 60 L70 52 Z"
+        d="M100 40 C108 35 132 35 140 40 L152 45 L192 92 L176 100 L168 90 L152 48 L152 155 L88 155 L88 48 L72 90 L58 100 L40 92 L80 45 Z"
         fill={GARMENT_FILL}
         stroke={GARMENT}
         strokeWidth={2}
@@ -120,46 +143,58 @@ function ShirtSvg() {
       />
       {/* Collar band */}
       <path
-        d="M94 38 L126 38 L122 48 L98 48 Z"
+        d="M104 36 L136 36 L132 44 L108 44 Z"
         fill="none"
         stroke={GARMENT}
         strokeWidth={2}
         strokeLinejoin="round"
       />
-      <Measure x1={74} y1={150} x2={146} y2={150} label="A" />
-      <Measure x1={110} y1={52} x2={110} y2={276} label="B" />
-      <Measure x1={74} y1={58} x2={146} y2={58} label="C" />
-      <Measure x1={172} y1={60} x2={172} y2={240} label="D" />
-      <Measure x1={96} y1={44} x2={124} y2={44} label="E" />
+      {/* Button line */}
+      <line
+        x1={120}
+        y1={50}
+        x2={120}
+        y2={150}
+        stroke="rgba(255,255,255,0.25)"
+        strokeWidth={1.5}
+        strokeDasharray="3 4"
+      />
+      <Measure x1={92} y1={110} x2={148} y2={110} label="A" lx={100} ly={110} />
+      <Measure x1={120} y1={45} x2={120} y2={155} label="B" lx={120} ly={140} />
+      <Measure x1={88} y1={45} x2={152} y2={45} label="C" lx={110} ly={45} />
+      <Measure x1={152} y1={45} x2={192} y2={92} label="D" lx={172} ly={68} />
+      <Measure x1={102} y1={40} x2={138} y2={40} label="E" lx={136} ly={40} />
     </svg>
   );
 }
 
+/** Sleeveless / Genji: a vest with wide armholes, no sleeves. */
 function SleevelessSvg() {
   return (
-    <svg viewBox="0 0 220 260" role="img" aria-hidden="true" className="h-auto w-full">
+    <svg viewBox="0 0 240 210" role="img" aria-hidden="true" className="h-auto w-full">
       <Markers />
       <path
-        d="M92 34 L100 34 C104 44 116 44 120 34 L128 34 L128 64 L150 82 L164 222 L56 222 L70 82 L92 64 Z"
+        d="M100 40 C108 35 132 35 140 40 L150 45 L150 55 L170 95 L150 100 L150 155 L90 155 L90 100 L70 95 L90 55 L90 45 Z"
         fill={GARMENT_FILL}
         stroke={GARMENT}
         strokeWidth={2}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <Measure x1={72} y1={150} x2={148} y2={150} label="A" />
-      <Measure x1={110} y1={64} x2={110} y2={222} label="B" />
-      <Measure x1={72} y1={78} x2={148} y2={78} label="C" />
+      <Measure x1={92} y1={110} x2={148} y2={110} label="A" lx={100} ly={110} />
+      <Measure x1={120} y1={45} x2={120} y2={155} label="B" lx={120} ly={140} />
+      <Measure x1={90} y1={80} x2={150} y2={80} label="C" lx={110} ly={80} />
     </svg>
   );
 }
 
+/** Pant / Joggers: waistband with two legs and a crotch point. */
 function PantSvg() {
   return (
-    <svg viewBox="0 0 220 300" role="img" aria-hidden="true" className="h-auto w-full">
+    <svg viewBox="0 0 240 220" role="img" aria-hidden="true" className="h-auto w-full">
       <Markers />
       <path
-        d="M70 40 L150 40 L150 58 L156 280 L126 280 L110 132 L94 280 L64 280 L70 58 Z"
+        d="M88 40 L152 40 L152 50 L158 200 L130 200 L122 125 L118 125 L110 200 L82 200 L88 50 Z"
         fill={GARMENT_FILL}
         stroke={GARMENT}
         strokeWidth={2}
@@ -168,68 +203,102 @@ function PantSvg() {
       />
       {/* Waistband */}
       <path
-        d="M70 40 L150 40 L150 58 L70 58 Z"
+        d="M88 40 L152 40 L152 50 L88 50 Z"
         fill="none"
         stroke={GARMENT}
         strokeWidth={2}
         strokeLinejoin="round"
       />
-      <Measure x1={72} y1={48} x2={148} y2={48} label="A" />
-      <Measure x1={68} y1={108} x2={152} y2={108} label="B" />
-      <Measure x1={152} y1={58} x2={152} y2={280} label="C" />
-      <Measure x1={110} y1={132} x2={110} y2={280} label="D" />
+      {/* A Waist */}
+      <Measure x1={88} y1={45} x2={152} y2={45} label="A" lx={120} ly={45} />
+      {/* B Hip */}
+      <Measure x1={88} y1={110} x2={152} y2={110} label="B" lx={100} ly={110} />
+      {/* C Length (Outseam) */}
+      <Measure x1={158} y1={50} x2={158} y2={200} label="C" lx={158} ly={125} />
+      {/* D Thigh / Inseam */}
+      <Measure x1={120} y1={125} x2={120} y2={200} label="D" lx={120} ly={160} />
     </svg>
   );
 }
 
 type Row = Record<string, number | string>;
 
+type ColKind = "age" | "height" | "weight" | "measure";
+
+interface Column {
+  key: string;
+  label: string;
+  kind: ColKind;
+}
+
 interface Category {
   id: string;
   label: string;
   Svg: () => ReactElement;
   legend: { letter: string; name: string; text: string }[];
-  columns: string[];
+  columns: Column[];
   rows: Row[];
 }
 
-const TOP_ROWS: Row[] = [
-  { age: "0-1Y", height: 68, chest: 48, length: 38 },
-  { age: "1-2Y", height: 80, chest: 52, length: 42 },
-  { age: "2-3Y", height: 92, chest: 56, length: 46 },
-  { age: "3-4Y", height: 102, chest: 60, length: 50 },
-  { age: "4-5Y", height: 110, chest: 64, length: 54 },
-  { age: "5-6Y", height: 118, chest: 68, length: 58 },
-  { age: "6-8Y", height: 128, chest: 72, length: 62 },
-  { age: "8-10Y", height: 138, chest: 78, length: 66 },
-  { age: "10-12Y", height: 148, chest: 84, length: 70 },
-  { age: "12-14Y", height: 158, chest: 90, length: 74 },
+/** Unit label shown in a column header, depending on the column kind. */
+function unitSuffix(col: Column, unit: Unit): string {
+  if (col.kind === "age") return "";
+  if (col.kind === "height") return unit === "cm" ? "cm" : "ft/in";
+  if (col.kind === "weight") return unit === "cm" ? "kg" : "lbs";
+  return unit;
+}
+
+/** Render a cell value for the given unit system. */
+function cellValue(col: Column, value: number | string | undefined, unit: Unit): string {
+  if (col.kind === "age") return String(value);
+  const n = value as number;
+  if (col.kind === "height") return unit === "cm" ? String(n) : cmToFtIn(n);
+  if (col.kind === "weight") return unit === "cm" ? String(n) : kgToLbs(n);
+  return unit === "cm" ? String(n) : toIn(n);
+}
+
+const TOP_COLUMNS: Column[] = [
+  { key: "age", label: "Age", kind: "age" },
+  { key: "height", label: "Height", kind: "height" },
+  { key: "weight", label: "Weight", kind: "weight" },
+  { key: "chest", label: "Chest", kind: "measure" },
+  { key: "length", label: "Length", kind: "measure" },
+  { key: "shoulder", label: "Shoulder", kind: "measure" },
 ];
 
-const SHIRT_ROWS: Row[] = [
-  { age: "0-1Y", height: 68, chest: 48, length: 38, sleeve: 12 },
-  { age: "1-2Y", height: 80, chest: 52, length: 42, sleeve: 14 },
-  { age: "2-3Y", height: 92, chest: 56, length: 46, sleeve: 16 },
-  { age: "3-4Y", height: 102, chest: 60, length: 50, sleeve: 18 },
-  { age: "4-5Y", height: 110, chest: 64, length: 54, sleeve: 20 },
-  { age: "5-6Y", height: 118, chest: 68, length: 58, sleeve: 22 },
-  { age: "6-8Y", height: 128, chest: 72, length: 62, sleeve: 24 },
-  { age: "8-10Y", height: 138, chest: 78, length: 66, sleeve: 26 },
-  { age: "10-12Y", height: 148, chest: 84, length: 70, sleeve: 28 },
-  { age: "12-14Y", height: 158, chest: 90, length: 74, sleeve: 30 },
+const PANT_COLUMNS: Column[] = [
+  { key: "age", label: "Age", kind: "age" },
+  { key: "height", label: "Height", kind: "height" },
+  { key: "weight", label: "Weight", kind: "weight" },
+  { key: "waist", label: "Waist", kind: "measure" },
+  { key: "length", label: "Length", kind: "measure" },
+  { key: "hip", label: "Hip", kind: "measure" },
 ];
 
-const PANT_ROWS: Row[] = [
-  { age: "0-1Y", height: 68, waist: 44, hip: 50, outseam: 34 },
-  { age: "1-2Y", height: 80, waist: 48, hip: 54, outseam: 42 },
-  { age: "2-3Y", height: 92, waist: 52, hip: 58, outseam: 50 },
-  { age: "3-4Y", height: 102, waist: 56, hip: 62, outseam: 56 },
-  { age: "4-5Y", height: 110, waist: 58, hip: 66, outseam: 62 },
-  { age: "5-6Y", height: 118, waist: 62, hip: 70, outseam: 68 },
-  { age: "6-8Y", height: 128, waist: 66, hip: 74, outseam: 74 },
-  { age: "8-10Y", height: 138, waist: 70, hip: 80, outseam: 82 },
-  { age: "10-12Y", height: 148, waist: 74, hip: 88, outseam: 90 },
-  { age: "12-14Y", height: 158, waist: 80, hip: 94, outseam: 98 },
+const TOP_DATA: Row[] = [
+  { age: "0-1Y", height: 68, weight: 8, chest: 48, length: 38, shoulder: 28 },
+  { age: "1-2Y", height: 80, weight: 11, chest: 52, length: 42, shoulder: 30 },
+  { age: "2-3Y", height: 92, weight: 14, chest: 56, length: 46, shoulder: 32 },
+  { age: "3-4Y", height: 102, weight: 16, chest: 60, length: 50, shoulder: 34 },
+  { age: "4-5Y", height: 110, weight: 18, chest: 64, length: 54, shoulder: 36 },
+  { age: "5-6Y", height: 118, weight: 21, chest: 68, length: 58, shoulder: 38 },
+  { age: "6-8Y", height: 128, weight: 24, chest: 72, length: 62, shoulder: 41 },
+  { age: "8-10Y", height: 138, weight: 29, chest: 78, length: 66, shoulder: 44 },
+  { age: "10-12Y", height: 148, weight: 35, chest: 84, length: 70, shoulder: 47 },
+  { age: "12-14Y", height: 158, weight: 45, chest: 90, length: 74, shoulder: 50 },
+];
+
+const PANT_DATA: Row[] = [
+  { age: "0-1Y", height: 68, weight: 8, waist: 44, length: 34, hip: 50 },
+  { age: "1-2Y", height: 80, weight: 11, waist: 48, length: 42, hip: 54 },
+  { age: "2-3Y", height: 92, weight: 14, waist: 52, length: 50, hip: 58 },
+  { age: "3-4Y", height: 102, weight: 16, waist: 56, length: 56, hip: 62 },
+  { age: "4-5Y", height: 110, weight: 18, waist: 58, length: 62, hip: 66 },
+  { age: "5-6Y", height: 118, weight: 21, waist: 62, length: 68, hip: 70 },
+  { age: "6-8Y", height: 128, weight: 24, waist: 66, length: 74, hip: 74 },
+  { age: "8-10Y", height: 138, weight: 29, waist: 70, length: 82, hip: 80 },
+  { age: "10-12Y", height: 148, weight: 35, waist: 74, length: 90, hip: 88 },
+  { age: "12-14Y", height: 158, weight: 45, waist: 80, length: 98, hip: 94 },
 ];
 
 const CATEGORIES: Category[] = [
@@ -243,8 +312,8 @@ const CATEGORIES: Category[] = [
       { letter: "C", name: "Shoulder", text: "Measure straight across from one shoulder seam to the other." },
       { letter: "D", name: "Sleeve", text: "Measure from the shoulder seam down to the sleeve hem." },
     ],
-    columns: ["Age", "Height", "Chest", "Length"],
-    rows: TOP_ROWS,
+    columns: TOP_COLUMNS,
+    rows: TOP_DATA,
   },
   {
     id: "shirt",
@@ -255,10 +324,10 @@ const CATEGORIES: Category[] = [
       { letter: "B", name: "Length", text: "Measure from the top of the shoulder down to the hem." },
       { letter: "C", name: "Shoulder", text: "Measure straight across from one shoulder seam to the other." },
       { letter: "D", name: "Sleeve", text: "Measure from the shoulder seam down to the cuff." },
-      { letter: "E", name: "Collar", text: "Measure around the base of the neck where the collar sits." },
+      { letter: "E", name: "Collar", text: "Measure across the collar band at the neck." },
     ],
-    columns: ["Age", "Height", "Chest", "Length", "Sleeve"],
-    rows: SHIRT_ROWS,
+    columns: TOP_COLUMNS,
+    rows: TOP_DATA,
   },
   {
     id: "sleeveless",
@@ -269,8 +338,8 @@ const CATEGORIES: Category[] = [
       { letter: "B", name: "Length", text: "Measure from the shoulder down to the hem." },
       { letter: "C", name: "Armhole / Shoulder Strap", text: "Measure across the armhole, or the width of a shoulder strap." },
     ],
-    columns: ["Age", "Height", "Chest", "Length"],
-    rows: TOP_ROWS,
+    columns: TOP_COLUMNS,
+    rows: TOP_DATA,
   },
   {
     id: "pant",
@@ -282,16 +351,15 @@ const CATEGORIES: Category[] = [
       { letter: "C", name: "Length (Outseam)", text: "Measure from the top of the waistband down the outer side to the hem." },
       { letter: "D", name: "Thigh / Inseam", text: "Measure from the crotch down to the hem, or across the thigh." },
     ],
-    columns: ["Age", "Height", "Waist", "Hip", "Outseam"],
-    rows: PANT_ROWS,
+    columns: PANT_COLUMNS,
+    rows: PANT_DATA,
   },
 ];
 
 const TAB_BTN =
   "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-const ACTIVE_TAB =
-  "border-primary bg-primary/15 text-primary";
+const ACTIVE_TAB = "border-primary bg-primary/15 text-primary";
 const IDLE_TAB =
   "border-glass-border bg-glass text-muted-foreground hover:border-primary/40 hover:text-foreground";
 
@@ -328,7 +396,10 @@ function SizeChart({
             <button
               type="button"
               onClick={() => onToggle("cm")}
-              className={cn(TOGGLE_BTN, unit === "cm" ? "bg-primary text-[#050816]" : "text-muted-foreground hover:text-foreground")}
+              className={cn(
+                TOGGLE_BTN,
+                unit === "cm" ? "bg-primary text-[#050816]" : "text-muted-foreground hover:text-foreground",
+              )}
               aria-pressed={unit === "cm"}
             >
               cm
@@ -336,7 +407,10 @@ function SizeChart({
             <button
               type="button"
               onClick={() => onToggle("in")}
-              className={cn(TOGGLE_BTN, unit === "in" ? "bg-primary text-[#050816]" : "text-muted-foreground hover:text-foreground")}
+              className={cn(
+                TOGGLE_BTN,
+                unit === "in" ? "bg-primary text-[#050816]" : "text-muted-foreground hover:text-foreground",
+              )}
               aria-pressed={unit === "in"}
             >
               in
@@ -349,14 +423,17 @@ function SizeChart({
         difference depending on fabric and fit.
       </p>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[420px] border-collapse">
+        <table className="w-full min-w-[640px] border-collapse">
           <thead>
             <tr>
-              {category.columns.map((col) => (
-                <th key={col} className={TH}>
-                  {col} ({unit})
-                </th>
-              ))}
+              {category.columns.map((col) => {
+                const suffix = unitSuffix(col, unit);
+                return (
+                  <th key={col.key} className={TH}>
+                    {suffix ? `${col.label} (${suffix})` : col.label}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -366,11 +443,10 @@ function SizeChart({
                 className="border-t border-glass-border/60 even:bg-white/[0.02]"
               >
                 {category.columns.map((col) => {
-                  const value = row[col];
-                  const isText = typeof value === "string";
+                  const isText = col.kind === "age";
                   return (
-                    <td key={col} className={isText ? TD_AGE : TD}>
-                      {isText ? value : unit === "cm" ? value : toIn(value as number)}
+                    <td key={col.key} className={isText ? TD_AGE : TD}>
+                      {cellValue(col, row[col.key], unit)}
                     </td>
                   );
                 })}

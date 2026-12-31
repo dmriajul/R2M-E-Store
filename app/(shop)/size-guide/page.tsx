@@ -28,9 +28,9 @@ export const metadata: Metadata = {
 };
 
 const PRIMARY_CTA =
-  "group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-8 text-sm font-semibold tracking-[0.16em] text-primary-foreground uppercase transition-all duration-500 ease-[var(--ease-luxe)] hover:shadow-[0_0_40px_-8px_rgba(212,175,55,0.95)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:hover:scale-[1.02]";
+  "group inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-full bg-primary px-6 py-3 text-sm font-semibold tracking-[0.16em] text-primary-foreground uppercase transition-all duration-500 ease-[var(--ease-luxe)] hover:shadow-[0_0_40px_-8px_rgba(212,175,55,0.95)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:hover:scale-[1.02]";
 const SECONDARY_CTA =
-  "group inline-flex h-12 items-center justify-center gap-2 rounded-full border border-glass-border bg-glass px-8 text-sm font-semibold tracking-[0.16em] text-foreground uppercase backdrop-blur-md transition-all duration-500 ease-[var(--ease-luxe)] hover:border-primary/60 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  "group inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-full border border-glass-border bg-glass px-6 py-3 text-sm font-semibold tracking-[0.16em] text-foreground uppercase backdrop-blur-md transition-all duration-500 ease-[var(--ease-luxe)] hover:border-primary/60 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 const faqSchema = {
   "@context": "https://schema.org",
@@ -107,7 +107,7 @@ export default function SizeGuidePage() {
         {/* Reassurance + help CTA */}
         <Reveal delay={0.12} distance={16} className="mt-14">
           <div className="glass-soft rounded-3xl p-6 sm:p-8">
-            <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
               <div className="flex items-start gap-3">
                 <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
                   <Ruler className="size-5" aria-hidden />
@@ -118,19 +118,19 @@ export default function SizeGuidePage() {
                   chart above gives the most accurate result.
                 </p>
               </div>
-              <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="shrink-0 flex flex-wrap sm:flex-nowrap items-center gap-3">
                 <a
                   href="https://wa.me/8801954447017"
                   target="_blank"
                   rel="noreferrer noopener"
                   className={PRIMARY_CTA}
                 >
-                  <MessageCircle className="size-4" aria-hidden />
+                  <MessageCircle className="size-4 shrink-0" aria-hidden />
                   Ask for sizing help
                 </a>
                 <Link href="/contact" className={SECONDARY_CTA}>
                   Contact us
-                  <ArrowRight aria-hidden className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  <ArrowRight aria-hidden className="size-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1" />
                 </Link>
               </div>
             </div>
