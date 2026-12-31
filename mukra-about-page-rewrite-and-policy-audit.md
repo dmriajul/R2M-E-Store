@@ -276,7 +276,7 @@ than any badge** — it is the main trust asset on the page.
 │   │                          [ Call  ]  [ Message on WhatsApp ]   │ │
 │   │                                                                 │ │
 │   │  📞  +880 1707 302038                                         │ │
-│   │  ✉️  hello@mukra.com                                           │ │
+│   │  ✉️  support@mukrashop.com                                           │ │
 │   │  💬  WhatsApp: [ +880 1707 302038 ]  (link to wa.me)         │ │
 │   │                                                                 │ │
 │   │  We reply within one working day — usually much sooner.        │ │
@@ -295,7 +295,7 @@ than any badge** — it is the main trust asset on the page.
 - **Supporting line:** `We reply within one working day — usually much sooner. Available every day, 10:00 AM – 10:00 PM (Bangladesh time).`
 - **Contact items:**
   - **Call:** `📞 +880 1707 302038`
-  - **Email:** `✉️ hello@mukra.com`
+  - **Email:** `✉️ support@mukrashop.com`
   - **WhatsApp:** `💬 WhatsApp: +880 1707 302038` (link to `https://wa.me/8801707302038`)
 - **Link CTAs:** `[ View FAQ ]` → `/faq` · `[ Read Our Return Policy ]` → `/returns`
 
@@ -435,7 +435,7 @@ No photography required. Use a clean accordion/expandable list. Optional small i
       "jobTitle": "Founder"
     },
     "telephone": "+8801707302038",
-    "email": "hello@mukra.com"
+    "email": "support@mukrashop.com"
   }
 }
 ```
@@ -449,4 +449,4 @@ No photography required. Use a clean accordion/expandable list. Optional small i
 - `/returns` — return & exchange policy
 - `tel:+8801707302038` — call
 - `https://wa.me/8801707302038` — WhatsApp
-- `mailto:hello@mukra.com` — email
+- `mailto:support@mukrashop.com` — email
