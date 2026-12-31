@@ -3,6 +3,7 @@ export interface MailjetEmail {
   subject: string;
   html: string;
   text: string;
+  replyTo?: string;
   trackClicks?: boolean;
   trackOpens?: boolean;
 }
@@ -82,6 +83,9 @@ export async function sendMailjetEmail(email: MailjetEmail): Promise<void> {
             Subject: email.subject,
             TextPart: email.text,
             HTMLPart: email.html,
+            ...(email.replyTo
+              ? { ReplyTo: { Email: email.replyTo } }
+              : {}),
           },
         ],
       }),

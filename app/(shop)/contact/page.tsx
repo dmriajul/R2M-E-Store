@@ -6,9 +6,11 @@ import {
   MessageCircle,
   Package,
   Phone,
+  Send,
   ShieldCheck,
 } from "lucide-react";
 import { Reveal } from "@/components/sections/Reveal";
+import { ContactForm } from "@/components/sections/ContactForm";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { LEGAL_CONTACT } from "@/lib/legal-content";
 import { SITE } from "@/lib/site";
@@ -163,6 +165,29 @@ export default function ContactPage() {
                 </a>
               );
             })}
+          </div>
+        </Reveal>
+
+        {/* Send us a message */}
+        <Reveal delay={0.12} distance={16} className="mt-14">
+          <div className="glass-soft rounded-3xl p-6 sm:p-8">
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+              <div className="flex flex-col gap-1.5">
+                <h2 className="theme-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                  Send us a message
+                </h2>
+                <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
+                  Prefer to write it out? Drop your question here and we will
+                  reply by email within one working day.
+                </p>
+              </div>
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
+                <Send className="size-5" aria-hidden />
+              </span>
+            </div>
+            <div className="mt-6">
+              <ContactForm />
+            </div>
           </div>
         </Reveal>
 
