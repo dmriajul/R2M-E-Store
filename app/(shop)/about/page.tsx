@@ -136,16 +136,16 @@ export default function AboutPage() {
       >
         <div className="relative isolate min-h-[62vh] w-full sm:min-h-[72vh] lg:min-h-[80vh]">
           <Image
-            src="/images/campaigns/winter-edit.jpg"
-            alt="A child in a MUKRA outfit, warmly dressed for the season"
+            src="/images/about-hero-bd.jpg"
+            alt="Two happy Bangladeshi children smiling in comfortable everyday cotton outfits"
             fill
             sizes="100vw"
-            className="object-cover"
+            className="object-cover object-right"
             priority
           />
           <div
             aria-hidden
-            className="absolute inset-0 bg-gradient-to-r from-[#050816] via-[#050816]/75 to-[#050816]/25"
+            className="absolute inset-0 bg-gradient-to-r from-[#0e0e0e] via-[#0e0e0e]/85 to-transparent"
           />
           <div
             aria-hidden
