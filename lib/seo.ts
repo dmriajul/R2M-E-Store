@@ -34,7 +34,7 @@ export function organizationSchema() {
     logo: LOGO_URL,
     image: LOGO_URL,
     description: "Premium kids fashion in Bangladesh",
-    email: "hello@mukra.com",
+    email: "support@mukrashop.com",
     contactPoint: {
       "@type": "ContactPoint",
       telephone: "+8801707302038",

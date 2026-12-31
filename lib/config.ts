@@ -53,7 +53,7 @@ export const STORE = {
   name: process.env.NEXT_PUBLIC_STORE_NAME ?? "Mukra",
   /** Free shipping threshold in BDT */
   freeShippingThreshold: Number(process.env.NEXT_PUBLIC_FREE_SHIPPING_THRESHOLD ?? 5000),
-  supportEmail: process.env.STORE_SUPPORT_EMAIL ?? "hello@mukra.com",
+  supportEmail: process.env.STORE_SUPPORT_EMAIL ?? "support@mukrashop.com",
 } as const;
 
 /* -------------------------------------------------------------------------- */

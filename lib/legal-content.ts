@@ -61,7 +61,7 @@ export const LEGAL_UPDATED: Readonly<Record<LegalLang, string>> = {
 };
 
 export const LEGAL_CONTACT = {
-  email: "hello@mukra.com",
+  email: "support@mukrashop.com",
   phone: "+880 1707 302038",
 } as const;
 

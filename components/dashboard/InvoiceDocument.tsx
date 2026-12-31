@@ -109,7 +109,7 @@ export function InvoiceDocument({ order }: { order: DashboardOrder }) {
       <footer className="mt-8 border-t border-black/15 pt-4 text-xs text-black/70">
         <p>Thank you for shopping at Mukra! 🧸</p>
         <p className="mt-1">
-          Questions? Reply to your confirmation email or write to hello@mukra.com.
+          Questions? Reply to your confirmation email or write to support@mukrashop.com.
           We answer within 24 hours.
         </p>
       </footer>

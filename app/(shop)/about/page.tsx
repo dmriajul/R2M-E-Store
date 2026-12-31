@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  Activity,
   ArrowRight,
-  Camera,
-  Leaf,
   Mail,
   MessageCircle,
+  Package,
   Phone,
   RotateCcw,
   ShieldCheck,
@@ -22,7 +20,7 @@ import { LEGAL_CONTACT } from "@/lib/legal-content";
 export const metadata: Metadata = {
   title: { absolute: "About MUKRA | Premium Kids Fashion in Bangladesh" },
   description:
-    "Meet the founder of MUKRA — premium, skin-safe kids fashion in Bangladesh. Fast nationwide delivery, 3-day/72-hour easy returns, COD & wallet payments.",
+    "Meet the founder of MUKRA, premium skin-safe kids fashion in Bangladesh. Fast nationwide delivery, 3-day/72-hour easy returns, COD & wallet payments.",
   keywords: [
     "about mukra",
     "mukra founder",
@@ -32,15 +30,15 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: "About MUKRA | Premium Kids Fashion in Bangladesh",
-    description:
-      "Meet the founder of MUKRA — premium, skin-safe kids fashion in Bangladesh. Fast nationwide delivery, 3-day/72-hour easy returns, COD & wallet payments.",
+      description:
+      "Meet the founder of MUKRA, premium skin-safe kids fashion in Bangladesh. Fast nationwide delivery, 3-day/72-hour easy returns, COD & wallet payments.",
     type: "website",
     url: `${SITE.url}/about`,
     siteName: SITE.kidsBrand,
   },
 };
 
-/** The MUKRA Standard — four promises, rendered on the About page. */
+/** The MUKRA Standard: four promises, rendered on the About page. */
 const TRUST_PILLARS = [
   {
     icon: Truck,
@@ -50,7 +48,7 @@ const TRUST_PILLARS = [
   {
     icon: RotateCcw,
     title: "3-Day / 72-Hour Easy Exchange",
-    body: "Not the right size? Exchange within 3 days (72 hours) for another size — the first exchange is free.",
+    body: "Not the right size? Exchange within 3 days (72 hours) for another size, and the first exchange is free.",
   },
   {
     icon: Wallet,
@@ -64,33 +62,13 @@ const TRUST_PILLARS = [
   },
 ] as const;
 
-/** The MUKRA Quality Standard — three visual commitments. */
-const QUALITY_BLOCKS = [
-  {
-    icon: Camera,
-    image: "/images/categories/frocks-dresses.jpg",
-    title: "Honest Photos & Clear Sizing",
-    body: "No airbrushed product shots. Every piece is photographed the way it actually looks. Clear size charts on every product page, so you know exactly what arrives.",
-  },
-  {
-    icon: Leaf,
-    image: "/images/categories/tops-tees.jpg",
-    title: "Skin-Safe Breathable Fabrics",
-    body: "Soft, breathable fabric against sensitive skin, with OEKO-TEX certified dyes and no harsh chemicals. Flat seams, tight stitching, no scratchy edges.",
-  },
-  {
-    icon: Activity,
-    image: "/images/categories/outerwear.jpg",
-    title: "Built for Everyday Play in Bangladesh",
-    body: "Clothes made for the heat, the rain, the playground and the school run — not just for the photo. Tough stitching and fabrics that survive regular play, wash after wash.",
-  },
-] as const;
+/** The MUKRA Quality Standard section was removed from the About page. */
 
-/** Mini-FAQ — the three questions parents ask before ordering. */
+/** Mini-FAQ: the three questions parents ask before ordering. */
 const REASSURANCE = [
   {
     q: "How long does delivery take?",
-    a: "Dhaka: 1–2 working days. Rest of Bangladesh: 3–5 working days (5–7 for the most remote districts). Order before 2 PM on a working day and we ship the same day.",
+    a: "Dhaka: 1 to 2 working days. Rest of Bangladesh: 3 to 5 working days (5 to 7 for the most remote districts). Order before 2 PM on a working day and we ship the same day.",
     href: "/faq",
     cta: "See full FAQ",
   },
@@ -102,13 +80,13 @@ const REASSURANCE = [
   },
   {
     q: "Are the clothes safe for my child's skin?",
-    a: "Yes. Every piece is made from soft, skin-friendly fabric — mostly organic cotton — with OEKO-TEX certified dyes and no harsh chemicals.",
+    a: "Yes. Every piece is made from soft, skin-friendly fabric, mostly organic cotton, with OEKO-TEX certified dyes and no harsh chemicals.",
     href: "/faq",
     cta: "See full FAQ",
   },
 ] as const;
 
-/** Founder story — verbatim, only split into paragraphs. */
+/** Founder story: verbatim, only split into paragraphs. */
 const FOUNDER_STORY = [
   "Buying things for kids usually looks easier than it actually is. On a screen, everything looks soft and well made. Then the package arrives, the fabric feels rough, the fit is off, or the color starts fading after a couple of washes. I started Mukra Shop because I got tired of seeing parents deal with that guesswork.",
   "Hi, I am Khandokar Riajul Islam, the founder of Mukra. Over the past few years, I worked behind the scenes as a digital marketer for several e-commerce brands. That experience showed me a lot about how online shopping works, and more importantly, where it falls short for everyday buyers. I saw how frustrating it is when products do not match the promises made in ads. I wanted to build something different, starting with a space where parents can actually trust what they are buying.",
@@ -117,13 +95,13 @@ const FOUNDER_STORY = [
   "At the end of the day, my goal is simple. I want your child to feel comfortable, and I want you to feel good about what you bought for them.",
 ] as const;
 
-/** JSON-LD AboutPage structured data — founder + contact, in the initial HTML. */
+/** JSON-LD AboutPage structured data: founder + contact, in the initial HTML. */
 const aboutSchema = {
   "@context": "https://schema.org",
   "@type": "AboutPage",
   name: "About MUKRA",
   description:
-    "Premium, skin-safe kids fashion in Bangladesh. A note from the founder, our quality standard, and 3-day/72-hour easy returns.",
+    "Premium, skin-safe kids fashion in Bangladesh. A note from the founder and 3-day/72-hour easy returns.",
   mainEntity: {
     "@type": "Organization",
     name: SITE.kidsBrand,
@@ -150,7 +128,7 @@ export default function AboutPage() {
       <JsonLd id="about-schema" data={aboutSchema} />
 
       {/* ============================================================ */}
-      {/* SECTION 1 — HERO BANNER                                     */}
+      {/* SECTION 1: HERO BANNER                                     */}
       {/* ============================================================ */}
       <section
         aria-labelledby="about-hero-title"
@@ -195,8 +173,8 @@ export default function AboutPage() {
               </Reveal>
               <Reveal delay={0.16} distance={16}>
                 <p className="mt-6 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
-                  Soft, breathable fabrics for ages 0–14 — with a 3-day / 72-hour
-                  easy return if anything is not right.
+                  Soft, breathable fabrics for ages 0 to 14, with a 3-day /
+                  72-hour easy return if anything is not right.
                 </p>
               </Reveal>
               <Reveal delay={0.24} distance={16}>
@@ -222,7 +200,7 @@ export default function AboutPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* SECTION 2 — TRUST & PROOF STRIP                            */}
+      {/* SECTION 2: TRUST & PROOF STRIP                            */}
       {/* ============================================================ */}
       <section
         aria-labelledby="trust-title"
@@ -277,7 +255,7 @@ export default function AboutPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* SECTION 3 — FOUNDER STORY                                   */}
+      {/* SECTION 3: FOUNDER STORY                                   */}
       {/* ============================================================ */}
       <section
         aria-labelledby="founder-title"
@@ -301,7 +279,7 @@ export default function AboutPage() {
           </Reveal>
 
           <div className="mt-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-12">
-            {/* Founder portrait placeholder (VD-3) — swap for a real photo. */}
+            {/* Founder portrait placeholder (VD-3): swap for a real photo. */}
             <Reveal className="order-1 lg:order-none">
               <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-glass-border bg-gradient-to-br from-[#0A3622] via-[#050816] to-[#050816]">
                 <span
@@ -351,7 +329,7 @@ export default function AboutPage() {
                 </div>
 
                 <p className="mt-8 text-sm font-semibold text-foreground">
-                  — Khandokar Riajul Islam
+                  Khandokar Riajul Islam
                   <span className="block font-normal text-muted-foreground">
                     Founder, MUKRA
                   </span>
@@ -363,93 +341,7 @@ export default function AboutPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* SECTION 4 — QUALITY STANDARD                                */}
-      {/* ============================================================ */}
-      <section
-        aria-labelledby="quality-title"
-        className="py-16 lg:py-20"
-      >
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <p className="text-xs font-semibold tracking-[0.3em] text-primary uppercase">
-              What We Stand For
-            </p>
-            <h2
-              id="quality-title"
-              className="theme-heading mt-3 text-4xl tracking-tight sm:text-5xl"
-            >
-              The MUKRA Quality Standard
-            </h2>
-            <span
-              aria-hidden
-              className="mt-5 block w-24 border-t border-dashed border-primary/60"
-            />
-          </Reveal>
-
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-            {QUALITY_BLOCKS.slice(0, 2).map((block, index) => {
-              const Icon = block.icon;
-              return (
-                <Reveal key={block.title} delay={index * 0.08} className="h-full">
-                  <figure className="glass-soft group h-full overflow-hidden rounded-3xl">
-                    <div className="relative aspect-[4/3] overflow-hidden">
-                      <Image
-                        src={block.image}
-                        alt=""
-                        fill
-                        sizes="(min-width: 768px) 50vw, 100vw"
-                        className="object-cover transition-transform duration-700 ease-[var(--ease-luxe)] group-hover:scale-105"
-                      />
-                      <span className="absolute left-4 top-4 inline-flex size-11 items-center justify-center rounded-xl border border-glass-border bg-[#050816]/70 text-primary backdrop-blur-md">
-                        <Icon className="size-5" aria-hidden />
-                      </span>
-                    </div>
-                    <figcaption className="p-6 sm:p-7">
-                      <h3 className="text-lg font-semibold tracking-tight text-foreground">
-                        {block.title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                        {block.body}
-                      </p>
-                    </figcaption>
-                  </figure>
-                </Reveal>
-              );
-            })}
-          </div>
-
-          {/* Third block spans full width */}
-          <Reveal delay={0.16} className="mt-6 md:mt-0">
-            <figure className="glass-soft group overflow-hidden rounded-3xl">
-              <div className="grid grid-cols-1 md:grid-cols-[1.1fr_1fr]">
-                <div className="relative aspect-[16/10] md:aspect-auto">
-                  <Image
-                    src={QUALITY_BLOCKS[2].image}
-                    alt=""
-                    fill
-                    sizes="(min-width: 768px) 45vw, 100vw"
-                    className="object-cover transition-transform duration-700 ease-[var(--ease-luxe)] group-hover:scale-105"
-                  />
-                  <span className="absolute left-4 top-4 inline-flex size-11 items-center justify-center rounded-xl border border-glass-border bg-[#050816]/70 text-primary backdrop-blur-md">
-                    <Activity className="size-5" aria-hidden />
-                  </span>
-                </div>
-                <figcaption className="p-6 sm:p-8 md:p-10">
-                  <h3 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
-                    {QUALITY_BLOCKS[2].title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                    {QUALITY_BLOCKS[2].body}
-                  </p>
-                </figcaption>
-              </div>
-            </figure>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ============================================================ */}
-      {/* SECTION 5 — DIRECT CONTACT & REASSURANCE                   */}
+      {/* SECTION 5: DIRECT CONTACT & REASSURANCE                   */}
       {/* ============================================================ */}
       <section
         aria-labelledby="contact-title"
@@ -475,11 +367,11 @@ export default function AboutPage() {
           <Reveal delay={0.1}>
             <div className="glass-soft mt-10 rounded-3xl p-6 sm:p-8">
               <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                We reply within one working day — usually much sooner. Available
-                every day, 10:00 AM – 10:00 PM (Bangladesh time).
+                We reply within one working day, and usually much sooner. Available
+                every day from 10:00 AM to 10:00 PM Bangladesh time.
               </p>
 
-              <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <li className="flex flex-col gap-1">
                   <span className="inline-flex size-10 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
                     <Phone className="size-5" aria-hidden />
@@ -502,21 +394,33 @@ export default function AboutPage() {
                   >
                     {LEGAL_CONTACT.email}
                   </a>
-                  <span className="text-xs text-muted-foreground">Email us</span>
+                  <span className="text-xs text-muted-foreground">General help</span>
+                </li>
+                <li className="flex flex-col gap-1">
+                  <span className="inline-flex size-10 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
+                    <Package className="size-5" aria-hidden />
+                  </span>
+                  <a
+                    href={`mailto:orders@mukrashop.com`}
+                    className="mt-3 text-sm font-semibold text-foreground hover:text-primary"
+                  >
+                    orders@mukrashop.com
+                  </a>
+                  <span className="text-xs text-muted-foreground">For orders</span>
                 </li>
                 <li className="flex flex-col gap-1">
                   <span className="inline-flex size-10 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
                     <MessageCircle className="size-5" aria-hidden />
                   </span>
                   <a
-                    href={`https://wa.me/${LEGAL_CONTACT.phone.replace(/[^+\d]/g, "").replace("+", "")}`}
+                    href="https://wa.me/8801954447017"
                     target="_blank"
                     rel="noreferrer noopener"
                     className="mt-3 text-sm font-semibold text-foreground hover:text-primary"
                   >
-                    Message on WhatsApp
+                    +880 1954 447017
                   </a>
-                  <span className="text-xs text-muted-foreground">Chat with us</span>
+                  <span className="text-xs text-muted-foreground">Chat on WhatsApp</span>
                 </li>
               </ul>
 
@@ -540,7 +444,7 @@ export default function AboutPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* SECTION 6 — QUICK REASSURANCE (MINI-FAQ)                    */}
+      {/* SECTION 6: QUICK REASSURANCE (MINI-FAQ)                    */}
       {/* ============================================================ */}
       <section
         aria-labelledby="reassurance-title"
