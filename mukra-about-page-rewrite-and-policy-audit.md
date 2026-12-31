@@ -39,10 +39,10 @@
 │        │                             │   [ View Size Guide & FAQ ] │  ← SECONDARY
 │        │                             │                            │
 │        │                             │   ─────────────────────────│
-│        │                             │   Free shipping to all 64  │  ← micro trust
-│        │                             │   districts · 3-day / 72- │    line
-│        │                             │   hour returns · Cash on   │
-│        │                             │   delivery                │
+│        │                             │   DELIVERY TO ALL 64     │  ← micro trust
+│        │                             │   DISTRICTS · 3-DAY /    │    line
+│        │                             │   72-HOUR RETURNS · CASH │
+│        │                             │   ON DELIVERY            │
 │        └──────────────────────────────┘                            │
 │                                                                       │
 └─────────────────────────────────────────────────────────────────────┘
@@ -55,7 +55,7 @@
 - **Subhead:** `Soft, breathable fabrics for ages 0–14 — with a 3-day / 72-hour easy return if anything is not right.`
 - **Primary CTA:** `[ Shop the Collection ]` → `/shop`
 - **Secondary CTA:** `[ View Size Guide & FAQ ]` → `/faq`
-- **Micro trust line (under CTAs, 12–13px, muted):** `Free shipping to all 64 districts · 3-day / 72-hour returns · Cash on delivery`
+- **Micro trust line (under CTAs, 12–13px, muted):** `DELIVERY TO ALL 64 DISTRICTS · 3-day / 72-hour returns · Cash on delivery`
 
 **Visual Direction — VD-1 (Hero Photo)**
 A warm, authentic lifestyle shot: a Bangladeshi parent crouching beside a child in a MUKRA outfit,
@@ -82,13 +82,13 @@ posed stiffly. Landscape, ~1600×900, subject on the left, copy space on the rig
 │  │ [icon:     │ │ [icon:     │ │ [icon:     │ │ [icon:     │        │
 │  │  shipping] │ │  exchange] │ │  payment]  │ │   quality] │        │
 │  │            │ │            │ │            │ │            │        │
-│  │ Free       │ │ 3-Day /    │ │ COD +      │ │ OEKO-TEX   │        │
+│  │ Fast       │ │ 3-Day /    │ │ COD +      │ │ OEKO-TEX   │        │
 │  │ Nationwide │ │ 72-Hour    │ │ bKash /    │ │ Safe Dyes  │        │
-│  │ Shipping   │ │ Easy        │ │ Nagad /    │ │ & Quality   │        │
+│  │ Delivery   │ │ Easy        │ │ Nagad /    │ │ & Quality   │        │
 │  │            │ │ Exchange   │ │ Rocket      │ │ Check       │        │
-│  │ Complimentary delivery across         │ │            │        │
-│  │ Bangladesh on every order.            │ │            │        │
-│  │ No minimum. No fine print.           │ │            │        │
+│  │ Reliable delivery across all 64       │ │            │        │
+│  │ districts in Bangladesh.             │ │            │        │
+│  │ Standard charges apply.             │ │            │        │
 │  └────────────┘ └────────────┘ └────────────┘ └────────────┘        │
 │                                                                       │
 └─────────────────────────────────────────────────────────────────────┘
@@ -101,8 +101,8 @@ posed stiffly. Landscape, ~1600×900, subject on the left, copy space on the rig
 
 **Pillar 1**
 - **Icon name:** `icon-truck` (or `icon-shipping`)
-- **Title:** `Free Nationwide Shipping`
-- **Body:** `Complimentary delivery across Bangladesh on every order. No minimum, no fine print.`
+- **Title:** `Fast Nationwide Delivery`
+- **Body:** `Reliable delivery across all 64 districts in Bangladesh. Dhaka: 1-2 working days, outside Dhaka: 3-5 days. Standard delivery charges apply at checkout.`
 
 **Pillar 2**
 - **Icon name:** `icon-exchange` (or `icon-clock-refresh`)
@@ -371,7 +371,7 @@ No photography required. Use a clean accordion/expandable list. Optional small i
 
 | # | Location / Page | Find (exact text) | Replace with | Notes |
 |---|---|---|---|---|
-| 1 | **Homepage — Trust badge** | `Warranty 30-day easy returns` | `Warranty 3-day / 72-hour easy returns` | Top trust line next to "Free nationwide shipping". |
+| 1 | **Homepage — Trust badge** | `Warranty 30-day easy returns` | `Warranty 3-day / 72-hour easy returns` | Top trust line next to "Fast nationwide delivery". |
 | 2 | **Homepage — The Mukra Standard, pillar 2** | `7-Day Easy Exchange` | `3-Day / 72-Hour Easy Exchange` | Pillar title. |
 | 3 | **Homepage — The Mukra Standard, pillar 2 body** | `Exchange within 7 days for another size, effortlessly.` | `Exchange within 3 days (72 hours) for another size, effortlessly.` | Pillar body. |
 | 4 | **Returns page — hero subhead** | `30 days to change your mind.` | `3 days to change your mind.` | Page subhead under "Return & Refund Policy". |
@@ -413,8 +413,8 @@ No photography required. Use a clean accordion/expandable list. Optional small i
 *(47 characters)*
 
 **Meta Description (≤155 chars):**
-`Meet the founder of MUKRA — premium, skin-safe kids fashion in Bangladesh. Free nationwide shipping, 3-day/72-hour easy returns, COD & wallet payments.`
-*(148 characters)*
+`Meet the founder of MUKRA — premium, skin-safe kids fashion in Bangladesh. Fast nationwide delivery, 3-day/72-hour easy returns, COD & wallet payments.`
+*(149 characters)*
 
 **Suggested slug:** `/about` (keep existing — already indexed and correct)
 

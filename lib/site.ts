@@ -431,7 +431,7 @@ export const SIZE_CHART: readonly SizeChartRow[] = [
 
 /** Shown as a row of reassurance chips under the buy box. */
 export const TRUST_BADGES = [
-  { emoji: "🚚", label: "Free Shipping over ৳5,000" },
+  { emoji: "🚚", label: "Fast Nationwide Delivery" },
   { emoji: "🔄", label: "3-Day / 72-Hour Easy Exchange" },
   { emoji: "🌿", label: "Kid-Safe Materials" },
   { emoji: "✅", label: "Quality Guaranteed" },
