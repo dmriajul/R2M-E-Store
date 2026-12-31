@@ -134,25 +134,25 @@ export default function AboutPage() {
         aria-labelledby="about-hero-title"
         className="relative w-full overflow-hidden"
       >
-        <div className="relative isolate min-h-[62vh] w-full sm:min-h-[72vh] lg:min-h-[80vh]">
+        <div className="relative isolate min-h-[520px] w-full sm:min-h-[580px] lg:min-h-[640px]">
           <Image
             src="/images/about-hero-bd.jpg"
             alt="Two happy Bangladeshi children smiling in comfortable everyday cotton outfits"
             fill
             sizes="100vw"
-            className="object-cover object-right"
+            className="object-cover object-[70%_18%] sm:object-[75%_15%]"
             priority
           />
           <div
             aria-hidden
-            className="absolute inset-0 bg-gradient-to-r from-[#0e0e0e] via-[#0e0e0e]/85 to-transparent"
+            className="absolute inset-0 bg-gradient-to-r from-[#0e0e0e] via-[#0e0e0e]/80 to-transparent"
           />
           <div
             aria-hidden
             className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#050816]/85 to-transparent"
           />
 
-          <div className="relative mx-auto flex min-h-[62vh] w-full max-w-7xl flex-col justify-center px-4 py-16 sm:min-h-[72vh] sm:px-6 lg:min-h-[80vh] lg:px-8 lg:py-20">
+          <div className="relative mx-auto flex min-h-[520px] w-full max-w-7xl flex-col justify-center px-4 py-16 sm:min-h-[580px] sm:px-6 lg:min-h-[640px] lg:px-8 lg:py-20">
             <div className="max-w-2xl">
               <Reveal distance={16}>
                 <p className="text-xs font-semibold tracking-[0.3em] text-primary uppercase">
@@ -279,24 +279,15 @@ export default function AboutPage() {
           </Reveal>
 
           <div className="mt-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-12">
-            {/* Founder portrait placeholder (VD-3): swap for a real photo. */}
+            {/* Founder portrait: Khandokar Riajul Islam */}
             <Reveal className="order-1 lg:order-none">
-              <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-glass-border bg-gradient-to-br from-[#0A3622] via-[#050816] to-[#050816]">
-                <span
-                  aria-hidden
-                  className="absolute inset-0 flex items-center justify-center text-7xl font-bold tracking-tight text-primary/30"
-                >
-                  KRI
-                </span>
-                <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-[#050816]/80 to-transparent px-5 py-4">
-                  <span className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">
-                    Founder Portrait
-                  </span>
-                  <span className="text-xs text-muted-foreground">placeholder</span>
-                </span>
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-primary/10 blur-3xl"
+              <div className="relative aspect-[4/5] w-full max-w-[420px] mx-auto lg:mx-0 overflow-hidden rounded-2xl border border-primary/25">
+                <Image
+                  src="/images/founder-riajul.jpg"
+                  alt="Khandokar Riajul Islam, Founder of MUKRA"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 420px"
+                  className="object-cover object-top"
                 />
               </div>
             </Reveal>
