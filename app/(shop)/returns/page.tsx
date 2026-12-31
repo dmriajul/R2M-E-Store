@@ -6,11 +6,11 @@ import { SITE } from "@/lib/site";
 export const metadata: Metadata = {
   title: { absolute: "Return & Refund Policy | MUKRA" },
   description:
-    "30-day easy returns at MUKRA: what you can send back, what you can't, how refunds reach your bKash, Nagad or Rocket wallet, and free size exchanges.",
+    "3-day / 72-hour easy returns at MUKRA: what you can send back, what you can't, how refunds reach your bKash, Nagad or Rocket wallet, and free size exchanges.",
   keywords: ["return policy", "refund policy", "kids clothes exchange", "mukra returns"],
   openGraph: {
     title: "Return & Refund Policy | MUKRA",
-    description: "You have 30 days to change your mind, with a free first exchange and refunds in 5–7 working days.",
+    description: "You have 3 days (72 hours) to change your mind, with a free first exchange and refunds in 5–7 working days.",
     type: "website",
     url: `${SITE.url}/returns`,
     siteName: SITE.kidsBrand,

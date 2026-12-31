@@ -40,9 +40,9 @@ const FEATURES: readonly Feature[] = [
 ] as const;
 
 /**
- * The Mukra Standard: four benefit cards (free shipping, easy returns,
- * secure checkout and premium quality). Layout is 1-up on phones, 2-up on
- * tablets and 4-up from `lg`.
+ * The Mukra Standard: four benefit cards (fast nationwide delivery, easy
+ * returns, secure checkout and premium quality). Layout is 1-up on phones,
+ * 2-up on tablets and 4-up from `lg`.
  */
 export function FeaturesSection() {
   const language = useLanguageStore((state) => state.language);

@@ -317,8 +317,8 @@ export function t(key: string, language?: Language): string {
       bn: "ক্যাটাগরি দেখুন",
     },
     "sections.catalogueEmptyPerks": {
-      en: "Free nationwide shipping · 7-day easy exchange",
-      bn: "সারা দেশে ফ্রি ডেলিভারি · ৭ দিনের সহজ এক্সচেঞ্জ",
+      en: "Fast nationwide delivery · 3-day / 72-hour easy exchange",
+      bn: "সারাদেশে দ্রুত ডেলিভারি · ৩ দিনের সহজ এক্সচেঞ্জ",
     },
     "sections.filterEmptyEyebrow": {
       en: "No matches",
@@ -361,20 +361,20 @@ export function t(key: string, language?: Language): string {
       bn: "আবার চেষ্টা করুন",
     },
     "features.freeShipping": {
-      en: "Free Nationwide Shipping",
-      bn: "সারা দেশে ফ্রি ডেলিভারি",
+      en: "Fast Nationwide Delivery",
+      bn: "দ্রুত সারাদেশ ডেলিভারি",
     },
     "features.freeShippingBody": {
-      en: "Complimentary delivery across Bangladesh on every order, with no minimum and no fine print.",
-      bn: "প্রতিটি অর্ডারে সারা বাংলাদেশে ফ্রি ডেলিভারি। কোনো ন্যূনতম শর্ত নেই।",
+      en: "Reliable delivery across all 64 districts in Bangladesh. Dhaka: 1-2 working days, outside Dhaka: 3-5 days. Standard delivery charges apply at checkout.",
+      bn: "বাংলাদেশের সব ৬৪ জেলায় নির্ভরযোগ্য ডেলিভারি। ঢাকা: ১–২ কর্মদিবস, ঢাকার বাইরে: ৩–৫ দিন। চেকআউটে স্ট্যান্ডার্ড ডেলিভারি ফি প্রযোজ্য।",
     },
     "features.easyReturns": {
-      en: "7-Day Easy Exchange",
-      bn: "৭ দিনের সহজ এক্সচেঞ্জ",
+      en: "3-Day / 72-Hour Easy Exchange",
+      bn: "৩ দিনের সহজ এক্সচেঞ্জ",
     },
     "features.easyReturnsBody": {
-      en: "Changed your mind? Exchange within 7 days for another size, effortlessly.",
-      bn: "মন বদলেছে? ৭ দিনের মধ্যে অন্য সাইজের জন্য সহজে এক্সচেঞ্জ করুন।",
+      en: "Changed your mind? Exchange within 3 days (72 hours) for another size, effortlessly.",
+      bn: "মন বদলেছে? ৩ দিনের (৭২ ঘণ্টার) মধ্যে অন্য সাইজের জন্য সহজে এক্সচেঞ্জ করুন।",
     },
     "features.secureCheckout": {
       en: "Secure Checkout",
@@ -500,10 +500,10 @@ export function t(key: string, language?: Language): string {
     },
 
     // Shipping
-    "shipping.free": { en: "Free Shipping", bn: "ফ্রি শিপিং" },
+    "shipping.free": { en: "Fast Delivery", bn: "দ্রুত ডেলিভারি" },
     "shipping.freeNationwide": {
-      en: "Free nationwide shipping",
-      bn: "ফ্রি সারা দেশে শিপিং",
+      en: "DELIVERY TO ALL 64 DISTRICTS",
+      bn: "সব ৬৪ জেলায় ডেলিভারি",
     },
     "shipping.standard": { en: "Standard Shipping", bn: "স্ট্যান্ডার্ড শিপিং" },
     "shipping.express": { en: "Express Shipping", bn: "এক্সপ্রেস শিপিং" },
@@ -626,8 +626,8 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "ক্যাটাগরি দেখুন",
     },
     "sections.catalogueEmptyPerks": {
-      en: "Free nationwide shipping · 7-day easy exchange",
-      bn: "সারা দেশে ফ্রি ডেলিভারি · ৭ দিনের সহজ এক্সচেঞ্জ",
+      en: "Fast nationwide delivery · 3-day / 72-hour easy exchange",
+      bn: "সারাদেশে দ্রুত ডেলিভারি · ৩ দিনের সহজ এক্সচেঞ্জ",
     },
     "sections.filterEmptyEyebrow": {
       en: "No matches",
@@ -670,20 +670,20 @@ export function getTranslations(key: string): Record<Language, string> {
       bn: "আবার চেষ্টা করুন",
     },
     "features.freeShipping": {
-      en: "Free Nationwide Shipping",
-      bn: "সারা দেশে ফ্রি ডেলিভারি",
+      en: "Fast Nationwide Delivery",
+      bn: "দ্রুত সারাদেশ ডেলিভারি",
     },
     "features.freeShippingBody": {
-      en: "Complimentary delivery across Bangladesh on every order, with no minimum and no fine print.",
-      bn: "প্রতিটি অর্ডারে সারা বাংলাদেশে ফ্রি ডেলিভারি। কোনো ন্যূনতম শর্ত নেই।",
+      en: "Reliable delivery across all 64 districts in Bangladesh. Dhaka: 1-2 working days, outside Dhaka: 3-5 days. Standard delivery charges apply at checkout.",
+      bn: "বাংলাদেশের সব ৬৪ জেলায় নির্ভরযোগ্য ডেলিভারি। ঢাকা: ১–২ কর্মদিবস, ঢাকার বাইরে: ৩–৫ দিন। চেকআউটে স্ট্যান্ডার্ড ডেলিভারি ফি প্রযোজ্য।",
     },
     "features.easyReturns": {
-      en: "7-Day Easy Exchange",
-      bn: "৭ দিনের সহজ এক্সচেঞ্জ",
+      en: "3-Day / 72-Hour Easy Exchange",
+      bn: "৩ দিনের সহজ এক্সচেঞ্জ",
     },
     "features.easyReturnsBody": {
-      en: "Changed your mind? Exchange within 7 days for another size, effortlessly.",
-      bn: "মন বদলেছে? ৭ দিনের মধ্যে অন্য সাইজের জন্য সহজে এক্সচেঞ্জ করুন।",
+      en: "Changed your mind? Exchange within 3 days (72 hours) for another size, effortlessly.",
+      bn: "মন বদলেছে? ৩ দিনের (৭২ ঘণ্টার) মধ্যে অন্য সাইজের জন্য সহজে এক্সচেঞ্জ করুন।",
     },
     "features.secureCheckout": {
       en: "Secure Checkout",
@@ -798,10 +798,10 @@ export function getTranslations(key: string): Record<Language, string> {
       en: "Discover the look",
       bn: "এই স্টাইলটি দেখুন",
     },
-    "shipping.free": { en: "Free Shipping", bn: "ফ্রি শিপিং" },
+    "shipping.free": { en: "Fast Delivery", bn: "দ্রুত ডেলিভারি" },
     "shipping.freeNationwide": {
-      en: "Free nationwide shipping",
-      bn: "ফ্রি সারা দেশে শিপিং",
+      en: "DELIVERY TO ALL 64 DISTRICTS",
+      bn: "সব ৬৪ জেলায় ডেলিভারি",
     },
     "shipping.standard": { en: "Standard Shipping", bn: "স্ট্যান্ডার্ড শিপিং" },
     "shipping.express": { en: "Express Shipping", bn: "এক্সপ্রেস শিপিং" },

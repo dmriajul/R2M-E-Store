@@ -89,7 +89,7 @@ const terms: LegalContent = {
         icon: "🛍️",
         paragraphs: [
           "Once you place an order we send a confirmation email or SMS with your order number, then a second message when the parcel leaves our hands.",
-          "Photos and colours can look slightly different from screen to screen. If a colour is not what you expected, you can send it back within 30 days. Our Return Policy covers it.",
+          "Photos and colours can look slightly different from screen to screen. If a colour is not what you expected, you can send it back within 3 days (72 hours). Our Return Policy covers it.",
           "Sometimes a size sells out before your order is packed. If that happens we call you first and offer a swap, a voucher, or a full refund. We never quietly send a substitute.",
         ],
       },
@@ -155,7 +155,7 @@ const terms: LegalContent = {
         icon: "🛍️",
         paragraphs: [
           "অর্ডার করার পর আমরা ইমেইল বা SMS-এ অর্ডার নম্বর পাঠাই, আর পার্সেল রওনা হওয়ার সময় আরেকটি বার্তা পাঠাই।",
-          "স্ক্রিন অনুযায়ী ছবি বা রঙ একটু আলাদা লাগতে পারে। রঙ আপনার প্রত্যাশার মতো না হলে ৩০ দিনের মধ্যে ফেরত পাঠাতে পারবেন। রিটার্ন পলিসিতে সব বলা আছে।",
+          "স্ক্রিন অনুযায়ী ছবি বা রঙ একটু আলাদা লাগতে পারে। রঙ আপনার প্রত্যাশার মতো না হলে ৩ দিনের (৭২ ঘণ্টার) মধ্যে ফেরত পাঠাতে পারবেন। রিটার্ন পলিসিতে সব বলা আছে।",
           "মাঝে মাঝে পার্সেল প্যাক করার আগেই কোনো সাইজ শেষ হয়ে যায়। তখন আমরা আগে ফোন দিই। আপনি চাইলে অন্য সাইজ, ভাউচার কিংবা পুরো টাকা ফেরত নিতে পারেন। কোনো দিন চুপচাপ অন্য পণ্য পাঠাই না।",
         ],
       },
@@ -211,14 +211,14 @@ const terms: LegalContent = {
 const returns: LegalContent = {
   en: {
     title: "Return & Refund Policy",
-    subtitle: "30 days to change your mind. Returns are meant to be easy. 🔄",
+    subtitle: "3 days (72 hours) to change your mind. Returns are meant to be easy. 🔄",
     sections: [
       {
         id: "easy-returns",
         title: "Returns Made Easy",
         icon: "🔄",
         paragraphs: [
-          "You have 30 days from the day your parcel arrives to start a return. That is longer than most shops, because kids grow overnight and sizes can surprise us all.",
+          "You have 3 days (72 hours) from the day your parcel arrives to start a return. We keep the window short and simple, so you can act before life gets busy.",
           "Items should be unworn, unwashed and still have their tags on. If something does not fit, do not worry. Just get in touch before the last day.",
         ],
       },
@@ -229,7 +229,7 @@ const returns: LegalContent = {
         paragraphs: [
           "Clothing, shoes, bags and accessories that are unused, unwashed and still have their original tags and packaging.",
           "If an item arrived damaged, stained or different from what you ordered, send us a photo. We will fix it straight away.",
-          "A size or colour that simply did not work out, as long as it is within the 30-day window.",
+          "A size or colour that simply did not work out, as long as it is within the 3-day (72-hour) window.",
         ],
       },
       {
@@ -271,7 +271,7 @@ const returns: LegalContent = {
         title: "Exchanges",
         icon: "🔁",
         paragraphs: [
-          "Need a different size or colour? The first exchange on an order is free, as long as the item you want is in stock.",
+          "Need a different size or colour? Within 3 days (72 hours) of delivery, the first exchange on an order is free, as long as the item you want is in stock.",
           "If the new size costs more, you pay only the difference. If it costs less, we refund the difference the same way you paid.",
           "To swap again after that, a small ৳60 delivery charge applies, but we will always tell you the cost before doing anything.",
         ],
@@ -290,14 +290,14 @@ const returns: LegalContent = {
   },
   bn: {
     title: "রিটার্ন ও রিফান্ড পলিসি",
-    subtitle: "মন বদলালে ৩০ দিনের মধ্যে সহজেই ফেরত দিতে পারবেন। 🔄",
+    subtitle: "মন বদলালে ৩ দিনের (৭২ ঘণ্টার) মধ্যে সহজেই ফেরত দিতে পারবেন। 🔄",
     sections: [
       {
         id: "easy-returns",
         title: "সহজ রিটার্ন পলিসি",
         icon: "🔄",
         paragraphs: [
-          "পার্সেল হাতে পাওয়ার দিন থেকে ৩০ দিন সময় পাবেন রিটার্ন শুরু করার জন্য। বাচ্চারা এক রাতেই বড় হয়ে যায়, সাইজ নিয়ে চমকে যাওয়াটা স্বাভাবিক, তাই সময়টা একটু বেশি রাখা।",
+          "পার্সেল হাতে পাওয়ার দিন থেকে ৩ দিনের (৭২ ঘণ্টার) সময় পাবেন রিটার্ন শুরু করার জন্য। সময়টা ছোট আর সহজ রাখি, যাতে দিনকার ব্যস্ততার আগেই আপনি ব্যবস্থা নিতে পারেন।",
           "পণ্যটি অব্যবহৃত, না ধোয়া এবং ট্যাগসহ থাকলে সবচেয়ে ভালো। সাইজ না মিললে শেষ দিনের আগেই আমাদের জানিয়ে দিন, চিন্তার কিছু নেই।",
         ],
       },
@@ -308,7 +308,7 @@ const returns: LegalContent = {
         paragraphs: [
           "যে পোশাক, জুতা, ব্যাগ বা অ্যাকসেসরিজ ব্যবহার করা হয়নি, ধোয়া হয়নি, আর ট্যাগ-প্যাকেজিং অটুট আছে।",
           "ক্ষতিগ্রস্ত, দাগযুক্ত বা অর্ডার থেকে আলাদা কিছু পেলে ছবি পাঠান। আমরা সঙ্গে সঙ্গে সমাধান করব।",
-          "সাইজ বা রঙ পছন্দ না হলে, ৩০ দিনের মধ্যে যেকোনো সময়।",
+          "সাইজ বা রঙ পছন্দ না হলে, ৩ দিনের (৭২ ঘণ্টার) মধ্যে যেকোনো সময়।",
         ],
       },
       {
@@ -350,7 +350,7 @@ const returns: LegalContent = {
         title: "এক্সচেঞ্জ",
         icon: "🔁",
         paragraphs: [
-          "অন্য সাইজ বা রঙ দরকার? স্টকে থাকলে একটি অর্ডারে প্রথম এক্সচেঞ্জ সম্পূর্ণ ফ্রি।",
+          "অন্য সাইজ বা রঙ দরকার? ডেলিভারির ৩ দিনের (৭২ ঘণ্টার) মধ্যে স্টকে থাকলে একটি অর্ডারে প্রথম এক্সচেঞ্জ সম্পূর্ণ ফ্রি।",
           "নতুন সাইজের দাম বেশি হলে শুধু পার্থক্যটুকু দেবেন; দাম কম হলে যেভাবে পেমেন্ট করেছিলেন সেভাবেই ফেরত পাবেন।",
           "এরপর আবার বদলাতে চাইলে ৳৬০ ডেলিভারি চার্জ যুক্ত হবে, তবে কিছু করার আগেই আমরা খরচটা জানিয়ে দিই।",
         ],
@@ -710,7 +710,7 @@ const faq: LegalContent = {
         title: "Can I return something?",
         icon: "🔄",
         paragraphs: [
-          "Yes, you have 30 days from delivery. Items should be unworn and unwashed, with their tags still on.",
+          "Yes, you have 3 days (72 hours) from delivery. Items should be unworn and unwashed, with their tags still on.",
           "Innerwear, personalised items and “final sale” pieces cannot be returned for hygiene and stock reasons.",
         ],
       },
@@ -755,7 +755,7 @@ const faq: LegalContent = {
         title: "Can I exchange for a different size?",
         icon: "🔁",
         paragraphs: [
-          "Yes, the first exchange on an order is free if the size you want is in stock.",
+          "Yes — within 3 days (72 hours) of delivery, the first exchange on an order is free if the size you want is in stock.",
           "If the new size costs more you pay only the difference; if it costs less we refund the difference the same way you paid.",
         ],
       },
@@ -825,7 +825,7 @@ const faq: LegalContent = {
         title: "পণ্য ফেরত দেওয়া যাবে?",
         icon: "🔄",
         paragraphs: [
-          "হ্যাঁ, ডেলিভারির দিন থেকে ৩০ দিন সময় পাবেন। পণ্য অব্যবহৃত ও না ধোয়া থাকতে হবে, আর ট্যাগ লাগানো থাকতে হবে।",
+          "হ্যাঁ, ডেলিভারির দিন থেকে ৩ দিনের (৭২ ঘণ্টার) সময় পাবেন। পণ্য অব্যবহৃত ও না ধোয়া থাকতে হবে, আর ট্যাগ লাগানো থাকতে হবে।",
           "স্বাস্থ্য ও স্টকের কারণে ভেতরের পোশাক, কাস্টমাইজ করা পণ্য এবং “ফাইনাল সেল” পণ্য ফেরত নেওয়া হয় না।",
         ],
       },
@@ -870,7 +870,7 @@ const faq: LegalContent = {
         title: "সাইজ বদলানো যাবে?",
         icon: "🔁",
         paragraphs: [
-          "হ্যাঁ, চাওয়া সাইজ স্টকে থাকলে একটি অর্ডারে প্রথম এক্সচেঞ্জ সম্পূর্ণ ফ্রি।",
+          "হ্যাঁ, ডেলিভারির ৩ দিনের (৭২ ঘণ্টার) মধ্যে চাওয়া সাইজ স্টকে থাকলে একটি অর্ডারে প্রথম এক্সচেঞ্জ সম্পূর্ণ ফ্রি।",
           "নতুন সাইজের দাম বেশি হলে শুধু পার্থক্য দেবেন, কম হলে যেভাবে পেমেন্ট করেছিলেন সেভাবেই ফেরত পাবেন।",
         ],
       },

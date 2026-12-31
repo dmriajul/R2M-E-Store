@@ -64,7 +64,7 @@ export function HeroSection({ settings }: { settings: HeroSettings }) {
   const mediaUrl = settings.heroMediaUrl || "/hero-fashion.mp4";
   const showImage = settings.heroMediaType === "image" && Boolean(settings.heroMediaUrl);
   const freeShippingText = t("shipping.freeNationwide", language);
-  const easyReturnsText = language === "bn" ? "সহজ রিটার্নস" : "30-day easy returns";
+  const easyReturnsText = language === "bn" ? "সহজ রিটার্নস" : "3-day / 72-hour easy returns";
   const scrollText = language === "bn" ? "স্ক্রল করুন" : "Scroll";
 
   return (
