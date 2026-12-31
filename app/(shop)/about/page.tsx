@@ -278,9 +278,9 @@ export default function AboutPage() {
             />
           </Reveal>
 
-          <div className="mt-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-12">
+          <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-12">
             {/* Founder portrait: Khandokar Riajul Islam */}
-            <Reveal className="order-1 lg:order-none">
+            <Reveal className="order-1 lg:order-none lg:sticky lg:top-28">
               <div className="relative aspect-[4/5] w-full max-w-[420px] mx-auto lg:mx-0 overflow-hidden rounded-2xl border border-primary/25">
                 <Image
                   src="/images/founder-riajul.jpg"
