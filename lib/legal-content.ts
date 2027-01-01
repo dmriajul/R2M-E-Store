@@ -21,6 +21,8 @@ export interface LegalSection {
   /** Emoji shown in the round chip. */
   icon: string;
   paragraphs: string[];
+  /** Optional contextual internal links rendered as a clean list under the section. */
+  links?: { label: string; href: string }[];
 }
 
 export interface LegalDoc {
@@ -31,6 +33,8 @@ export interface LegalDoc {
   sections: LegalSection[];
   /** Closing line shown next to the "last updated" stamp. */
   footerNote: string;
+  /** Optional official external privacy links rendered near the document footer. */
+  externalLinks?: { label: string; href: string }[];
 }
 
 export interface LegalContent {
@@ -384,8 +388,8 @@ const privacy: LegalContent = {
         icon: "🔒",
         paragraphs: [
           "We are parents too. We believe your family's information should stay yours, so this page explains in plain words what we keep, why we keep it, and how you can ask us to remove it.",
-          "MUKRA is a store for parents and guardians aged 18 and over. We do not knowingly collect personal information directly from children. If you are under 18, please use this site together with a parent or guardian.",
-          "If anything here is unclear, ask us. We would rather answer a question than have you search through a wall of legal text.",
+          "MUKRA is a store for parents and guardians aged 18 and over, buying clothes for their children. We do not knowingly collect personal information directly from children. If you are under 18, please use this site together with a parent or guardian.",
+          "If anything here is unclear, ask us. We would rather answer a question than have you search through a wall of legal text. You can also read our Terms & Conditions, Return Policy, Shipping Info and FAQ for the full picture.",
         ],
       },
       {
@@ -411,6 +415,10 @@ const privacy: LegalContent = {
           "To answer your sizing, return and exchange questions. Returns and exchanges follow our 3-day, 72-hour easy return policy.",
           "To improve store performance and understand which products and ads are useful to parents, in aggregate. We do not sell your data, and we do not send marketing messages unless you asked for them.",
         ],
+        links: [
+          { label: "Read our Returns & Exchanges policy (3-day, 72-hour easy returns)", href: "/returns" },
+          { label: "Check delivery times and charges in our Shipping Info", href: "/shipping" },
+        ],
       },
       {
         id: "who-we-share-with",
@@ -423,7 +431,7 @@ const privacy: LegalContent = {
           "Google provides Sign-In and our GA4 analytics. When you sign in with Google, Google shares your verified name and email with us.",
           "Meta Pixel measures how our ads perform, so we can show relevant ads to parents.",
           "Cloudflare Turnstile protects our forms from spam and bots.",
-          "We never sell your personal data to anyone, at any time.",
+          "We never sell your personal data to anyone, at any time. Each partner below publishes its own privacy policy, and you can read them to learn more about how they handle data.",
         ],
       },
       {
@@ -432,7 +440,7 @@ const privacy: LegalContent = {
         icon: "🍪",
         paragraphs: [
           "Essential cookies keep you signed in, remember your shopping bag and remember your language preference. These are needed for the store to work and cannot be switched off.",
-          "Analytics cookies from GA4 tell us, in aggregate, which pages are useful so we can improve the store.",
+          "Analytics cookies from GA4 tell us, in aggregate, which pages are useful so we can improve the store. If you prefer to opt out of Google Analytics, you can use the official opt-out tool below.",
           "Marketing cookies from Meta Pixel help us measure how our ads perform and show relevant ads.",
           "Security cookies from Cloudflare Turnstile help keep our forms safe from spam and bots.",
           "You can manage, block or clear cookies in your browser settings at any time. Clearing cookies will reset your saved bag, sign-in and language preference, but the store will keep working.",
@@ -448,6 +456,10 @@ const privacy: LegalContent = {
           "For accounting, tax and dispute resolution, we keep required order records for the legally required period. After that period ends, we delete them.",
           "Send your request from the email address on your account, or from any contact method below, and we will act on it within 7 working days.",
         ],
+        links: [
+          { label: "Contact us to exercise your rights", href: "/contact" },
+          { label: "View your orders in My Orders", href: "/dashboard/orders" },
+        ],
       },
       {
         id: "contact",
@@ -458,9 +470,27 @@ const privacy: LegalContent = {
           `Message us on WhatsApp at +880 1954 447017, or call ${LEGAL_CONTACT.phone}, between 10:00 AM and 10:00 PM Bangladesh time.`,
           "For anything about your information, write Privacy in the subject line so it reaches the right desk quickly.",
         ],
+        links: [
+          { label: "Email support@mukrashop.com", href: "mailto:support@mukrashop.com" },
+          { label: "Email orders@mukrashop.com", href: "mailto:orders@mukrashop.com" },
+          { label: "Call +880 1707 302038", href: "tel:+8801707302038" },
+          { label: "Message us on WhatsApp +880 1954 447017", href: "https://wa.me/8801954447017" },
+          { label: "Visit the Contact page", href: "/contact" },
+          { label: "Read the Terms & Conditions", href: "/terms" },
+          { label: "Read the FAQ", href: "/faq" },
+        ],
       },
     ],
     footerNote: "We keep this policy short on purpose. If a sentence is hard to read, tell us and we will rewrite it.",
+    externalLinks: [
+      { label: "Supabase Privacy Policy (database & auth hosting)", href: "https://supabase.com/privacy" },
+      { label: "Vercel Privacy Policy (storefront hosting)", href: "https://vercel.com/legal/privacy-policy" },
+      { label: "Google Privacy Policy (Sign-In & GA4)", href: "https://policies.google.com/privacy" },
+      { label: "Google Analytics Opt-Out", href: "https://tools.google.com/dlpage/gaoptout" },
+      { label: "Meta Privacy Policy (Meta Pixel & ad measurement)", href: "https://www.facebook.com/privacy/policy/" },
+      { label: "Mailjet Privacy Policy (order, auth & support emails)", href: "https://www.mailjet.com/legal/privacy-policy/" },
+      { label: "Cloudflare Privacy Policy (Turnstile spam protection)", href: "https://www.cloudflare.com/privacypolicy/" },
+    ],
   },
   bn: {
     title: "গোপনীয়তা নীতি",
@@ -472,8 +502,8 @@ const privacy: LegalContent = {
         icon: "🔒",
         paragraphs: [
           "আমরাও বাবা-মা। আমরা বিশ্বাস করি, আপনার পরিবারের তথ্য আপনার কাছেই থাকা উচিত। তাই এই পেজে সহজ ভাষায় বলা আছে, কোন তথ্য রাখি, কেন রাখি, আর কীভাবে মুছে ফেলতে বলতে পারবেন।",
-          "MUKRA ১৮ বছর বা তার বেশি বয়সের বাবা-মা ও অভিভাবকদের জন্য একটি দোকান। আমরা জানে করে শিশুদের কোনো প্রামাণিক তথ্য সরাসরি সংগ্রহ করি না। আপনি যদি ১৮ বছরের কম বয়সের হন, তবে এই সাইট বাবা-মা বা অভিভাবকের সাথে ব্যবহার করুন।",
-          "কিছু বুঝতে অসুবিধা হলে জিজ্ঞেস করুন। লম্বা আইনি লেখার ভেতরে আপনাকে খুঁজতে পাঠানোর চেয়ে প্রশ্নের উত্তর দেওয়াই আমরা পছন্দ করি।",
+          "MUKRA ১৮ বছর বা তার বেশি বয়সের বাবা-মা ও অভিভাবকদের জন্য একটি দোকান, যারা তাদের বাচ্চাদের জন্য কাপড় কিনেন। আমরা জানে করে শিশুদের কোনো প্রামাণিক তথ্য সরাসরি সংগ্রহ করি না। আপনি যদি ১৮ বছরের কম বয়সের হন, তবে এই সাইট বাবা-মা বা অভিভাবকের সাথে ব্যবহার করুন।",
+          "কিছু বুঝতে অসুবিধা হলে জিজ্ঞেস করুন। লম্বা আইনি লেখার ভেতরে আপনাকে খুঁজতে পাঠানোর চেয়ে প্রশ্নের উত্তর দেওয়াই আমরা পছন্দ করি। আমাদের শর্তাবলী, রিটার্ন নীতি, শিপিং তথ্য আর FAQ দেখে সম্পূর্ণ তথ্য পেতে পারেন।",
         ],
       },
       {
@@ -499,6 +529,10 @@ const privacy: LegalContent = {
           "সাইজ, রিটার্ন আর এক্সচেঞ্জ প্রশ্নের উত্তর দিতে। রিটার্ন আর এক্সচেঞ্জ আমাদের ৩ দিন, ৭২ ঘণ্টার সহজ রিটার্ন নীতি অনুসরণ করে।",
           "দোকানের কার্যকারিতা আরও ভালো করতে, আর কোন পণ্য আর বিজ্ঞাপন বাবা-মাদের কাজে আসে কারও নাম ছাড়াই একসাথে বুঝতে। আমরা তথ্য বিক্রি করি না, আর আপনি না চাইলে কোনো প্রচারমূলক বার্তা পাঠাই না।",
         ],
+        links: [
+          { label: "আমাদের রিটার্ন ও এক্সচেঞ্জ নীতি দেখুন (৩ দিন, ৭২ ঘণ্টার সহজ রিটার্ন)", href: "/returns" },
+          { label: "শিপিং তথ্যে ডেলিভারি সময় আর টাকা দেখুন", href: "/shipping" },
+        ],
       },
       {
         id: "who-we-share-with",
@@ -511,7 +545,7 @@ const privacy: LegalContent = {
           "Google সাইন ইন আর GA4 বিশ্লেষণ দেয়। আপনি গুগল সাইন ইন করলে গুগল আপনার যাচাইকৃত নাম আর ইমেইল আমাদের কাছে পাঠায়।",
           "Meta Pixel আমাদের বিজ্ঞাপন কতটা কাজ করে মাপে, যাতে বাবা-মাদের প্রাসঙ্গিক বিজ্ঞাপন দেখাতে পারি।",
           "Cloudflare Turnstile আমাদের ফরমগুলোকে স্প্রাম আর বট থেকে রক্ষা করে।",
-          "আমরা আপনার প্রামাণিক তথ্য কার কাছেই বিক্রি করি না, কোন সময়ই না।",
+          "আমরা আপনার প্রামাণিক তথ্য কার কাছেই বিক্রি করি না, কোন সময়ই না। নিচের প্রতিটি সার্ভিস নিজের গোপনীয়তা নীতি প্রকাশ করেছে, আর তাদের তথ্য হস্তান্তর কীভাবে করে জানতে সেগুলো দেখতে পারেন।",
         ],
       },
       {
@@ -520,7 +554,7 @@ const privacy: LegalContent = {
         icon: "🍪",
         paragraphs: [
           "প্রয়োজনীয় কুকি আপনাকে সাইন ইন ধরে রাখে, কার্ট মনে রাখে আর ভাষার পছন্দ মনে রাখে। দোকান চালাতে এগুলো দরকার, এগুলো বন্ধ করা যায় না।",
-          "GA4-এর বিশ্লেষণ কুকি কারও নাম ছাড়াই বলে দেয় কোন পেজ কাজে আসছে, যাতে আমরা দোকান ভালো করতে পারি।",
+          "GA4-এর বিশ্লেষণ কুকি কারও নাম ছাড়াই বলে দেয় কোন পেজ কাজে আসছে, যাতে আমরা দোকান ভালো করতে পারি। যদি গুগল অ্যানালিটিক্স থেকে বাদ দিতে চান, নিচের অফিসিয়াল অপ্ট-আউট টুল ব্যবহার করতে পারেন।",
           "Meta Pixel-এর মার্কেটিং কুকি বিজ্ঞাপন কতটা কাজ করে মাপতে আর প্রাসঙ্গিক বিজ্ঞাপন দেখাতে সাহায্য করে।",
           "Cloudflare Turnstile-এর নিরাপত্তা কুকি ফরমগুলোকে স্প্রাম আর বট থেকে রক্ষা করতে সাহায্য করে।",
           "আপনি যখন চান ব্রাউজার সেটিংস থেকে কুকি নিয়ন্ত্রণ করতে, বন্ধ করতে বা মুছে ফেলতে পারেন। কুকি মুছলে সংরক্ষিত কার্ট, সাইন ইন আর ভাষার পছন্দ রিসেট হবে, তবে দোকান ঠিকঠাক চলবে।",
@@ -536,6 +570,10 @@ const privacy: LegalContent = {
           "অ্যাকাউন্টিং, টাকা আর বিবাদ সমাধানের জন্য আমরা প্রয়োজনীয় অর্ডারের রেকর্ড আইন দেওয়া সময়ের জন্য রাখি। সেই সময় শেষ হলে মুছে ফেলি।",
           "অ্যাকাউন্টের ইমেইল থেকে অনুরোধ পাঠান, বা নিচের যে কোনো যোগাযোগের উপায় দিয়ে জানান, আমরা ৭ কর্মদিবসের মধ্যে ব্যবস্থা নিই।",
         ],
+        links: [
+          { label: "অধিকার ব্যবহার করতে আমাদের সাথে যোগাযোগ করুন", href: "/contact" },
+          { label: "My Orders-এ আপনার অর্ডার দেখুন", href: "/dashboard/orders" },
+        ],
       },
       {
         id: "contact",
@@ -546,9 +584,27 @@ const privacy: LegalContent = {
           `WhatsApp-এ +880 1954 447017 নম্বরে মেসেজ দিন, বা ${LEGAL_CONTACT.phone} নম্বরে কল দিন, বাংলাদেশ সময় সকাল ১০টা থেকে রাত ১০টা পর্যন্ত।`,
           "তথ্য সংক্রান্ত কোনো বিষয়ে হলে সাবজেক্টে Privacy লিখুন, যাতে দ্রুত সঠিক ডেস্কে পৌঁছায়।",
         ],
+        links: [
+          { label: "support@mukrashop.com ইমেইল করুন", href: "mailto:support@mukrashop.com" },
+          { label: "orders@mukrashop.com ইমেইল করুন", href: "mailto:orders@mukrashop.com" },
+          { label: "+880 1707 302038 নম্বরে কল দিন", href: "tel:+8801707302038" },
+          { label: "WhatsApp-এ +880 1954 447017 নম্বরে মেসেজ দিন", href: "https://wa.me/8801954447017" },
+          { label: "যোগাযোগ পেজ দেখুন", href: "/contact" },
+          { label: "শর্তাবলী দেখুন", href: "/terms" },
+          { label: "FAQ দেখুন", href: "/faq" },
+        ],
       },
     ],
     footerNote: "ইচ্ছে করেই এই নীতিটি ছোট রেখেছি। কোনো লাইন পড়তে কষ্ট হলে জানান, আমরা নতুন করে লিখে দেব।",
+    externalLinks: [
+      { label: "Supabase Privacy Policy (ডাটাবেস ও অ্যাথ হোস্টিং)", href: "https://supabase.com/privacy" },
+      { label: "Vercel Privacy Policy (স্টোরফ্রন্ট হোস্টিং)", href: "https://vercel.com/legal/privacy-policy" },
+      { label: "Google Privacy Policy (সাইন ইন ও GA4)", href: "https://policies.google.com/privacy" },
+      { label: "Google Analytics Opt-Out", href: "https://tools.google.com/dlpage/gaoptout" },
+      { label: "Meta Privacy Policy (Meta Pixel ও বিজ্ঞাপন মাপ)", href: "https://www.facebook.com/privacy/policy/" },
+      { label: "Mailjet Privacy Policy (অর্ডার, অ্যাথ ও সাপোর্ট ইমেইল)", href: "https://www.mailjet.com/legal/privacy-policy/" },
+      { label: "Cloudflare Privacy Policy (Turnstile স্প্রাম রক্ষা)", href: "https://www.cloudflare.com/privacypolicy/" },
+    ],
   },
 };
 
