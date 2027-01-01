@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Languages, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,52 @@ interface PrivacyDocumentProps {
   /** Localised "last updated" stamps (date only; the label is added here). */
   lastUpdated: Record<LegalLang, string>;
 }
+
+/**
+ * Renders a single link. Internal paths use Next.js `Link` for client-side
+ * navigation; external URLs (http/https) open safely in a new tab. mailto and
+ * tel links use a plain anchor.
+ */
+function DocLink({
+  href,
+  children,
+  className,
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  const isExternal = /^https?:\/\//i.test(href);
+  if (isExternal) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+      >
+        {children}
+      </a>
+    );
+  }
+  if (href.startsWith("/")) {
+    return (
+      <Link href={href} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  );
+}
+
+const EXTERNAL_LINK_CLASS =
+  "text-primary underline decoration-primary/40 underline-offset-2 decoration-2 transition-colors duration-300 hover:decoration-primary";
+const INTERNAL_LINK_CLASS =
+  "text-primary underline decoration-primary/40 underline-offset-2 decoration-2 transition-colors duration-300 hover:decoration-primary";
 
 /**
  * Standard, always-visible Privacy Policy document.
@@ -238,12 +284,62 @@ export function PrivacyDocument({ content, title, lastUpdated }: PrivacyDocument
                       {paragraph}
                     </p>
                   ))}
+                  {section.links && section.links.length > 0 && (
+                    <ul className="mt-2 flex flex-col gap-2">
+                      {section.links.map((link) => (
+                        <li
+                          key={`${section.id}-${link.href}`}
+                          className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground sm:text-[15px] print:text-neutral-800"
+                        >
+                          <span
+                            aria-hidden
+                            className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/60"
+                          />
+                          <DocLink
+                            href={link.href}
+                            className={INTERNAL_LINK_CLASS}
+                          >
+                            {link.label}
+                          </DocLink>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </section>
             );
           })}
         </div>
       </div>
+
+      {/* ---------- Official external privacy links ---------- */}
+      {doc.externalLinks && doc.externalLinks.length > 0 && (
+        <section className="mt-12 print:break-inside-avoid">
+          <h2 className="border-t border-primary/30 pt-5 text-lg font-bold tracking-tight text-foreground sm:text-xl print:border-neutral-300 print:text-neutral-900">
+            Official Privacy Links
+          </h2>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-[15px] print:text-neutral-800">
+            These services help run MUKRA. Each one publishes its own privacy
+            policy. External links open in a new tab.
+          </p>
+          <ul className="mt-4 flex flex-col gap-2">
+            {doc.externalLinks.map((link) => (
+              <li
+                key={link.href}
+                className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground sm:text-[15px] print:text-neutral-800"
+              >
+                <span
+                  aria-hidden
+                  className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/60"
+                />
+                <DocLink href={link.href} className={EXTERNAL_LINK_CLASS}>
+                  {link.label}
+                </DocLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* ---------- Footer ---------- */}
       <footer className="mt-12 flex flex-col gap-2 border-t border-glass-border pt-6 print:border-neutral-300">
