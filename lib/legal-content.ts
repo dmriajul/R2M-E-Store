@@ -56,8 +56,8 @@ export const LEGAL_DOCS = {
 
 /** Both languages must agree on the date; kept next to the copy on purpose. */
 export const LEGAL_UPDATED: Readonly<Record<LegalLang, string>> = {
-  en: "Last updated: 4 October 2026",
-  bn: "সর্বশেষ হালনাগাদ: ৪ অক্টোবর ২০২৬",
+  en: "1 January 2027",
+  bn: "১ জানুয়ারি ২০২৭",
 };
 
 export const LEGAL_CONTACT = {
@@ -376,15 +376,16 @@ const returns: LegalContent = {
 const privacy: LegalContent = {
   en: {
     title: "Privacy Policy",
-    subtitle: "Your information is yours. Here is exactly what we do with it. 🔒",
+    subtitle: "Your information is yours. Here is exactly what we do with it, in plain words. 🔒",
     sections: [
       {
         id: "privacy-matters",
         title: "Your Privacy Matters",
         icon: "🔒",
         paragraphs: [
-          "We are parents too, and we do not like being tracked any more than you do. This page explains, in plain words, what we keep, why we keep it, and how you can have it removed.",
-          "If anything here is unclear, ask us. We would rather answer a question than have you sent searching through a wall of legal text.",
+          "We are parents too. We believe your family's information should stay yours, so this page explains in plain words what we keep, why we keep it, and how you can ask us to remove it.",
+          "MUKRA is a store for parents and guardians aged 18 and over. We do not knowingly collect personal information directly from children. If you are under 18, please use this site together with a parent or guardian.",
+          "If anything here is unclear, ask us. We would rather answer a question than have you search through a wall of legal text.",
         ],
       },
       {
@@ -392,10 +393,11 @@ const privacy: LegalContent = {
         title: "What We Collect",
         icon: "📋",
         paragraphs: [
-          "Order details: your name, phone number, email address and delivery address. That is everything a courier needs.",
-          "Account details: your email and an encrypted password if you create an account. We never see your password in plain text.",
-          "Payment proof: if you pay by mobile wallet, the screenshot you upload and the wallet number you sent from, so we can match your payment.",
-          "How you browse: which pages and products are popular, in aggregate. This helps us stock the right sizes next season.",
+          "Account and profile data: your name and email when you sign up, including your Google Sign-In name and email if you choose to sign in with Google, plus a safely stored password if you create an account. We never see your password in plain text.",
+          "Order and delivery details: your name, phone number, email address, delivery address and order history. That is everything needed to bring your parcel to your door across all 64 districts of Bangladesh.",
+          "Payment verification: when you pay by mobile wallet or Cash on Delivery, we keep the wallet sender number and the transaction ID or screenshot you share, so we can match your payment to your order. We never ask for, and never store, your bKash, Nagad or card PIN, and we never ask for your password.",
+          "Contact form messages: the name, email or phone, topic and message you send us when you reach out for help.",
+          "Basic device and usage data: your browser, device type and which pages and products are viewed, in aggregate, to keep the store working and to understand what parents find useful.",
         ],
       },
       {
@@ -403,10 +405,11 @@ const privacy: LegalContent = {
         title: "How We Use It",
         icon: "🎯",
         paragraphs: [
-          "To pack and deliver your order, and to send you delivery updates on the phone number or email you gave us.",
-          "To answer your questions and handle returns, exchanges or refunds.",
-          "To improve the shop, such as by fixing a size chart that confuses people.",
-          "That is it. We do not sell your data, and we do not send marketing messages unless you asked for them (and you can unsubscribe with one tap).",
+          "To process and deliver your order to any of the 64 districts in Bangladesh, and to send you delivery updates on the phone number or email you gave us.",
+          "To send you order, account and support emails, including password reset and verification messages when you ask for them.",
+          "To prevent spam, fraud and bot activity, and to keep your account and checkout safe.",
+          "To answer your sizing, return and exchange questions. Returns and exchanges follow our 3-day, 72-hour easy return policy.",
+          "To improve store performance and understand which products and ads are useful to parents, in aggregate. We do not sell your data, and we do not send marketing messages unless you asked for them.",
         ],
       },
       {
@@ -414,30 +417,36 @@ const privacy: LegalContent = {
         title: "Who We Share With",
         icon: "🤝",
         paragraphs: [
-          "Our courier partner sees the name, phone number and address needed to hand over your parcel.",
-          "Our payment providers see the payment reference and amount. They never see your PIN or OTP.",
-          "Our email and hosting providers process messages and the website on our behalf, under strict confidentiality.",
-          "Nobody else. We do not sell, rent or trade your information with advertisers.",
-        ],
-      },
-      {
-        id: "your-rights",
-        title: "Your Rights",
-        icon: "⚖️",
-        paragraphs: [
-          "You can ask to see everything we hold about you, ask us to correct a mistake, or ask us to delete your account and order history.",
-          "You can also ask us to stop sending marketing emails, though we will still send order and delivery updates, because you need those.",
-          "Send the request from the email address on your account and we will act on it within 7 working days.",
+          "Delivery and courier partners receive only your name, phone number and delivery address, so they can hand over your parcel.",
+          "Supabase and Vercel host our database and website. They store your account and order data on secure servers and process it on our behalf under strict confidentiality.",
+          "Mailjet sends our transactional and support emails on our behalf.",
+          "Google provides Sign-In and our GA4 analytics. When you sign in with Google, Google shares your verified name and email with us.",
+          "Meta Pixel measures how our ads perform, so we can show relevant ads to parents.",
+          "Cloudflare Turnstile protects our forms from spam and bots.",
+          "We never sell your personal data to anyone, at any time.",
         ],
       },
       {
         id: "cookies",
-        title: "Cookies",
+        title: "Cookies & Tracking",
         icon: "🍪",
         paragraphs: [
-          "We use a few small cookies and local storage entries to remember your shopping bag, keep you signed in and understand which pages are useful.",
-          "We do not use invasive advertising cookies, and we never follow you around other websites.",
-          "You can clear cookies in your browser at any time. Your saved bag and sign-in will reset, but everything else will keep working.",
+          "Essential cookies keep you signed in, remember your shopping bag and remember your language preference. These are needed for the store to work and cannot be switched off.",
+          "Analytics cookies from GA4 tell us, in aggregate, which pages are useful so we can improve the store.",
+          "Marketing cookies from Meta Pixel help us measure how our ads perform and show relevant ads.",
+          "Security cookies from Cloudflare Turnstile help keep our forms safe from spam and bots.",
+          "You can manage, block or clear cookies in your browser settings at any time. Clearing cookies will reset your saved bag, sign-in and language preference, but the store will keep working.",
+        ],
+      },
+      {
+        id: "your-rights",
+        title: "Your Rights & Data Retention",
+        icon: "⚖️",
+        paragraphs: [
+          "You can ask us to see the information we hold about you, ask us to correct something that is wrong, or ask us to delete your account and order history.",
+          "You can also ask us to stop sending marketing emails. We will still send order and delivery messages, because you need those to receive your parcel.",
+          "For accounting, tax and dispute resolution, we keep required order records for the legally required period. After that period ends, we delete them.",
+          "Send your request from the email address on your account, or from any contact method below, and we will act on it within 7 working days.",
         ],
       },
       {
@@ -445,8 +454,9 @@ const privacy: LegalContent = {
         title: "Contact Us",
         icon: "📧",
         paragraphs: [
-          `Email ${LEGAL_CONTACT.email} or call ${LEGAL_CONTACT.phone} (10am–10pm) and a real person will help.`,
-          "For anything about your information, write “Privacy” in the subject line so it reaches the right desk quickly.",
+          `Email ${LEGAL_CONTACT.email} for general help, or orders@mukrashop.com for order and return questions.`,
+          `Message us on WhatsApp at +880 1954 447017, or call ${LEGAL_CONTACT.phone}, between 10:00 AM and 10:00 PM Bangladesh time.`,
+          "For anything about your information, write Privacy in the subject line so it reaches the right desk quickly.",
         ],
       },
     ],
@@ -461,7 +471,8 @@ const privacy: LegalContent = {
         title: "আপনার গোপনীয়তা গুরুত্বপূর্ণ",
         icon: "🔒",
         paragraphs: [
-          "আমরাও বাবা-মা, তাই আমাদেরও পছন্দ নয় কেউ আমাদের পিছু নিয়ে ঘোরাঘুরি করুক। এই পেজে সহজ ভাষায় বলা আছে, কোন তথ্য রাখি, কেন রাখি, আর কীভাবে মুছে ফেলাতে পারবেন।",
+          "আমরাও বাবা-মা। আমরা বিশ্বাস করি, আপনার পরিবারের তথ্য আপনার কাছেই থাকা উচিত। তাই এই পেজে সহজ ভাষায় বলা আছে, কোন তথ্য রাখি, কেন রাখি, আর কীভাবে মুছে ফেলতে বলতে পারবেন।",
+          "MUKRA ১৮ বছর বা তার বেশি বয়সের বাবা-মা ও অভিভাবকদের জন্য একটি দোকান। আমরা জানে করে শিশুদের কোনো প্রামাণিক তথ্য সরাসরি সংগ্রহ করি না। আপনি যদি ১৮ বছরের কম বয়সের হন, তবে এই সাইট বাবা-মা বা অভিভাবকের সাথে ব্যবহার করুন।",
           "কিছু বুঝতে অসুবিধা হলে জিজ্ঞেস করুন। লম্বা আইনি লেখার ভেতরে আপনাকে খুঁজতে পাঠানোর চেয়ে প্রশ্নের উত্তর দেওয়াই আমরা পছন্দ করি।",
         ],
       },
@@ -470,10 +481,11 @@ const privacy: LegalContent = {
         title: "আমরা কী তথ্য নিই",
         icon: "📋",
         paragraphs: [
-          "অর্ডারের তথ্য: নাম, ফোন নম্বর, ইমেইল আর ডেলিভারির ঠিকানা। কুরিয়ারকে এগুলোই দরকার।",
-          "অ্যাকাউন্টের তথ্য: ইমেইল আর এনক্রিপ্ট করা পাসওয়ার্ড। আপনার পাসওয়ার্ড আমরা কখনো সোজা ভাষায় দেখতে পাই না।",
-          "পেমেন্টের প্রমাণ: মোবাইল ওয়ালেটে পেমেন্ট করলে আপনার আপলোড করা স্ক্রিনশট আর যে নম্বর থেকে পাঠিয়েছেন, যাতে টাকা মিলিয়ে দেখতে পারি।",
-          "কী দেখছেন: কোন পেজ ও পণ্য বেশি দেখা হচ্ছে। কারও নাম ছাড়াই এই তথ্য একসাথে বিশ্লেষণ করে পরের সিজনে সঠিক সাইজ মজুত করতে পারি।",
+          "অ্যাকাউন্ট ও প্রোফাইলের তথ্য: সাইন আপ করার সময় আপনার নাম ও ইমেইল, গুগল সাইন ইন ব্যবহার করলে গুগলের যে নাম ও ইমেইল, আর অ্যাকাউন্ট তৈরি করলে নিরাপদে রাখা পাসওয়ার্ড। পাসওয়ার্ড আমরা কখনো সোজা ভাষায় দেখতে পাই না।",
+          "অর্ডার ও ডেলিভারির তথ্য: আপনার নাম, ফোন নম্বর, ইমেইল, ডেলিভারির ঠিকানা আর অর্ডারের ইতিহাস। বাংলাদেশের ৬৪ জেলায় আপনার পার্সেল পৌঁছাতে এগুলোই দরকার।",
+          "পেমেন্ট যাচাই: মোবাইল ওয়ালেট বা ক্যাশ অন ডেলিভারিতে পেমেন্ট করলে আমরা ওয়ালেট সেন্ডার নম্বর আর আপনি যে ট্রান্সাকশন আইডি বা স্ক্রিনশট দিয়েছেন তা রাখি, যাতে পেমেন্ট অর্ডারের সাথে মিলিয়ে দেখতে পারি। বিকাশ, নগদ বা কার্ডের PIN আমরা কখনো চাইি না বা রাখি না, আর পাসওয়ার্ডও কখনো চাইি না।",
+          "কন্টাক্ট ফরমের বার্তা: আপনি সাহায্যের জন্য লিখলে আপনার নাম, ইমেইল বা ফোন, বিষয় আর বার্তা।",
+          "ডিভাইস ও ব্যবহারের সাধারণ তথ্য: আপনার ব্রাউজার, ডিভাইস আর কোন পেজ বা পণ্য দেখা হচ্ছে, কারও নাম ছাড়াই একসাথে, যাতে দোকান ঠিকঠাক চালে আর বাবা-মাদের কী কাজে আসে বুঝতে পারি।",
         ],
       },
       {
@@ -481,10 +493,11 @@ const privacy: LegalContent = {
         title: "তথ্য কীভাবে ব্যবহার করি",
         icon: "🎯",
         paragraphs: [
-          "অর্ডার প্যাক করে পাঠাতে, আর আপনি যে নম্বর বা ইমেইল দিয়েছেন সেখানে ডেলিভারির খবর জানাতে।",
-          "আপনার প্রশ্নের উত্তর দিতে এবং রিটার্ন, এক্সচেঞ্জ কিংবা রিফান্ড সামলাতে।",
-          "দোকান আরও ভালো করতে, যেমন সাইজ চার্ট দেখে অনেকেই বিভ্রান্ত হলে সেটি ঠিক করা।",
-          "ব্যস। আমরা আপনার তথ্য বিক্রি করি না, আর আপনি না চাইলে কোনো প্রচারমূলক বার্তা পাঠাই না (চাইলে এক ট্যাপেই বন্ধ করা যায়)।",
+          "বাংলাদেশের ৬৪ জেলা জুড়ে অর্ডার প্রক্রিয়া করে পাঠাতে, আর আপনি যে নম্বর বা ইমেইল দিয়েছেন সেখানে ডেলিভারির খবর জানাতে।",
+          "অর্ডার, অ্যাকাউন্ট আর সাপোর্ট ইমেইল পাঠাতে, পাসওয়ার্ড রিসেট আর যাচাইর বার্তা যখন চাইবেন তখন দিতে।",
+          "স্প্রাম, জালিয়াতি আর বট কার্যকলাপ ঠেকাতে, আর আপনার অ্যাকাউন্ট আর ক্যাশআউট নিরাপদ রাখতে।",
+          "সাইজ, রিটার্ন আর এক্সচেঞ্জ প্রশ্নের উত্তর দিতে। রিটার্ন আর এক্সচেঞ্জ আমাদের ৩ দিন, ৭২ ঘণ্টার সহজ রিটার্ন নীতি অনুসরণ করে।",
+          "দোকানের কার্যকারিতা আরও ভালো করতে, আর কোন পণ্য আর বিজ্ঞাপন বাবা-মাদের কাজে আসে কারও নাম ছাড়াই একসাথে বুঝতে। আমরা তথ্য বিক্রি করি না, আর আপনি না চাইলে কোনো প্রচারমূলক বার্তা পাঠাই না।",
         ],
       },
       {
@@ -492,30 +505,36 @@ const privacy: LegalContent = {
         title: "কার সাথে শেয়ার করি",
         icon: "🤝",
         paragraphs: [
-          "পার্সেল পৌঁছে দিতে আমাদের কুরিয়ারের শুধু নাম, ফোন নম্বর আর ঠিকানা দরকার।",
-          "পেমেন্ট সার্ভিস রেফারেন্স আর টাকার পরিমাণ দেখে। আপনার PIN বা OTP কখনোই দেখে না।",
-          "ইমেইল ও হোস্টিং সার্ভিস আমাদের হয়ে বার্তা ও ওয়েবসাইট চালায়, কঠোর গোপনীয়তার চুক্তিতে।",
-          "এর বাইরে আর কেউ নয়। বিজ্ঞাপনদাতাদের কাছে আমরা তথ্য বিক্রি, ভাড়া বা বদল করি না।",
-        ],
-      },
-      {
-        id: "your-rights",
-        title: "আপনার অধিকার",
-        icon: "⚖️",
-        paragraphs: [
-          "আপনার সম্পর্কে আমরা কী তথ্য রেখেছি জানতে চাইতে পারেন, ভুল থাকলে ঠিক করতে বলতে পারেন, আবার অ্যাকাউন্ট ও অর্ডারের ইতিহাস মুছতেও বলতে পারেন।",
-          "প্রচারমূলক ইমেইল বন্ধ করতেও বলতে পারেন। তবে অর্ডার ও ডেলিভারির খবর প্রয়োজনীয়, তাই সেগুলো পাঠাতেই হবে।",
-          "অ্যাকাউন্টের ইমেইল থেকে অনুরোধ পাঠালে আমরা ৭ কর্মদিবসের মধ্যে ব্যবস্থা নিই।",
+          "ডেলিভারি আর কুরিয়ার সাথী শুধু আপনার নাম, ফোন নম্বর আর ডেলিভারির ঠিকানা পায়, যাতে পার্সেল হাতে পৌঁছে দিতে পারে।",
+          "Supabase আর Vercel আমাদের ডাটাবেস আর ওয়েবসাইট হোস্ট করে। তারা আপনার অ্যাকাউন্ট আর অর্ডারের তথ্য নিরাপদ সার্ভারে রাখে আর কঠোর গোপনীয়তার চুক্তিতে আমাদের হয়ে প্রক্রিয়া করে।",
+          "Mailjet আমাদের হয়ে ট্রান্সেকশনাল আর সাপোর্ট ইমেইল পাঠায়।",
+          "Google সাইন ইন আর GA4 বিশ্লেষণ দেয়। আপনি গুগল সাইন ইন করলে গুগল আপনার যাচাইকৃত নাম আর ইমেইল আমাদের কাছে পাঠায়।",
+          "Meta Pixel আমাদের বিজ্ঞাপন কতটা কাজ করে মাপে, যাতে বাবা-মাদের প্রাসঙ্গিক বিজ্ঞাপন দেখাতে পারি।",
+          "Cloudflare Turnstile আমাদের ফরমগুলোকে স্প্রাম আর বট থেকে রক্ষা করে।",
+          "আমরা আপনার প্রামাণিক তথ্য কার কাছেই বিক্রি করি না, কোন সময়ই না।",
         ],
       },
       {
         id: "cookies",
-        title: "কুকিজ",
+        title: "কুকি আর ট্র্যাকিং",
         icon: "🍪",
         paragraphs: [
-          "আপনার কার্ট মনে রাখতে, লগইন ধরে রাখতে আর কোন পেজ কাজে আসছে বুঝতে কয়েকটি ছোট কুকি ও ব্রাউজার স্টোরেজ ব্যবহার করি।",
-          "আমরা বিরক্তিকর বিজ্ঞাপনের কুকি ব্যবহার করি না, আর অন্য ওয়েবসাইটে গিয়ে আপনার পিছু নিই না।",
-          "ব্রাউজার থেকে যখন চান কুকি মুছে ফেলতে পারেন। তখন সংরক্ষিত কার্ট আর লগইন রিসেট হবে, তবে বাকি সব ঠিকঠাক চলবে।",
+          "প্রয়োজনীয় কুকি আপনাকে সাইন ইন ধরে রাখে, কার্ট মনে রাখে আর ভাষার পছন্দ মনে রাখে। দোকান চালাতে এগুলো দরকার, এগুলো বন্ধ করা যায় না।",
+          "GA4-এর বিশ্লেষণ কুকি কারও নাম ছাড়াই বলে দেয় কোন পেজ কাজে আসছে, যাতে আমরা দোকান ভালো করতে পারি।",
+          "Meta Pixel-এর মার্কেটিং কুকি বিজ্ঞাপন কতটা কাজ করে মাপতে আর প্রাসঙ্গিক বিজ্ঞাপন দেখাতে সাহায্য করে।",
+          "Cloudflare Turnstile-এর নিরাপত্তা কুকি ফরমগুলোকে স্প্রাম আর বট থেকে রক্ষা করতে সাহায্য করে।",
+          "আপনি যখন চান ব্রাউজার সেটিংস থেকে কুকি নিয়ন্ত্রণ করতে, বন্ধ করতে বা মুছে ফেলতে পারেন। কুকি মুছলে সংরক্ষিত কার্ট, সাইন ইন আর ভাষার পছন্দ রিসেট হবে, তবে দোকান ঠিকঠাক চলবে।",
+        ],
+      },
+      {
+        id: "your-rights",
+        title: "আপনার অধিকার আর তথ্য রাখার সময়",
+        icon: "⚖️",
+        paragraphs: [
+          "আপনি আমাদের কাছে রাখা তথ্য দেখতে চাইতে পারেন, কিছু ভুল থাকলে ঠিক করতে বলতে পারেন, বা অ্যাকাউন্ট আর অর্ডারের ইতিহাস মুছে ফেলতে বলতে পারেন।",
+          "প্রচারমূলক ইমেইল বন্ধ করতেও বলতে পারেন। তবে অর্ডার আর ডেলিভারির খবর পাঠাতেই হবে, কারণ পার্সেল পাওয়ার জন্য সেগুলো প্রয়োজন।",
+          "অ্যাকাউন্টিং, টাকা আর বিবাদ সমাধানের জন্য আমরা প্রয়োজনীয় অর্ডারের রেকর্ড আইন দেওয়া সময়ের জন্য রাখি। সেই সময় শেষ হলে মুছে ফেলি।",
+          "অ্যাকাউন্টের ইমেইল থেকে অনুরোধ পাঠান, বা নিচের যে কোনো যোগাযোগের উপায় দিয়ে জানান, আমরা ৭ কর্মদিবসের মধ্যে ব্যবস্থা নিই।",
         ],
       },
       {
@@ -523,8 +542,9 @@ const privacy: LegalContent = {
         title: "যোগাযোগ",
         icon: "📧",
         paragraphs: [
-          `${LEGAL_CONTACT.email} ইমেইল করুন বা ${LEGAL_CONTACT.phone} নম্বরে কল দিন (সকাল ১০টা থেকে রাত ১০টা)। একজন সত্যিকারের মানুষ সাহায্য করবেন।`,
-          "তথ্য সংক্রান্ত কোনো বিষয়ে হলে সাবজেক্টে “Privacy” লিখুন, যাতে দ্রুত সঠিক ডেস্কে পৌঁছায়।",
+          `সাধারণ সাহায্যের জন্য ${LEGAL_CONTACT.email} ইমেইল করুন, আর অর্ডার ও রিটার্ন প্রশ্নের জন্য orders@mukrashop.com ইমেইল করুন।`,
+          `WhatsApp-এ +880 1954 447017 নম্বরে মেসেজ দিন, বা ${LEGAL_CONTACT.phone} নম্বরে কল দিন, বাংলাদেশ সময় সকাল ১০টা থেকে রাত ১০টা পর্যন্ত।`,
+          "তথ্য সংক্রান্ত কোনো বিষয়ে হলে সাবজেক্টে Privacy লিখুন, যাতে দ্রুত সঠিক ডেস্কে পৌঁছায়।",
         ],
       },
     ],
