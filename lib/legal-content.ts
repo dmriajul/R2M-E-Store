@@ -6,8 +6,8 @@
  * languages are exported from this one file so the pages, the footer and any
  * future footer/email templates stay in sync.
  *
- * Prices in the shipping policy follow the client's taka policy (free over
- * ৳500, otherwise ৳60) — see the README for how that relates to the demo
+ * Prices in the shipping policy follow the real store config (free over
+ * ৳5000, Standard ৳80, Express ৳150, Gift Wrap ৳50) — see the README
  * storefront's USD formatting.
  */
 
@@ -76,65 +76,128 @@ export const LEGAL_CONTACT = {
 const terms: LegalContent = {
   en: {
     title: "Terms & Conditions",
-    subtitle: "The short version: we keep it simple, you shop with confidence. 💛",
+    subtitle: "The simple terms behind shopping at MUKRA. Read them once, shop with confidence.",
     sections: [
       {
         id: "welcome",
-        title: "Welcome to Mukra!",
-        icon: "👋",
+        title: "Welcome & Acceptance",
+        icon: "",
         paragraphs: [
-          "Thank you for shopping with us. Mukra is a small family business that picks comfy, safe and long-lasting clothes for kids, and we treat every order like it is for our own children.",
-          "By placing an order you agree to the handful of simple points on this page. Nothing here is meant to catch you out; if anything is unclear, just message us and a real person will explain it.",
+          "Thank you for shopping with MUKRA at mukrashop.com. We are a small family business that picks comfy, safe and long-lasting clothes for kids, and we treat every order like it is for our own children.",
+          "These Terms & Conditions explain the simple rules that apply when you browse our store or place an order. By using this site or placing an order, you agree to these terms in full.",
+          "Nothing here is meant to catch you out. If anything is unclear, message us and a real person will explain it. You can also read our Privacy Policy, Return Policy, Shipping Info and FAQ for the full picture.",
+        ],
+        links: [
+          { label: "Read our Privacy Policy", href: "/privacy" },
+          { label: "Read our FAQ", href: "/faq" },
         ],
       },
       {
-        id: "shopping",
-        title: "Shopping With Us",
-        icon: "🛍️",
+        id: "eligibility",
+        title: "Eligibility & Account Responsibility",
+        icon: "",
         paragraphs: [
-          "Once you place an order we send a confirmation email or SMS with your order number, then a second message when the parcel leaves our hands.",
-          "Photos and colours can look slightly different from screen to screen. If a colour is not what you expected, you can send it back within 3 days (72 hours). Our Return Policy covers it.",
-          "Sometimes a size sells out before your order is packed. If that happens we call you first and offer a swap, a voucher, or a full refund. We never quietly send a substitute.",
+          "MUKRA is a store for parents and guardians aged 18 and over who are buying clothes for their children. By shopping with us you confirm that you meet this age requirement.",
+          "You are responsible for providing accurate and complete delivery and contact details, including a valid phone number and a delivery address that our courier can reach.",
+          "If you create an account, keep your login details safe and do not share them with anyone. You are responsible for all activity that happens under your account.",
+        ],
+      },
+      {
+        id: "products-pricing",
+        title: "Products, Pricing (BDT) & Order Acceptance",
+        icon: "",
+        paragraphs: [
+          "All prices on mukrashop.com are shown in Bangladeshi Taka (BDT) and include all applicable charges. Product photos and colours are a close representation, but colours may look slightly different from screen to screen depending on your device settings.",
+          "If a size or colour sells out before your order is packed, we will call you first. We will offer a swap, a voucher, or a full refund. We never quietly send a substitute item without your agreement.",
+          "We may cancel or verify an order if we spot a pricing error or suspected fraud. If that happens we will contact you right away and explain the reason. Placing an order is an offer, and we confirm it once it is accepted and packed.",
+        ],
+        links: [
+          { label: "Find the right fit in our Size Guide", href: "/size-guide" },
         ],
       },
       {
         id: "payments",
-        title: "Payments",
-        icon: "💳",
+        title: "Payments & Security",
+        icon: "",
         paragraphs: [
-          "Cash on Delivery: pay the delivery partner in cash when your parcel arrives. No extra fee, and please keep exact change ready if you can.",
-          "bKash, Nagad and Rocket: send the exact amount to the number shown at checkout, add your order number as the reference, then upload a screenshot. Our team checks it within 1–2 hours and confirms your order.",
-          "Card payments through SSLCommerz are coming soon. Until then the mobile wallets and cash cover everything.",
-          "We never ask for your PIN, OTP or full card number by phone, email or message. Please do not share those details with anyone who claims to be us.",
+          "Cash on Delivery: pay the delivery partner in cash when your parcel arrives. There is no extra fee, so please keep exact change ready if you can.",
+          "bKash, Nagad and Rocket: send the exact amount to the merchant number shown at checkout, add your order number as the reference, then upload a screenshot. Our team checks it within 1 to 2 hours and confirms your order.",
+          "Card payments through SSLCommerz are coming soon. Until then, mobile wallets and Cash on Delivery cover all orders.",
+          "We never ask for your password, OTP, or bKash, Nagad or card PIN by phone, email or message. Please do not share those details with anyone who claims to be from MUKRA.",
         ],
       },
       {
-        id: "delivery",
-        title: "Delivery",
-        icon: "🚚",
+        id: "shipping",
+        title: "Shipping & Delivery",
+        icon: "",
         paragraphs: [
-          "Orders placed before 2pm on a working day usually leave our warehouse the same day.",
-          "Inside Dhaka your parcel normally arrives in 1–2 working days; everywhere else in Bangladesh it takes 3–5 working days, and 5–7 days for the most remote districts.",
-          "Someone should be available to receive the parcel. Delivery partners may call the phone number on your order, so please keep it switched on.",
+          "We deliver to all 64 districts of Bangladesh. Standard delivery costs ৳80 and Express delivery costs ৳150, which reaches you in 2 to 3 business days. You can also add optional Gift Wrap for ৳50.",
+          "Delivery is free on orders over ৳5000. The free-shipping threshold applies to the order subtotal before any delivery charge.",
+          "Standard delivery timelines: inside Dhaka 1 to 2 working days, the rest of Bangladesh 3 to 5 working days, and remote areas 5 to 7 working days. Express delivery is faster at 2 to 3 business days.",
+          "Orders placed before 2:00 PM on a working day usually leave our warehouse the same day. During Eid, Puja and sale peaks, delivery may take one or two extra days, and we will tell you if your order is affected.",
+        ],
+        links: [
+          { label: "Read full delivery times and charges in our Shipping Info", href: "/shipping" },
         ],
       },
       {
-        id: "your-info",
-        title: "Your Info",
-        icon: "🔒",
+        id: "cancellation",
+        title: "Order Cancellation Policy",
+        icon: "",
         paragraphs: [
-          "We collect only what we need to deliver your order: your name, phone number, email and address. Nothing more.",
-          "We never sell your information, and we share it only with the courier and the payment provider that make your delivery and payment possible.",
-          "You can ask us to correct or delete your details at any time. Our Privacy Policy has the full picture.",
+          "You may request to cancel an order before 2:00 PM on a working day, as long as it has not been dispatched yet. Message us with your order number and we will cancel it and refund any payment you made.",
+          "Once your parcel has been dispatched, cancellation is no longer available. From that point, our Return Policy applies, and you can return or exchange the item within the 3-day, 72-hour window.",
+        ],
+        links: [
+          { label: "Read our Returns & Exchanges policy", href: "/returns" },
+          { label: "Check your orders in My Orders", href: "/dashboard/orders" },
+        ],
+      },
+      {
+        id: "returns",
+        title: "Returns, Exchanges & Refunds",
+        icon: "",
+        paragraphs: [
+          "We offer an easy 3-day, 72-hour return and exchange policy. You have 3 days (72 hours) from the day your parcel arrives to start a return or exchange.",
+          "The first exchange on an order is free within the 72-hour window, as long as the size or colour you want is in stock. After that, a small delivery charge applies and we will tell you the cost before doing anything.",
+          "Innerwear, personalised items and final sale pieces cannot be returned, for hygiene and stock reasons. Refunds reach your wallet within the timeline stated in our Return Policy.",
+        ],
+        links: [
+          { label: "Read the full Returns & Exchanges policy", href: "/returns" },
+        ],
+      },
+      {
+        id: "ip",
+        title: "Intellectual Property & Reviews",
+        icon: "",
+        paragraphs: [
+          "MUKRA owns all rights to its brand name, logo, product photos, descriptions and other content on this site. You may not copy, resell or reuse this content without our permission.",
+          "When you leave a review or send us a message, please keep it respectful and honest. We may publish your review to help other parents, but we will never publish your full contact details.",
+        ],
+      },
+      {
+        id: "liability",
+        title: "Limitation of Liability & Governing Law",
+        icon: "",
+        paragraphs: [
+          "To the fullest extent allowed by law, MUKRA is not liable for any indirect, incidental or consequential loss, including lost profits, that arises from your use of this site or any order placed through it. Our total liability for any claim is limited to the amount you paid for the relevant order.",
+          "These Terms & Conditions and any contract formed by placing an order are governed by the laws of Bangladesh. Any dispute will be subject to the courts of Bangladesh.",
         ],
       },
       {
         id: "changes",
-        title: "Changes to Terms",
-        icon: "📝",
+        title: "Changes to Terms & Contact Us",
+        icon: "",
         paragraphs: [
-          "When something changes we update this page and change the date at the bottom. If the change is important, we will email our registered customers.",
-          "The version on this page is always the one that applies to your order.",
+          "We may update these terms from time to time. When we do, we will change the date at the bottom of this page. If a change is important, we will email our registered customers. The version on this page is always the one that applies to your order.",
+          "If you have questions about these terms, reach us directly and a real person will help.",
+        ],
+        links: [
+          { label: "Email support@mukrashop.com", href: "mailto:support@mukrashop.com" },
+          { label: "Email orders@mukrashop.com", href: "mailto:orders@mukrashop.com" },
+          { label: "Call +880 1707 302038", href: "tel:+8801707302038" },
+          { label: "Message us on WhatsApp +880 1954 447017", href: "https://wa.me/8801954447017" },
+          { label: "Visit the Contact page", href: "/contact" },
         ],
       },
     ],
@@ -142,65 +205,128 @@ const terms: LegalContent = {
   },
   bn: {
     title: "শর্তাবলী",
-    subtitle: "ছোট করে বললে: আমরা সবকিছু সহজ রাখি, আপনি নিশ্চিন্তে কেনাকাটা করুন। 💛",
+    subtitle: "MUKRA-তে কেনাকাটার সহজ শর্ত। একবার পড়ে নিন, নিশ্চিন্তে কেনাকাটা করুন।",
     sections: [
       {
         id: "welcome",
-        title: "লিটল লাক্সে স্বাগতম!",
-        icon: "👋",
+        title: "স্বাগতম আর সম্মতি",
+        icon: "",
         paragraphs: [
-          "আমাদের সাথে কেনাকাটার জন্য অনেক ধন্যবাদ। লিটল লাক্স একটি ছোট পারিবারিক ব্যবসা। আমরা বাচ্চাদের জন্য আরামদায়ক, নিরাপদ আর টেকসই পোশাক বাছাই করি, আর প্রতিটি অর্ডারের যত্ন নিজের সন্তানের মতোই করি।",
-          "অর্ডার করলেই এই পেজের কয়েকটি সহজ কথা আপনার জন্য প্রযোজ্য হবে। এখানে লুকানো কোনো শর্ত নেই। কিছু বুঝতে অসুবিধা হলে সরাসরি আমাদের মেসেজ দিন। একজন সত্যিকারের মানুষ উত্তর দেবেন।",
+          "mukrashop.com-এ MUKRA-তে কেনাকাটার জন্য অনেক ধন্যবাদ। আমরা একটি ছোট পারিবারিক ব্যবসা। আমরা বাচ্চাদের জন্য আরামদায়ক, নিরাপদ আর টেকসই পোশাক বাছাই করি, আর প্রতিটি অর্ডারের যত্ন নিজের সন্তানের মতোই করি।",
+          "এই শর্তাবলীতে ব্যাখ্যা করা আছে, আপনি আমাদের দোকান দেখলে বা অর্ডার করলে কী সাধারণ নিয়ম প্রযোজ্য। এই সাইট ব্যবহার করা বা অর্ডার করার মাধ্যমে আপনি এই শর্তগুলো সম্পূর্ণ মেনে নেন।",
+          "এখানে কোনো লুকানো শর্ত নেই। কিছু বুঝতে অসুবিধা হলে সরাসরি মেসেজ দিন। একজন সত্যিকারের মানুষ বুঝিয়ে দেবেন। সম্পূর্ণ তথ্যের জন্য আমাদের গোপনীয়তা নীতি, রিটার্ন নীতি, শিপিং তথ্য আর FAQ দেখতে পারেন।",
+        ],
+        links: [
+          { label: "আমাদের গোপনীয়তা নীতি দেখুন", href: "/privacy" },
+          { label: "FAQ দেখুন", href: "/faq" },
         ],
       },
       {
-        id: "shopping",
-        title: "আমাদের সাথে কেনাকাটা",
-        icon: "🛍️",
+        id: "eligibility",
+        title: "অধিকার ও অ্যাকাউন্টের দায়িত্ব",
+        icon: "",
         paragraphs: [
-          "অর্ডার করার পর আমরা ইমেইল বা SMS-এ অর্ডার নম্বর পাঠাই, আর পার্সেল রওনা হওয়ার সময় আরেকটি বার্তা পাঠাই।",
-          "স্ক্রিন অনুযায়ী ছবি বা রঙ একটু আলাদা লাগতে পারে। রঙ আপনার প্রত্যাশার মতো না হলে ৩ দিনের (৭২ ঘণ্টার) মধ্যে ফেরত পাঠাতে পারবেন। রিটার্ন পলিসিতে সব বলা আছে।",
-          "মাঝে মাঝে পার্সেল প্যাক করার আগেই কোনো সাইজ শেষ হয়ে যায়। তখন আমরা আগে ফোন দিই। আপনি চাইলে অন্য সাইজ, ভাউচার কিংবা পুরো টাকা ফেরত নিতে পারেন। কোনো দিন চুপচাপ অন্য পণ্য পাঠাই না।",
+          "MUKRA ১৮ বছর বা তার বেশি বয়সের বাবা-মা ও অভিভাবকদের জন্য একটি দোকান, যারা তাদের বাচ্চাদের জন্য কাপড় কিনেন। আমাদের সাথে কেনাকাটা করে আপনি এই বয়সের নিয়ম পূরণ করছেন বলে নিশ্চিত করেন।",
+          "আপনি ডেলিভারি আর যোগাযোগের তথ্য ঠিক আর সম্পূর্ণ দেওয়ার দায়িত্বে আছেন, যার মধ্যে সঠিক ফোন নম্বর আর কুরিয়ার পৌঁছতে পারা যায় এমন ডেলিভারির ঠিকানা অন্তর্ভুক্ত।",
+          "আপনি অ্যাকাউন্ট তৈরি করলে লগইন তথ্য নিরাপদে রাখুন আর কার সাথেই শেয়ার করবেন না। আপনার অ্যাকাউন্টের নিচে যে সব কার্যকলাপ হয়, তার জন্য আপনি দায়িত্বশীল।",
+        ],
+      },
+      {
+        id: "products-pricing",
+        title: "পণ্য, দাম (BDT) আর অর্ডার অনুমোদন",
+        icon: "",
+        paragraphs: [
+          "mukrashop.com-এ সব দাম বাংলাদেশি টাকা (BDT)-তে দেখানো হয়, আর সমস্ত প্রযোজ্য খরচ যুক্ত থাকে। পণ্যের ছবি আর রঙ খুব কাছের প্রতিনিধিত্ব, কিন্তু আপনার ডিভাইসের সেটিংসের উপর নির্ভর করে রঙ একটু আলাদা লাগতে পারে।",
+          "যদি পার্সেল প্যাক করার আগেই কোনো সাইজ বা রঙ শেষ হয়ে যায়, আমরা আগে ফোন দিই। আপনাকে আমরা অন্য সাইজ, ভাউচার বা পুরো টাকা ফেরত নেওয়ার অপশন দেব। আপনার সম্মতি ছাড়া কোনো দিন চুপচাপ অন্য পণ্য পাঠাই না।",
+          "দামের ভুল বা সন্দেহজনক জালিয়াতি দেখতে পেলে আমরা অর্ডার ক্যান্সেল বা যাচাই করতে পারি। তখন আমরা তাড়াতাড়ি আপনাকে জানিয়ে কারণ বলব। অর্ডার করা একটি প্রস্তাব, আর আমরা তা অনুমোদন করে প্যাক করার পরই অর্ডার কনফার্ম করি।",
+        ],
+        links: [
+          { label: "আমাদের সাইজ গাইড থেকে ঠিক সাইজ পান", href: "/size-guide" },
         ],
       },
       {
         id: "payments",
-        title: "পেমেন্ট পদ্ধতি",
-        icon: "💳",
+        title: "পেমেন্ট আর নিরাপত্তা",
+        icon: "",
         paragraphs: [
-          "ক্যাশ অন ডেলিভারি: পার্সেল হাতে পেয়ে নগদ টাকা দেবেন। বাড়তি কোনো ফি নেই। সম্ভব হলে খুচরা টাকা প্রস্তুত রাখুন।",
-          "বিকাশ, নগদ ও রকেট: checkout-এ দেখানো নম্বরে ঠিক পরিমাণ টাকা পাঠান, রেফারেন্সে অর্ডার নম্বর দিন, তারপর স্ক্রিনশট আপলোড করুন। ১–২ ঘণ্টার মধ্যে আমাদের টিম যাচাই করে অর্ডার কনফার্ম করে।",
-          "SSLCommerz-এর মাধ্যমে কার্ড পেমেন্ট শিগগিরই আসছে। ততদিন মোবাইল ওয়ালেট ও নগদে পেমেন্ট করতে পারবেন।",
-          "আমরা কখনোই ফোনে, ইমেইলে বা মেসেজে আপনার PIN, OTP বা কার্ডের নম্বর চাই না। নিজেকে আমাদের পরিচয় দিয়ে কেউ এসব চাইলে তাকে কিছু দেবেন না।",
+          "ক্যাশ অন ডেলিভারি: পার্সেল হাতে পেয়ে নগদ টাকা দেবেন। বাড়তি কোনো ফি নেই, তাই সম্ভব হলে খুচরা টাকা প্রস্তুত রাখুন।",
+          "বিকাশ, নগদ ও রকেট: checkout-এ দেখানো মেরচান্ট নম্বরে ঠিক পরিমাণ টাকা পাঠান, রেফারেন্সে অর্ডার নম্বর দিন, তারপর স্ক্রিনশট আপলোড করুন। ১ থেকে ২ ঘণ্টার মধ্যে আমাদের টিম যাচাই করে অর্ডার কনফার্ম করে।",
+          "SSLCommerz-এর মাধ্যমে কার্ড পেমেন্ট শিগগিরই আসছে। ততদিন মোবাইল ওয়ালেট আর ক্যাশ অন ডেলিভারি সব অর্ডার কাভার করে।",
+          "আমরা কখনোই ফোনে, ইমেইলে বা মেসেজে আপনার পাসওয়ার্ড, OTP বা বিকাশ, নগদ বা কার্ডের PIN চাই না। নিজেকে MUKRA-র পরিচয় দিয়ে কেউ এসব চাইলে তাকে কিছু দেবেন না।",
         ],
       },
       {
-        id: "delivery",
-        title: "ডেলিভারি",
-        icon: "🚚",
+        id: "shipping",
+        title: "শিপিং আর ডেলিভারি",
+        icon: "",
         paragraphs: [
-          "কাজের দিনে দুপুর ২টার আগে অর্ডার সাধারণত ওই দিনই আমাদের গুদাম থেকে বেরিয়ে যায়।",
-          "ঢাকার ভিতরে পার্সেল পৌঁছাতে সাধারণত ১–২ কর্মদিবস লাগে; ঢাকার বাইরে সারা বাংলাদেশে ৩–৫ কর্মদিবস, আর দূরের জেলায় ৫–৭ দিন।",
-          "পার্সেল নেওয়ার জন্য কেউ বাড়িতে থাকা ভালো। অর্ডারে দেওয়া ফোন নম্বরে ডেলিভারি পার্টনার কল করতে পারেন, তাই নম্বরটি চালু রাখুন।",
+          "আমরা বাংলাদেশের ৬৪ জেলায় ডেলিভারি করি। স্ট্যান্ডার্ড ডেলিভারির খরচ ৳৮০, আর এক্সপ্রেস ডেলিভারির খরচ ৳১৫০, যা ২ থেকে ৩ কর্মদিবসে পৌঁছায়। ইচ্ছে করলে আপনি ৳৫০ গিফ্ট উর্পও যোগ করতে পারেন।",
+          "৳৫০০০-এর বেশি অর্ডারে ডেলিভারি সম্পূর্ণ ফ্রি। ফ্রি শিপিং থ্রেশহোল্ড অর্ডারের সাবটটালের উপর প্রযোজ্য, ডেলিভারি খরচের আগে।",
+          "স্ট্যান্ডার্ড ডেলিভারির সময়: ঢাকার ভিতরে ১ থেকে ২ কর্মদিবস, বাংলাদেশের অন্যান্য এলাকা ৩ থেকে ৫ কর্মদিবস, আর দুর্গম এলাকা ৫ থেকে ৭ কর্মদিবস। এক্সপ্রেস ডেলিভারি তখন দ্রুত, ২ থেকে ৩ কর্মদিবসে।",
+          "কাজের দিনে দুপুর ২টার আগে অর্ডার সাধারণত ওই দিনই গুদাম থেকে বেরিয়ে যায়। ঈদ, পূজা বা সেলের ভিড়ে ডেলিভারিতে এক-দুই দিন বেশি লাগতে পারে, আর আপনার অর্ডারে প্রভাব পড়লে আমরা আগেই জানিয়ে দেব।",
+        ],
+        links: [
+          { label: "সম্পূর্ণ ডেলিভারি সময় আর খরচ শিপিং তথ্যে দেখুন", href: "/shipping" },
         ],
       },
       {
-        id: "your-info",
-        title: "আপনার তথ্য",
-        icon: "🔒",
+        id: "cancellation",
+        title: "অর্ডার ক্যান্সেল নীতি",
+        icon: "",
         paragraphs: [
-          "অর্ডার পৌঁছে দিতে যতটুকু দরকার, ঠিক ততটুকুই নিই: নাম, ফোন নম্বর, ইমেইল আর ঠিকানা। এর বেশি কিছু নয়।",
-          "আমরা কখনোই আপনার তথ্য বিক্রি করি না। শুধু কুরিয়ার আর পেমেন্ট সার্ভিসের সাথে শেয়ার করি, যাতে ডেলিভারি আর পেমেন্ট সম্ভব হয়।",
-          "যেকোনো সময় তথ্য ঠিক করতে বা মুছে ফেলতে আমাদের বলতে পারেন। বিস্তারিত গোপনীয়তা নীতিতে আছে।",
+          "কাজের দিনে দুপুর ২টার আগে যতক্ষণ অর্ডার রওনা হয়নি, ততক্ষণ আপনি অর্ডার ক্যান্সেল করতে বলতে পারেন। অর্ডার নম্বর দিয়ে জানান, আমরা ক্যান্সেল করে দেব আর আপনি যে টাকা পেয়েছেন তা ফেরত দেব।",
+          "পার্সেল রওনা হয়ে গেলে ক্যান্সেল সম্ভব নয়। তখন থেকে আমাদের রিটার্ন নীতি প্রযোজ্য, আর আপনি ৩ দিন, ৭২ ঘণ্টার বাইরে পণ্য ফেরত দিতে বা বদলাতে পারেন।",
+        ],
+        links: [
+          { label: "আমাদের রিটার্ন ও এক্সচেঞ্জ নীতি দেখুন", href: "/returns" },
+          { label: "My Orders-এ আপনার অর্ডার দেখুন", href: "/dashboard/orders" },
+        ],
+      },
+      {
+        id: "returns",
+        title: "রিটার্ন, এক্সচেঞ্জ আর রিফান্ড",
+        icon: "",
+        paragraphs: [
+          "আমরা সহজ ৩ দিন, ৭২ ঘণ্টার রিটার্ন আর এক্সচেঞ্জ নীতি দিই। পার্সেল পৌঁছানোর দিন থেকে ৩ দিনের (৭২ ঘণ্টার) মধ্যে আপনি রিটার্ন বা এক্সচেঞ্জ শুরু করতে পারেন।",
+          "৭২ ঘণ্টার ব্যাপারে অর্ডারের প্রথম এক্সচেঞ্জ ফ্রি, যতক্ষণ আপনি চান এমন সাইজ বা রঙ মজুত থাকে। তার পর আবার বদলাতে হলে একটি ছোট ডেলিভারি খরচ প্রযোজ্য হয়, আর কিছু করার আগেই আমরা খরচটা জানিয়ে দিই।",
+          "অভ্যন্তরীণ পোশাক, পার্সনালাইজড পণ্য আর ফাইনাল সেলের পণ্য হাইজিন আর মজুতের কারণে ফেরত নেওয়া যায় না। রিফান্ড আপনার ওয়ালেটে আমাদের রিটার্ন নীতিতে বলা সময়ের মধ্যে পৌঁছায়।",
+        ],
+        links: [
+          { label: "সম্পূর্ণ রিটার্ন ও এক্সচেঞ্জ নীতি দেখুন", href: "/returns" },
+        ],
+      },
+      {
+        id: "ip",
+        title: "মালিকানা আর রিভিউ",
+        icon: "",
+        paragraphs: [
+          "MUKRA নিজের ব্র্যান্ডের নাম, লোগো, পণ্যের ছবি, বর্ণনা আর এই সাইটের অন্যান্য কন্টেন্টের সব অধিকার রাখে। আমাদের অনুমতি ছাড়া এই কন্টেন্ট কপি, বিক্রি বা আবার ব্যবহার করতে পারবেন না।",
+          "আপনি রিভিউ দিলে বা আমাদের বার্তা দিলে সম্মানজনক আর সত্যিকার কথা লিখুন। অন্য বাবা-মাদের সাহায্যে আমরা আপনার রিভিউ প্রকাশ করতে পারি, কিন্তু আপনার সম্পূর্ণ যোগাযোগের তথ্য কখনো প্রকাশ করি না।",
+        ],
+      },
+      {
+        id: "liability",
+        title: "দায়িত্বের সীমা আর প্রযোজ্য আইন",
+        icon: "",
+        paragraphs: [
+          "আইন যতটুকু অনুমতি দেয়, MUKRA এই সাইটের ব্যবহার বা এর মাধ্যমে করা কোনো অর্ডারের কারণে হতাশা, দুর্ঘটনা বা তার ফলে হওয়া কোনো অসংঘটিত ক্ষতির জন্য দায়ী নয়, যার মধ্যে লোপস পায়। যে কোনো দাবির জন্য আমাদের মোট দায়িত্ব সংশ্লিষ্ট অর্ডারে আপনি যে টাকা পেয়েছেন তার পরিমাণে সীমিত।",
+          "এই শর্তাবলী আর অর্ডার করার মাধ্যমে তৈরি হওয়া যে কোনো চুক্তি বাংলাদেশের আইন দ্বারা নিয়ন্ত্রিত হয়। কোনো বিবাদ বাংলাদেশের আদালতের অধিক্ষেত্রে প্রযোজ্য হবে।",
         ],
       },
       {
         id: "changes",
-        title: "শর্তাবলী পরিবর্তন",
-        icon: "📝",
+        title: "শর্ত পরিবর্তন আর যোগাযোগ",
+        icon: "",
         paragraphs: [
-          "কোনো কিছু বদলালে আমরা এই পেজ হালনাগাদ করি আর নিচের তারিখটি বদলে দিই। গুরুত্বপূর্ণ পরিবর্তন হলে ইমেইল করে জানাই।",
-          "আপনার অর্ডারের ক্ষেত্রে এই পেজে থাকা সর্বশেষ সংস্করণটিই প্রযোজ্য।",
+          "আমরা সময় সময় এই শর্ত পরিবর্তন করতে পারি। পরিবর্তন করলে এই পেজের নিচের তারিখটি বদলে দেব। গুরুত্বপূর্ণ পরিবর্তন হলে ইমেইল করে আমরা আমাদের রেজিস্টার্ড গ্রাহকদের জানাই। এই পেজে থাকা সর্বশেষ সংস্করণটিই আপনার অর্ডারের ক্ষেত্রে প্রযোজ্য।",
+          "এই শর্ত নিয়ে কিছু জানতে চান? সরাসরি আমাদের সাথে যোগাযোগ করুন, একজন সত্যিকারের মানুষ সাহায্য করবেন।",
+        ],
+        links: [
+          { label: "support@mukrashop.com ইমেইল করুন", href: "mailto:support@mukrashop.com" },
+          { label: "orders@mukrashop.com ইমেইল করুন", href: "mailto:orders@mukrashop.com" },
+          { label: "+880 1707 302038 নম্বরে কল দিন", href: "tel:+8801707302038" },
+          { label: "WhatsApp-এ +880 1954 447017 নম্বরে মেসেজ দিন", href: "https://wa.me/8801954447017" },
+          { label: "যোগাযোগ পেজ দেখুন", href: "/contact" },
         ],
       },
     ],
@@ -277,7 +403,7 @@ const returns: LegalContent = {
         paragraphs: [
           "Need a different size or colour? Within 3 days (72 hours) of delivery, the first exchange on an order is free, as long as the item you want is in stock.",
           "If the new size costs more, you pay only the difference. If it costs less, we refund the difference the same way you paid.",
-          "To swap again after that, a small ৳60 delivery charge applies, but we will always tell you the cost before doing anything.",
+          "To swap again after that, a small ৳80 delivery charge applies, but we will always tell you the cost before doing anything.",
         ],
       },
       {
@@ -356,7 +482,7 @@ const returns: LegalContent = {
         paragraphs: [
           "অন্য সাইজ বা রঙ দরকার? ডেলিভারির ৩ দিনের (৭২ ঘণ্টার) মধ্যে স্টকে থাকলে একটি অর্ডারে প্রথম এক্সচেঞ্জ সম্পূর্ণ ফ্রি।",
           "নতুন সাইজের দাম বেশি হলে শুধু পার্থক্যটুকু দেবেন; দাম কম হলে যেভাবে পেমেন্ট করেছিলেন সেভাবেই ফেরত পাবেন।",
-          "এরপর আবার বদলাতে চাইলে ৳৬০ ডেলিভারি চার্জ যুক্ত হবে, তবে কিছু করার আগেই আমরা খরচটা জানিয়ে দিই।",
+          "এরপর আবার বদলাতে চাইলে ৳৮০ ডেলিভারি চার্জ যুক্ত হবে, তবে কিছু করার আগেই আমরা খরচটা জানিয়ে দিই।",
         ],
       },
       {
@@ -640,9 +766,9 @@ const shipping: LegalContent = {
         title: "Delivery Times",
         icon: "⏱️",
         paragraphs: [
-          "Inside Dhaka city: 1–2 working days.",
-          "Outside Dhaka, anywhere in Bangladesh: 3–5 working days.",
-          "Very remote or island districts: 5–7 working days.",
+          "Inside Dhaka city: 1 to 2 working days.",
+          "Outside Dhaka, anywhere in Bangladesh: 3 to 5 working days.",
+          "Very remote or island districts: 5 to 7 working days.",
           "During Eid, Puja and the winter sale peak, delivery may take one or two extra days. We will always tell you if your order is affected.",
         ],
       },
@@ -651,8 +777,8 @@ const shipping: LegalContent = {
         title: "Shipping Costs",
         icon: "💰",
         paragraphs: [
-          "Delivery is free on orders over ৳500.",
-          "Below that, a flat ৳60 delivery charge applies anywhere in Bangladesh. The price is the same in cities and villages.",
+          "Delivery is free on orders over ৳5000.",
+          "Below that, Standard delivery is ৳80 anywhere in Bangladesh. Express delivery is ৳150 and reaches you in 2 to 3 business days. You can also add optional Gift Wrap for ৳50. The price is the same in cities and villages.",
           "Cash on Delivery costs nothing extra. There is no handling fee and no hidden charge added later.",
         ],
       },
@@ -705,9 +831,9 @@ const shipping: LegalContent = {
         title: "ডেলিভারির সময়",
         icon: "⏱️",
         paragraphs: [
-          "ঢাকা সিটির ভিতরে: ১–২ কর্মদিবস।",
-          "ঢাকার বাইরে সারা বাংলাদেশে: ৩–৫ কর্মদিবস।",
-          "খুব দুর্গম বা দ্বীপ জেলায়: ৫–৭ কর্মদিবস।",
+          "ঢাকা সিটির ভিতরে: ১ থেকে ২ কর্মদিবস।",
+          "ঢাকার বাইরে সারা বাংলাদেশে: ৩ থেকে ৫ কর্মদিবস।",
+          "খুব দুর্গম বা দ্বীপ জেলায়: ৫ থেকে ৭ কর্মদিবস।",
           "ঈদ, পূজা বা শীতকালীন সেলের ভিড়ে এক-দুই দিন বেশি লাগতে পারে। আপনার অর্ডারে প্রভাব পড়লে আমরা আগেই জানিয়ে দেব।",
         ],
       },
@@ -716,8 +842,8 @@ const shipping: LegalContent = {
         title: "শিপিং খরচ",
         icon: "💰",
         paragraphs: [
-          "৳৫০০-এর বেশি অর্ডারে ডেলিভারি সম্পূর্ণ ফ্রি।",
-          "এর কম হলে সারা বাংলাদেশে একই ৳৬০ চার্জ প্রযোজ্য। শহর কিংবা গ্রাম, দাম একই।",
+          "৳৫০০০-এর বেশি অর্ডারে ডেলিভারি সম্পূর্ণ ফ্রি।",
+          "এর কম হলে স্ট্যান্ডার্ড ডেলিভারি সারা বাংলাদেশে ৳৮০। এক্সপ্রেস ডেলিভারি ৳১৫০, যা ২ থেকে ৩ কর্মদিবসে পৌঁছায়। ইচ্ছে করলে আপনি ৳৫০ গিফ্ট উর্পও যোগ করতে পারেন। শহর কিংবা গ্রাম, দাম একই।",
           "ক্যাশ অন ডেলিভারিতে বাড়তি কোনো খরচ নেই। কোনো হ্যান্ডলিং ফি নেই, পরে লুকানো চার্জও যোগ হয় না।",
         ],
       },
