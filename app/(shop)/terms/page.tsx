@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LegalPage } from "@/components/layout/LegalPage";
+import { LegalDocument } from "@/components/layout/LegalDocument";
 import { LEGAL_CONTENT, LEGAL_DOCS, LEGAL_UPDATED } from "@/lib/legal-content";
 import { SITE } from "@/lib/site";
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage
+    <LegalDocument
       content={LEGAL_CONTENT.terms}
       title={LEGAL_DOCS.terms.label}
       lastUpdated={LEGAL_UPDATED}

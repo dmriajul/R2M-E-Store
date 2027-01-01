@@ -7,17 +7,6 @@ import { cn } from "@/lib/utils";
 import { useLanguageStore } from "@/store/useLanguageStore";
 import type { LegalContent, LegalLang } from "@/lib/legal-content";
 
-/** Anchor ids for the table of contents and section targets (language-agnostic). */
-const ANCHORS = [
-  "overview",
-  "collect",
-  "use",
-  "sharing",
-  "cookies",
-  "rights",
-  "contact",
-] as const;
-
 /** Copy that only exists in the page chrome (not part of the legal documents). */
 const CHROME: Readonly<
   Record<LegalLang, { back: string; print: string; toggle: string; updated: string }>
@@ -36,7 +25,7 @@ const CHROME: Readonly<
   },
 };
 
-interface PrivacyDocumentProps {
+interface LegalDocumentProps {
   content: LegalContent;
   /** English page label, shown as the small gold eyebrow. */
   title: string;
@@ -91,30 +80,30 @@ const INTERNAL_LINK_CLASS =
   "text-primary underline decoration-primary/40 underline-offset-2 decoration-2 transition-colors duration-300 hover:decoration-primary";
 
 /**
- * Standard, always-visible Privacy Policy document.
+ * Standard, always-visible legal document (Privacy Policy, Terms & Conditions
+ * and other store policies).
  *
  * Unlike the accordion-based LegalPage shell, every section renders fully on
  * page load so customers, search engines and ad reviewers can read or search
- * the whole policy immediately. Desktop shows a sticky table of contents
- * beside the document; mobile shows a compact TOC at the top.
+ * the whole document immediately. Desktop shows a sticky table of contents
+ * beside the document; mobile shows a compact TOC at the top. Section anchors
+ * are derived from each section's stable `id`, so any legal document works.
  */
-export function PrivacyDocument({ content, title, lastUpdated }: PrivacyDocumentProps) {
+export function LegalDocument({ content, title, lastUpdated }: LegalDocumentProps) {
   const lang = useLanguageStore((state) => state.language);
   const setLanguage = useLanguageStore((state) => state.setLanguage);
   const doc = content[lang];
   const copy = CHROME[lang];
-  const [active, setActive] = useState<string>(ANCHORS[0]);
+  const [active, setActive] = useState<string>(doc.sections[0]?.id ?? "");
 
-  // Track the section currently in view so the TOC highlights it. Ids are
-  // language-agnostic, so the observer stays valid across toggles.
+  // Track the section currently in view so the TOC highlights it. Section ids
+  // are language-agnostic, so the observer stays valid across language toggles.
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
           .filter((entry) => entry.isIntersecting)
-          .sort(
-            (a, b) => b.intersectionRatio - a.intersectionRatio,
-          );
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
         if (visible[0]) {
           const id = visible[0].target.getAttribute("id");
           if (id) setActive(id);
@@ -122,11 +111,12 @@ export function PrivacyDocument({ content, title, lastUpdated }: PrivacyDocument
       },
       { rootMargin: "-20% 0px -70% 0px", threshold: [0, 0.25, 0.5, 1] },
     );
-    for (const anchor of ANCHORS) {
-      const el = document.getElementById(anchor);
+    for (const section of doc.sections) {
+      const el = document.getElementById(section.id);
       if (el) observer.observe(el);
     }
     return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -209,13 +199,12 @@ export function PrivacyDocument({ content, title, lastUpdated }: PrivacyDocument
             aria-label="Table of contents"
             className="flex flex-wrap gap-2 lg:hidden"
           >
-            {doc.sections.map((section, index) => {
-              const anchor = ANCHORS[index] ?? section.id;
-              const isActive = active === anchor;
+            {doc.sections.map((section) => {
+              const isActive = active === section.id;
               return (
                 <Link
                   key={section.id}
-                  href={`#${anchor}`}
+                  href={`#${section.id}`}
                   className={cn(
                     "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors duration-300",
                     isActive
@@ -238,13 +227,12 @@ export function PrivacyDocument({ content, title, lastUpdated }: PrivacyDocument
               Contents
             </p>
             <ul className="mt-4 flex flex-col gap-1">
-              {doc.sections.map((section, index) => {
-                const anchor = ANCHORS[index] ?? section.id;
-                const isActive = active === anchor;
+              {doc.sections.map((section) => {
+                const isActive = active === section.id;
                 return (
                   <li key={section.id}>
                     <Link
-                      href={`#${anchor}`}
+                      href={`#${section.id}`}
                       aria-current={isActive ? "true" : undefined}
                       className={cn(
                         "block border-l-2 py-1 pl-3 text-sm transition-colors duration-300",
@@ -264,59 +252,56 @@ export function PrivacyDocument({ content, title, lastUpdated }: PrivacyDocument
 
         {/* Main document */}
         <div className="min-w-0 flex-1 space-y-10">
-          {doc.sections.map((section, index) => {
-            const anchor = ANCHORS[index] ?? section.id;
-            return (
-              <section
-                key={section.id}
-                id={anchor}
-                className="scroll-mt-28 print:break-inside-avoid"
-              >
-                <h2 className="border-t border-primary/30 pt-5 text-lg font-bold tracking-tight text-foreground sm:text-xl print:border-neutral-300 print:text-neutral-900">
-                  {section.title}
-                </h2>
-                <div className="mt-4 flex flex-col gap-3">
-                  {section.paragraphs.map((paragraph, pIndex) => (
-                    <p
-                      key={`${section.id}-${pIndex}`}
-                      className="text-sm leading-relaxed text-muted-foreground sm:text-[15px] print:text-neutral-800"
-                    >
-                      {paragraph}
-                    </p>
-                  ))}
-                  {section.links && section.links.length > 0 && (
-                    <ul className="mt-2 flex flex-col gap-2">
-                      {section.links.map((link) => (
-                        <li
-                          key={`${section.id}-${link.href}`}
-                          className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground sm:text-[15px] print:text-neutral-800"
+          {doc.sections.map((section) => (
+            <section
+              key={section.id}
+              id={section.id}
+              className="scroll-mt-28 print:break-inside-avoid"
+            >
+              <h2 className="border-t border-primary/30 pt-5 text-lg font-bold tracking-tight text-foreground sm:text-xl print:border-neutral-300 print:text-neutral-900">
+                {section.title}
+              </h2>
+              <div className="mt-4 flex flex-col gap-3">
+                {section.paragraphs.map((paragraph, pIndex) => (
+                  <p
+                    key={`${section.id}-${pIndex}`}
+                    className="text-sm leading-relaxed text-muted-foreground sm:text-[15px] print:text-neutral-800"
+                  >
+                    {paragraph}
+                  </p>
+                ))}
+                {section.links && section.links.length > 0 && (
+                  <ul className="mt-2 flex flex-col gap-2">
+                    {section.links.map((link) => (
+                      <li
+                        key={`${section.id}-${link.href}`}
+                        className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground sm:text-[15px] print:text-neutral-800"
+                      >
+                        <span
+                          aria-hidden
+                          className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/60"
+                        />
+                        <DocLink
+                          href={link.href}
+                          className={INTERNAL_LINK_CLASS}
                         >
-                          <span
-                            aria-hidden
-                            className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/60"
-                          />
-                          <DocLink
-                            href={link.href}
-                            className={INTERNAL_LINK_CLASS}
-                          >
-                            {link.label}
-                          </DocLink>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </section>
-            );
-          })}
+                          {link.label}
+                        </DocLink>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+          ))}
         </div>
       </div>
 
-      {/* ---------- Official external privacy links ---------- */}
+      {/* ---------- Official external links ---------- */}
       {doc.externalLinks && doc.externalLinks.length > 0 && (
         <section className="mt-12 print:break-inside-avoid">
           <h2 className="border-t border-primary/30 pt-5 text-lg font-bold tracking-tight text-foreground sm:text-xl print:border-neutral-300 print:text-neutral-900">
-            Official Privacy Links
+            Official Links
           </h2>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-[15px] print:text-neutral-800">
             These services help run MUKRA. Each one publishes its own privacy

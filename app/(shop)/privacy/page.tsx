@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PrivacyDocument } from "@/components/layout/PrivacyDocument";
+import { LegalDocument } from "@/components/layout/LegalDocument";
 import { LEGAL_CONTENT, LEGAL_DOCS, LEGAL_UPDATED } from "@/lib/legal-content";
 import { SITE } from "@/lib/site";
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <PrivacyDocument
+    <LegalDocument
       content={LEGAL_CONTENT.privacy}
       title={LEGAL_DOCS.privacy.label}
       lastUpdated={LEGAL_UPDATED}
