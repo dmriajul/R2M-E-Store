@@ -148,7 +148,7 @@ export default function ContactPage() {
                   rel={
                     card.href.startsWith("http") ? "noreferrer noopener" : undefined
                   }
-                  className="glass-soft group flex flex-col gap-3 rounded-3xl p-6 transition-all duration-500 ease-[var(--ease-luxe)] hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_28px_60px_-26px_rgba(0,0,0,0.95),0_0_34px_-14px_rgba(212,175,55,0.35)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="glass-soft group flex h-full flex-col gap-3 rounded-3xl p-6 transition-all duration-500 ease-[var(--ease-luxe)] hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_28px_60px_-26px_rgba(0,0,0,0.95),0_0_34px_-14px_rgba(212,175,55,0.35)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <span className="inline-flex size-11 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary transition-transform duration-500 ease-[var(--ease-luxe)] group-hover:scale-110">
                     <Icon className="size-5" aria-hidden />
@@ -159,7 +159,7 @@ export default function ContactPage() {
                   <span className="text-base font-bold tracking-tight text-primary break-words">
                     {card.value}
                   </span>
-                  <span className="text-xs leading-relaxed text-muted-foreground">
+                  <span className="mt-auto text-xs leading-relaxed text-muted-foreground">
                     {card.subtitle}
                   </span>
                 </a>

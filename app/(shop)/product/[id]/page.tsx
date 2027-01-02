@@ -170,7 +170,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(80%_100%_at_20%_0%,rgba(244,114,182,0.10)_0%,transparent_60%),radial-gradient(60%_90%_at_85%_5%,rgba(167,139,250,0.10)_0%,transparent_65%)]"
       />
 
-      <div className="relative mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+      <div className="relative mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-20">
         {/* ---------- Breadcrumb ---------- */}
         <nav aria-label="Breadcrumb" className="mb-8">
           <ol className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
