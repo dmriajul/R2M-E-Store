@@ -123,7 +123,7 @@ export function ShopCatalog({
         resultCount={products.length}
       />
 
-      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+      <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-20">
         <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="text-xl font-semibold tracking-tight">
             {filters.category === "All" ? "All Pieces" : filters.category}

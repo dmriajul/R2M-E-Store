@@ -432,6 +432,11 @@
     scroll-padding-top: 6rem;
     color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
+    /* Root safety net: the marquee and carousels clip themselves, but this
+       guarantees no element can ever trigger a horizontal scrollbar at any
+       breakpoint. Real overflowing elements are fixed at their source; this
+       is the last-resort guard. */
+    overflow-x: hidden;
   }
 
   body {
